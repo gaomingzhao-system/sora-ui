@@ -3,7 +3,7 @@
 ## Goals and constraints
 
 - Every project-owned component compiles in **Vue Vapor mode** (`<script setup lang="ts" vapor>`)
-  with Vue `3.6.0-rc.15`. No virtual-DOM component, no `h()`, no JSX, no Options API, no mixins and
+  with Vue `3.6.0-rc.17`. No virtual-DOM component, no `h()`, no JSX, no Options API, no mixins and
   no private Vapor internals. [`pnpm check:vapor`](../scripts/check-vapor.ts) enforces this.
 - A traditional component API: props for behaviour and variants, `v-model` for state, named and
   scoped slots for content. Components are complete on their own; nothing is assembled from

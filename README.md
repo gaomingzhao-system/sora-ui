@@ -24,7 +24,7 @@ everywhere before the first publish.
 | ------- | ---------------------------------------------------------------------- |
 | Node.js | 26.13.1 (`.node-version`; `engines` accepts `>=26.13.1 <27`)           |
 | pnpm    | 12.21.0 (pinned through `packageManager`)                              |
-| Vue     | exactly `3.6.0-rc.15` (Vapor is a release candidate; see below)        |
+| Vue     | exactly `3.6.0-rc.17` (Vapor is a release candidate; see below)        |
 | Browser | One that supports CSS anchor positioning, `popover` and `light-dark()` |
 
 Everything else is pinned to exact versions in [`pnpm-workspace.yaml`](./pnpm-workspace.yaml) and
@@ -84,7 +84,7 @@ tests; see [.github/workflows/ci.yml](./.github/workflows/ci.yml).
 ## Using the library
 
 ```bash
-pnpm add @your-scope/ui vue@3.6.0-rc.15
+pnpm add @your-scope/ui vue@3.6.0-rc.17
 ```
 
 ```ts

@@ -61,8 +61,8 @@ for (const peer of ['@formisch/vue', 'valibot', 'petite-vue-i18n']) {
   if (uiManifest.peerDependenciesMeta?.[peer]?.optional !== true)
     fail(`packages/ui: peer ${peer} must be optional`)
 }
-if (uiManifest.peerDependencies?.['vue'] !== '3.6.0-rc.15') {
-  fail('packages/ui: the vue peer must be the exact tested release (3.6.0-rc.15)')
+if (uiManifest.peerDependencies?.['vue'] !== '3.6.0-rc.17') {
+  fail('packages/ui: the vue peer must be the exact tested release (3.6.0-rc.17)')
 }
 notes.push(`exports     ${Object.keys(uiManifest.exports).length} explicit subpaths, all targets present`)
 

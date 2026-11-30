@@ -5,7 +5,7 @@ API (props, `v-model`, slots), native platform behaviour (`<dialog>`, the Popove
 positioning, native form controls) and a warm, quiet visual language.
 
 ```bash
-pnpm add @your-scope/ui vue@3.6.0-rc.15
+pnpm add @your-scope/ui vue@3.6.0-rc.17
 ```
 
 ```ts
@@ -46,7 +46,7 @@ const name = ref('')
 
 ## Requirements
 
-- Vue **exactly `3.6.0-rc.15`**, in an application created with `createVaporApp`, built by a bundler
+- Vue **exactly `3.6.0-rc.17`**, in an application created with `createVaporApp`, built by a bundler
   that compiles Vapor SFCs (Vite with `@vitejs/plugin-vue` 6).
 - A browser with CSS anchor positioning, the Popover API, `<dialog>` and `light-dark()`.
 - No server-side rendering support is claimed.

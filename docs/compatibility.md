@@ -5,7 +5,7 @@ What the library requires, what was verified, and the limitations that are known
 
 ## Vue
 
-- **Exactly `vue@3.6.0-rc.15`.** Vapor mode is a release candidate. Compiled Vapor output is tied to
+- **Exactly `vue@3.6.0-rc.17`.** Vapor mode is a release candidate. Compiled Vapor output is tied to
   the runtime that executes it, so the peer dependency is an exact version, not a range. Moving to a
   newer Vue means rebuilding and re-running the whole verification, starting with
   `tests/browser/compat`.
@@ -78,7 +78,7 @@ library; there is no legacy mode.
   `pnpm test:types` runs the type tests against them.
 - Applications that use `vueCompilerOptions.strictTemplates` need
   `"dataAttributes": ["data-*"]` (so `data-*` attributes are accepted on components) and
-  `"skipLibCheck": true` (Vue 3.6.0-rc.15's own declarations do not pass
+  `"skipLibCheck": true` (Vue 3.6.0-rc.17's own declarations do not pass
   `exactOptionalPropertyTypes`).
 - Declarations of Vapor SFCs describe components with a functional signature whose return type
   mentions `VNode`. That is how `vue-tsc` types every SFC; it says nothing about the runtime code.
