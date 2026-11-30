@@ -197,6 +197,8 @@ on any control; `SoraForm` owns submission; `SoraFormErrorSummary` lists errors.
 | `SoraDropdownMenu`  | `popover="auto"`, native invoker trigger, `<hr>` separators, roving focus, typeahead |
 | `SoraTooltip`       | `popover="hint"`, anchor positioning                                                 |
 | `SoraCombobox`      | `popover="manual"` so focus stays in the input                                       |
+| `SoraSelect`        | dropdown: `popover="manual"` listbox; `native`: `appearance: base-select` picker     |
+| `SoraDateInput`     | dropdown: the calendar in `SoraPopover`; `native`: `<input type="date">`             |
 | `SoraToastProvider` | `popover="manual"` region with two persistent live regions                           |
 | `SoraAccordion`     | `<details name>` / `<summary>`, `::details-content`                                  |
 
@@ -205,6 +207,34 @@ directions ([`use-overlay.ts`](../packages/ui/src/composables/use-overlay.ts)). 
 no focus-trap library and no positioning library. Popups are positioned with `position-anchor`,
 `position-area` and `position-try-fallbacks`; entry and exit animations use `@starting-style` and
 `transition-behavior: allow-discrete`.
+
+### Pickers: native or the Sora dropdown
+
+`SoraSelect`, `SoraDateInput`, `SoraCombobox` and `SoraInput` suggestions share one switch,
+`native`, defaulting to `defaults.control.native`. The dropdown mode is built from internal parts
+shared with the combobox (`components/inputs/internal/`): `SoraListbox` (a manual popover listbox
+whose owner keeps DOM focus and points into it with `aria-activedescendant`) and `SoraCalendar`
+(an APG date picker grid). A dropdown picker keeps the guarantees of a native control: a hidden
+native control carries `name`, `required`, `min`/`max` and autofill, and points at the visible
+control with `data-sora-control` so error summaries can label and focus it; the visible control
+dispatches `input` and `change` when the value changes.
+
+### Relation to current headless libraries
+
+The component APIs follow the conventions of current headless libraries (Reka UI, Base UI, Ark UI)
+where they fit a native-first, compiled-CSS library, and deliberately differ where the platform now
+does the work:
+
+| Concern                     | Sora UI                                                                          | Typical headless library                                              |
+| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Custom trigger element      | `custom-trigger` slot with explicit `attrs`, `on` and `ref` bindings             | `asChild` (Reka, Ark) or a `render` prop (Base UI)                    |
+| Positioning                 | CSS anchor positioning with `position-try-fallbacks`                             | Floating UI in script                                                 |
+| Layering and dismissal      | Popover API and `<dialog>`: top layer, light dismiss, Escape and focus return    | portals plus script dismissal layers                                  |
+| Enter and exit animation    | `@starting-style` and `allow-discrete` transitions                               | presence components or `data-starting-style` / `data-ending-style`    |
+| Form participation          | hidden native control (`name`, `required`, autofill) behind a dropdown picker    | Ark's `Select.HiddenSelect`, Base UI's `name`/`required` hidden input |
+| Styling hooks               | compiled CSS on `sora-*` classes and `data-*` state (`data-open`, `data-active`) | unstyled parts with `data-*` state (`data-highlighted`, `data-state`) |
+| Native versus custom picker | one component with `native` and a provider default                               | separate components (a "native select" next to the custom one)        |
+| State                       | `v-model` / `v-model:open` (`defineModel`), uncontrolled when unbound            | `modelValue`/`defaultValue`, `open`/`defaultOpen`                     |
 
 ### The sheet
 
