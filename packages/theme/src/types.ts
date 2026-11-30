@@ -60,8 +60,12 @@ export interface SoraComponentDefaults {
   badge: { size: SoraSize; variant: Exclude<SoraVariant, 'link' | 'ghost'>; color: SoraColor }
   alert: { variant: Exclude<SoraVariant, 'link' | 'ghost'>; color: SoraColor }
   avatar: { size: SoraSize }
-  /** Shared by every form control (input, select, checkbox, ...). */
-  control: { size: SoraSize }
+  /**
+   * Shared by every form control (input, select, checkbox, ...). `native`
+   * picks the platform's own picker (native `<select>`, the browser's date
+   * picker, `<datalist>` suggestions) instead of the Sora dropdown.
+   */
+  control: { size: SoraSize; native: boolean }
   tabs: { size: SoraSize }
   table: { size: SoraSize }
 }

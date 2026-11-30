@@ -110,8 +110,9 @@
 
   /*
    * Popovers and menus grow out of their trigger on a small bounce, the way
-   * native menus do, and shrink away quickly. A combobox list only fades: it
-   * belongs to a text field and must not move while the user types.
+   * native menus do, and shrink away quickly. A field's list (select,
+   * combobox, suggestions) only fades: it belongs to the field and must not
+   * move while the user types.
    */
   .sora-popover {
     @apply opacity-0;
@@ -121,7 +122,7 @@
       overlay var(--sora-duration-fast) allow-discrete,
       display var(--sora-duration-fast) allow-discrete;
 
-    &:not(.sora-combobox__popup) {
+    &:not(.sora-listbox-popup) {
       @apply scale-94;
     }
 
@@ -133,7 +134,7 @@
         overlay var(--sora-duration-overlay) allow-discrete,
         display var(--sora-duration-overlay) allow-discrete;
 
-      &:not(.sora-combobox__popup) {
+      &:not(.sora-listbox-popup) {
         @apply starting:scale-86;
       }
     }

@@ -17,7 +17,7 @@ export const defaultComponentDefaults: SoraComponentDefaults = Object.freeze({
   badge: Object.freeze({ size: 'md', variant: 'soft', color: 'neutral' }),
   alert: Object.freeze({ variant: 'soft', color: 'info' }),
   avatar: Object.freeze({ size: 'md' }),
-  control: Object.freeze({ size: 'md' }),
+  control: Object.freeze({ size: 'md', native: false }),
   tabs: Object.freeze({ size: 'md' }),
   table: Object.freeze({ size: 'md' }),
 } satisfies SoraComponentDefaults)

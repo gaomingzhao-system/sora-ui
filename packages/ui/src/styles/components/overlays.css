@@ -436,8 +436,8 @@
     @apply font-sora-mono text-sora-xs text-sora-faint;
   }
 
-  /* ------------------------------------------------------- SoraCombobox popup */
-  .sora-combobox__popup {
+  /* ---------------------------- Field dropdowns (SoraSelect, SoraCombobox, SoraInput) */
+  .sora-listbox-popup {
     @apply min-inline-40 max-inline-none max-block-[min(18rem,45dvh)] p-1;
     position-area: block-end;
     position-try-fallbacks: flip-block;
@@ -445,8 +445,17 @@
     inline-size: anchor-size(inline);
   }
 
-  .sora-listbox {
+  .sora-listbox,
+  .sora-listbox__group-list {
     @apply grid gap-px;
+  }
+
+  .sora-listbox__group {
+    @apply not-first:mbs-1 not-first:border-bs-(length:--sora-border-width) not-first:border-sora-border/55 not-first:pbs-1;
+  }
+
+  .sora-listbox__group-label {
+    @apply px-2 pbs-1.5 pbe-1 text-sora-xs font-sora-medium text-sora-faint;
   }
 
   .sora-listbox__option {

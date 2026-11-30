@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import InputsHarness, { type InputsState } from './harness/InputsHarness.vue'
-import { $, all, description, flush, press, q, wait } from './support.ts'
+import SelectDefaultsHarness from './harness/SelectDefaultsHarness.vue'
+import { $, all, description, flush, press, q, referenced, until, wait } from './support.ts'
 
 interface Exposed {
   input(): { focus(): void; select(): void; element: HTMLInputElement | null } | null
@@ -33,6 +34,9 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     plan: null,
     on: false,
     country: null,
+    countryPick: null,
+    pickedDate: null,
+    city: '',
     volume: 20,
     files: [],
     previews: false,
@@ -374,6 +378,169 @@ describe('SoraDateInput', () => {
   })
 })
 
+describe('SoraDateInput: dropdown mode', () => {
+  const picker = () => {
+    const trigger = q<HTMLButtonElement>('date-picker')
+    const field = trigger.closest<HTMLElement>('.sora-field') as HTMLElement
+    const dialog = $('[role="dialog"]', field)
+    const grid = $('[role="grid"]', dialog)
+    const focusedDay = (): string | undefined => (document.activeElement as HTMLElement).dataset['date']
+    const isOpen = (): boolean => dialog.matches(':popover-open')
+    return { trigger, field, dialog, grid, focusedDay, isOpen }
+  }
+
+  it('is a button that opens a named calendar dialog, with the value in its name', async () => {
+    const { state } = setup()
+    const { trigger, field, dialog, isOpen } = picker()
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.getAttribute('aria-controls')).toBe(dialog.id)
+    expect(dialog.getAttribute('aria-label')).toBe('Choose a date')
+    const name = (): string =>
+      referenced(trigger, 'aria-labelledby')
+        .map((element) => element.textContent?.trim())
+        .join(' ')
+    expect(name()).toBe('Arrival Select a date')
+    state.pickedDate = '2026-12-15'
+    await nextTick()
+    expect(name()).toBe('Arrival Dec 15, 2026')
+    // Form participation through a hidden date input with the same constraints.
+    const hidden = $<HTMLInputElement>('input[type="date"]', field)
+    expect([hidden.name, hidden.value, hidden.min, hidden.max]).toEqual([
+      'arrival',
+      '2026-12-15',
+      '2026-11-03',
+      '2027-01-20',
+    ])
+    expect(hidden.getAttribute('aria-hidden')).toBe('true')
+    expect(hidden.tabIndex).toBe(-1)
+    expect(isOpen()).toBe(false)
+  })
+
+  it('opens on the selected month with focus on the selected day, and follows the APG grid keys', async () => {
+    const { state } = setup({ pickedDate: '2026-12-15' })
+    const { trigger, dialog, grid, focusedDay, isOpen } = picker()
+    await userEvent.click(trigger)
+    await until(() => focusedDay() === '2026-12-15')
+    expect(isOpen()).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect($('.sora-calendar__title', dialog).textContent).toBe('December 2026')
+    const selected = $('[aria-selected="true"]', grid)
+    expect(selected.dataset['date']).toBe('2026-12-15')
+    expect(selected.tabIndex).toBe(0)
+    // Column headers carry the full weekday names.
+    expect(all('th', grid).every((header) => (header.getAttribute('abbr') ?? '').length > 3)).toBe(true)
+
+    await press('{ArrowRight}')
+    expect(focusedDay()).toBe('2026-12-16')
+    await press('{ArrowDown}')
+    expect(focusedDay()).toBe('2026-12-23')
+    await press('{ArrowUp}{ArrowLeft}')
+    expect(focusedDay()).toBe('2026-12-15')
+    // A month later is past `max`: the focus stops at the last selectable day.
+    await press('{PageDown}')
+    expect(focusedDay()).toBe('2027-01-15')
+    expect($('.sora-calendar__title', dialog).textContent).toBe('January 2027')
+    await press('{PageDown}')
+    expect(focusedDay()).toBe('2027-01-20')
+
+    await press('{Enter}')
+    expect(state.pickedDate).toBe('2027-01-20')
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('keeps days outside min and max unselectable', async () => {
+    const { state } = setup({ pickedDate: '2026-11-05' })
+    const { trigger, dialog, grid, focusedDay } = picker()
+    await userEvent.click(trigger)
+    await until(() => focusedDay() === '2026-11-05')
+    const before = $('[data-date="2026-11-02"]', grid)
+    expect(before.getAttribute('aria-disabled')).toBe('true')
+    // A plain DOM click: Playwright itself refuses to click an `aria-disabled` element.
+    before.click()
+    await flush()
+    expect(state.pickedDate).toBe('2026-11-05')
+    // There is nothing selectable before November 2026.
+    const previous = $<HTMLButtonElement>('.sora-calendar__nav', dialog)
+    expect(previous.getAttribute('aria-label')).toBe('Previous month')
+    expect(previous.disabled).toBe(true)
+  })
+
+  it('picks with the pointer, closes on Escape and clears from the keyboard', async () => {
+    const { state } = setup({ pickedDate: '2026-12-15' })
+    const { trigger, grid, focusedDay, isOpen } = picker()
+    await userEvent.click(trigger)
+    await until(() => focusedDay() === '2026-12-15')
+    await userEvent.click($('[data-date="2026-12-24"]', grid))
+    await flush()
+    expect(state.pickedDate).toBe('2026-12-24')
+    expect(isOpen()).toBe(false)
+
+    await userEvent.click(trigger)
+    await until(() => focusedDay() === '2026-12-24')
+    await press('{Escape}')
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+    expect(state.pickedDate).toBe('2026-12-24')
+
+    await press('{Delete}')
+    expect(state.pickedDate).toBeNull()
+  })
+})
+
+describe('SoraInput: suggestions', () => {
+  it('suggests matching values in the Sora dropdown while the text stays free', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('suggest')
+    const field = input.closest<HTMLElement>('.sora-field') as HTMLElement
+    const listbox = $('[role="listbox"]', field)
+    const popup = listbox.closest<HTMLElement>('[popover]') as HTMLElement
+    const labels = (): string[] =>
+      all('[role="option"]', listbox).map((option) => option.textContent?.trim() ?? '')
+    expect(input.getAttribute('role')).toBe('combobox')
+    expect(input.getAttribute('aria-autocomplete')).toBe('list')
+    expect(input.getAttribute('aria-controls')).toBe(listbox.id)
+    expect(input.hasAttribute('list')).toBe(false)
+
+    await userEvent.type(input, 'to')
+    await flush()
+    expect(popup.matches(':popover-open')).toBe(true)
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(labels()).toEqual(['Kyoto', 'Tokyo', 'Toulouse'])
+    await press('{ArrowDown}{ArrowDown}')
+    expect(
+      document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent?.trim(),
+    ).toBe('Tokyo')
+    await press('{Enter}')
+    expect(state.city).toBe('Tokyo')
+    expect(popup.matches(':popover-open')).toBe(false)
+
+    // Anything else is still a valid value: nothing matches, so the list just closes.
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Nara')
+    await flush()
+    expect(state.city).toBe('Nara')
+    expect(popup.matches(':popover-open')).toBe(false)
+  })
+
+  it('uses the browser list with `native`', () => {
+    setup()
+    const input = q<HTMLInputElement>('suggest-native')
+    expect(input.hasAttribute('role')).toBe(false)
+    const list = input.list as HTMLDataListElement
+    expect(list.tagName).toBe('DATALIST')
+    expect([...list.options].map((option) => option.value)).toEqual([
+      'Kyoto',
+      'Kobe',
+      'Osaka',
+      'Tokyo',
+      'Toulouse',
+    ])
+  })
+})
+
 describe('SoraCheckbox', () => {
   it('is a native checkbox inside its label, with hint wiring and form attributes', async () => {
     const { state } = setup()
@@ -530,6 +697,137 @@ describe('SoraSelect', () => {
     await nextTick()
     expect(select.value).toBe('1')
     expect(select.selectedOptions[0]?.textContent?.trim()).toBe('United States')
+  })
+
+  it('styles the native picker as a Sora dropdown (customizable select)', () => {
+    setup()
+    const select = q<HTMLSelectElement>('select')
+    expect(getComputedStyle(select).appearance).toBe('base-select')
+  })
+})
+
+describe('SoraSelect: dropdown mode', () => {
+  const dropdown = () => {
+    const trigger = q<HTMLButtonElement>('select-dropdown')
+    const field = trigger.closest<HTMLElement>('.sora-field') as HTMLElement
+    const listbox = $('[role="listbox"]', field)
+    const popup = listbox.closest<HTMLElement>('[popover]') as HTMLElement
+    const options = (): HTMLElement[] => all('[role="option"]', listbox)
+    const active = (): string | undefined => {
+      const id = trigger.getAttribute('aria-activedescendant')
+      return id ? (document.getElementById(id)?.textContent?.trim() ?? undefined) : undefined
+    }
+    const isOpen = (): boolean => popup.matches(':popover-open')
+    return { trigger, field, listbox, popup, options, active, isOpen }
+  }
+
+  it('is the APG select-only combobox: a labelled button that controls a listbox', () => {
+    setup()
+    const { trigger, field, listbox, popup, isOpen } = dropdown()
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.type).toBe('button')
+    expect(trigger.getAttribute('role')).toBe('combobox')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.getAttribute('aria-controls')).toBe(listbox.id)
+    expect(referenced(trigger, 'aria-labelledby')[0]?.textContent).toContain('Destination')
+    expect(description(trigger)).toBe('Where to ship')
+    expect(trigger.textContent?.trim()).toBe('Choose')
+    // The list is part of the Sora dropdown family: a manual popover anchored to the field.
+    expect(popup.getAttribute('popover')).toBe('manual')
+    expect(popup.classList).toContain('sora-popover')
+    expect(isOpen()).toBe(false)
+    // Groups are labelled groups of options.
+    const group = $('[role="group"]', listbox)
+    expect(referenced(group, 'aria-labelledby')[0]?.textContent?.trim()).toBe('Americas')
+    expect(field.querySelector('.sora-select__chevron')).not.toBeNull()
+  })
+
+  it('takes part in a form through a hidden native select', async () => {
+    const { state } = setup()
+    const form = q<HTMLFormElement>('select-form')
+    const hidden = $<HTMLSelectElement>('select', form)
+    expect(hidden.name).toBe('destination')
+    expect(hidden.getAttribute('aria-hidden')).toBe('true')
+    expect(hidden.tabIndex).toBe(-1)
+    expect(new FormData(form).get('destination')).toBe('')
+    state.countryPick = 33
+    await nextTick()
+    expect(new FormData(form).get('destination')).toBe('33')
+    expect(dropdown().trigger.textContent?.trim()).toBe('France')
+    // Autofill changes the native select: the model follows.
+    hidden.value = '81'
+    hidden.dispatchEvent(new Event('change', { bubbles: true }))
+    await flush()
+    expect(state.countryPick).toBe(81)
+  })
+
+  it('opens on click and selects with the pointer, keeping focus on the button', async () => {
+    const { state } = setup()
+    const { trigger, options, isOpen } = dropdown()
+    await userEvent.click(trigger)
+    await flush()
+    expect(isOpen()).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(trigger)
+    expect(options().map((option) => option.textContent?.trim())).toEqual([
+      'Japan',
+      'France',
+      'United States',
+      'Brazil',
+    ])
+    await userEvent.click(options()[2] as HTMLElement)
+    await flush()
+    expect(state.countryPick).toBe(1)
+    expect(typeof state.countryPick).toBe('number')
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+    expect(state.events).toContain('select:change')
+    expect(options()[2]?.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('follows the APG keyboard model, skipping disabled options', async () => {
+    const { state } = setup({ countryPick: 33 })
+    const { trigger, active, isOpen } = dropdown()
+    trigger.focus()
+    await press('{ArrowDown}')
+    expect(isOpen()).toBe(true)
+    // Opens on the selected option.
+    expect(active()).toBe('France')
+    await press('{ArrowDown}')
+    expect(active()).toBe('United States')
+    // Brazil is disabled: the active option stays put at the end.
+    await press('{ArrowDown}')
+    expect(active()).toBe('United States')
+    await press('{Home}')
+    expect(active()).toBe('Japan')
+    await press('{Enter}')
+    expect(state.countryPick).toBe(81)
+    expect(isOpen()).toBe(false)
+
+    // Escape closes without choosing.
+    await press('{End}')
+    expect(isOpen()).toBe(true)
+    expect(active()).toBe('United States')
+    await press('{Escape}')
+    expect(isOpen()).toBe(false)
+    expect(state.countryPick).toBe(81)
+
+    // Typeahead opens the list on the matching option; Tab takes it and moves on.
+    await press('u')
+    expect(isOpen()).toBe(true)
+    expect(active()).toBe('United States')
+    await press('{Tab}')
+    expect(state.countryPick).toBe(1)
+    expect(isOpen()).toBe(false)
+  })
+
+  it('renders the native select when the provider asks for native controls', async () => {
+    const view = mountVapor(SelectDefaultsHarness, { props: { native: true } })
+    expect(q('defaults-select').tagName).toBe('SELECT')
+    view.unmount()
+    mountVapor(SelectDefaultsHarness, { props: { native: false } })
+    expect(q('defaults-select').tagName).toBe('BUTTON')
   })
 })
 

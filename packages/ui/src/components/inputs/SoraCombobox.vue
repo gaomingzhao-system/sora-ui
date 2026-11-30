@@ -1,22 +1,15 @@
 <script setup lang="ts" vapor generic="T extends string | number">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  shallowRef,
-  useTemplateRef,
-  watch,
-  type InputHTMLAttributes,
-} from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
-import { usePopover } from '../../composables/use-overlay.ts'
+import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { createMatcher, moveIndex } from '../../internal/collections.ts'
-import { iconCheck, iconChevronDown, iconClose } from '../../internal/icons.ts'
+import { iconChevronDown, iconClose } from '../../internal/icons.ts'
 import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type { SoraControlAttrs, SoraOption, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
 import SoraSpinner from '../feedback/SoraSpinner.vue'
+import SoraListbox, { type SoraListboxSection } from './internal/SoraListbox.vue'
 import SoraField from './SoraField.vue'
 
 export interface SoraComboboxProps<TValue extends string | number = string>
@@ -54,6 +47,13 @@ export interface SoraComboboxProps<TValue extends string | number = string>
   displayValue?: ((value: TValue) => string) | undefined
   /** Milliseconds to wait after typing before calling `search`. */
   debounce?: number | undefined
+  /**
+   * Use the browser's own suggestion list (`<datalist>`) instead of the Sora
+   * dropdown. Typing a label exactly selects that option; anything else is
+   * put back to the selected label when the field is left. Defaults to the
+   * provider's `defaults.control.native`.
+   */
+  native?: boolean | undefined
   controlAttrs?: SoraControlAttrs | undefined
 }
 
@@ -78,6 +78,7 @@ const {
   filter,
   displayValue,
   debounce = 200,
+  native = undefined,
   controlAttrs,
 } = defineProps<SoraComboboxProps<T>>()
 
@@ -98,6 +99,8 @@ defineSlots<{
 }>()
 
 const { t, locale, formatNumber } = useSoraLocale()
+const defaults = useSoraDefaults('control')
+const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLInputElement>(() => controlAttrs)
 const baseId = useSoraId()
 const listId = `${baseId}-listbox`
@@ -115,9 +118,6 @@ const results = shallowRef<readonly SoraOption<T>[]>([])
 /** Last chosen option, kept so its label survives when async results change. */
 const chosen = shallowRef<SoraOption<T> | null>(null)
 
-const popup = useTemplateRef<HTMLElement>('popup')
-const popover = usePopover({ element: () => popup.value, open })
-
 const matcher = computed(() => createMatcher(locale.value))
 const visible = computed<readonly SoraOption<T>[]>(() => {
   if (search) return results.value
@@ -125,6 +125,11 @@ const visible = computed<readonly SoraOption<T>[]>(() => {
   const matches = matcher.value
   return options.filter((option) => (filter ? filter(option, text.value) : matches(option.label, text.value)))
 })
+
+// The dropdown shows one run of options; positions are the keyboard order.
+const sections = computed<SoraListboxSection<T>[]>(() => [
+  { key: 'options', items: visible.value.map((option, index) => ({ option, index })) },
+])
 
 // Lookups by value, rebuilt only when a list changes rather than scanned on every label.
 const optionsByValue = computed(() => new Map(options.map((option) => [option.value, option])))
@@ -239,6 +244,9 @@ const clear = (): void => {
   control.element.value?.focus()
 }
 
+// The native list follows the async results; the local list is static.
+const nativeOptions = computed(() => (search ? results.value : options).filter((option) => !option.disabled))
+
 const onInput = (event: Event): void => {
   text.value = (event.target as HTMLInputElement).value
   typed.value = true
@@ -295,12 +303,48 @@ const onBlur = (): void => {
   hide()
 }
 
-// Keep the active option in view while navigating with the keyboard.
-watch(activeIndex, async (index) => {
-  if (index < 0 || !open.value) return
-  await nextTick()
-  popup.value?.querySelector(`#${CSS.escape(optionId(index))}`)?.scrollIntoView({ block: 'nearest' })
-})
+// ------------------------------------------------------------------ native mode
+/** The enabled option whose label is exactly `entered` (case- and accent-insensitive). */
+const optionNamed = (entered: string): SoraOption<T> | undefined => {
+  const needle = entered.trim()
+  if (needle === '') return undefined
+  const collator = new Intl.Collator(locale.value, { sensitivity: 'base' })
+  const list = search ? results.value : options
+  return list.find((option) => !option.disabled && collator.compare(option.label, needle) === 0)
+}
+
+const onNativeInput = (event: Event): void => {
+  text.value = (event.target as HTMLInputElement).value
+  if (search) scheduleSearch(text.value)
+  // Picking a suggestion (or typing a label in full) selects that option at once.
+  const option = optionNamed(text.value)
+  if (option && option.value !== modelValue) choose(option)
+}
+
+const onNativeChange = (): void => {
+  if (text.value.trim() === '') {
+    if (modelValue != null) clear()
+    return
+  }
+  const option = optionNamed(text.value)
+  if (option) {
+    if (option.value !== modelValue) choose(option)
+    text.value = option.label
+  } else {
+    // Free text is never a value: put the selected label back.
+    text.value = labelOf(modelValue)
+  }
+}
+
+const showNativePicker = (): void => {
+  const element = control.element.value
+  element?.focus()
+  try {
+    element?.showPicker()
+  } catch {
+    // No picker to show (empty list, or not supported): focusing the field is enough.
+  }
+}
 
 // One polite announcement per settled result set.
 const announcement = computed(() => {
@@ -339,10 +383,33 @@ defineExpose({
       <div
         class="sora-input sora-combobox"
         :style="{ 'anchor-name': anchor }"
+        :data-native="isNative ? '' : undefined"
         :data-invalid="field.invalid ? '' : undefined"
         :data-disabled="disabled ? '' : undefined"
       >
+        <!-- Native mode: `list` makes the browser expose and drive this input as a combobox itself. -->
         <input
+          v-if="isNative"
+          v-bind="control.nativeAttrs.value"
+          :id="field.id"
+          :ref="control.setElement"
+          class="sora-input__control"
+          type="text"
+          :list="`${listId}-suggestions`"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          :value="text"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          :required="required"
+          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-describedby="control.describedBy(field.describedBy)"
+          @input="onNativeInput"
+          @change="onNativeChange"
+        />
+        <input
+          v-else
           v-bind="control.nativeAttrs.value"
           :id="field.id"
           :ref="control.setElement"
@@ -387,60 +454,51 @@ defineExpose({
             :disabled="disabled"
             :aria-label="t('combobox.toggle')"
             @pointerdown.prevent
-            @click="open ? hide() : (show(), control.element.value?.focus())"
+            @click="isNative ? showNativePicker() : open ? hide() : (show(), control.element.value?.focus())"
           >
             <SoraIcon :icon="iconChevronDown" />
           </button>
         </span>
       </div>
-      <!-- Manual popover: top layer without stealing focus from the input. -->
-      <div
-        ref="popup"
-        class="sora-popover sora-combobox__popup"
-        popover="manual"
-        :style="{ 'position-anchor': anchor }"
-        @beforetoggle="popover.onBeforetoggle"
-        @toggle="popover.onToggle"
-        @pointerdown.prevent
-      >
-        <ul :id="listId" class="sora-listbox" role="listbox" :aria-labelledby="field.labelId">
-          <li
-            v-for="(option, index) in visible"
-            :id="optionId(index)"
-            :key="option.value"
-            class="sora-listbox__option"
-            role="option"
-            :aria-selected="option.value === modelValue ? 'true' : 'false'"
-            :aria-disabled="option.disabled ? 'true' : undefined"
-            :data-active="index === activeIndex ? '' : undefined"
-            @click="choose(option)"
-            @pointermove="!option.disabled && (activeIndex = index)"
-          >
-            <span class="sora-listbox__text">
-              <slot
-                name="option"
-                :option="option"
-                :active="index === activeIndex"
-                :selected="option.value === modelValue"
-              >
-                <span>{{ option.label }}</span>
-                <span v-if="option.description" class="sora-listbox__description">{{
-                  option.description
-                }}</span>
-              </slot>
-            </span>
-            <SoraIcon v-if="option.value === modelValue" :icon="iconCheck" class="sora-listbox__check" />
-          </li>
-        </ul>
-        <p v-if="loading && visible.length === 0" class="sora-combobox__status">
-          {{ t('combobox.loading') }}
-        </p>
-        <p v-else-if="failed" class="sora-combobox__status" data-tone="error">{{ t('combobox.error') }}</p>
-        <p v-else-if="visible.length === 0" class="sora-combobox__status">
-          <slot name="empty" :query="text">{{ t('combobox.empty') }}</slot>
-        </p>
-      </div>
-      <span class="sora-sr-only" role="status" aria-live="polite">{{ announcement }}</span>
+      <datalist v-if="isNative" :id="`${listId}-suggestions`">
+        <option
+          v-for="option in nativeOptions"
+          :key="option.value"
+          :value="option.label"
+          :label="option.description"
+        />
+      </datalist>
+      <template v-else>
+        <SoraListbox
+          v-model:open="open"
+          class="sora-combobox__popup"
+          :id="listId"
+          :labelledby="field.labelId"
+          :anchor="anchor"
+          :sections="sections"
+          :active-index="activeIndex"
+          :is-selected="(option) => option.value === modelValue"
+          :option-id="optionId"
+          @choose="choose"
+          @activate="activeIndex = $event"
+        >
+          <template v-if="$slots.option" #option="slotProps">
+            <slot name="option" v-bind="slotProps" />
+          </template>
+          <template #status>
+            <p v-if="loading && visible.length === 0" class="sora-combobox__status">
+              {{ t('combobox.loading') }}
+            </p>
+            <p v-else-if="failed" class="sora-combobox__status" data-tone="error">
+              {{ t('combobox.error') }}
+            </p>
+            <p v-else-if="visible.length === 0" class="sora-combobox__status">
+              <slot name="empty" :query="text">{{ t('combobox.empty') }}</slot>
+            </p>
+          </template>
+        </SoraListbox>
+        <span class="sora-sr-only" role="status" aria-live="polite">{{ announcement }}</span>
+      </template>
     </template>
     <template v-if="$slots.label" #label><slot name="label" /></template>
     <template v-if="$slots.hint" #hint><slot name="hint" /></template>

@@ -20,6 +20,12 @@ export const iconChevronRight = stroke('M9 6l6 6l-6 6')
 export const iconChevronLeft = stroke('M15 6l-6 6l6 6')
 export const iconMinus = stroke('M5 12h14')
 export const iconPlus = stroke('M12 5v14', 'M5 12h14')
+export const iconCalendar = stroke(
+  'M8 3v3',
+  'M16 3v3',
+  'M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z',
+  'M4 10h16',
+)
 export const iconSearch = stroke('M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0z', 'M15.5 15.5L20 20')
 export const iconEye = stroke(
   'M2.5 12s3.5-6.5 9.5-6.5s9.5 6.5 9.5 6.5s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z',

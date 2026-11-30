@@ -145,8 +145,145 @@
     }
   }
 
+  /*
+   * Native mode: a customizable select. The platform keeps the behaviour (its
+   * picker, keyboard, typeahead and form participation); the field and the
+   * picker take the Sora field and dropdown styles.
+   */
+  select.sora-select__control {
+    appearance: base-select;
+
+    /* The Sora chevron is drawn instead. */
+    &::picker-icon {
+      @apply hidden;
+    }
+
+    &::picker(select) {
+      appearance: base-select;
+      @apply sora-material m-0 my-1.5 grid max-block-[min(18rem,45dvh)] gap-px overflow-auto overscroll-contain;
+      @apply rounded-[calc(var(--sora-radius-lg)+0.125rem)] p-1 text-sora-md leading-sora-tight text-sora-text;
+      inline-size: anchor-size(inline);
+      min-inline-size: 10rem;
+    }
+
+    & option {
+      @apply flex min-block-[max(2rem,var(--sora-hit-min))] cursor-pointer items-center gap-2 rounded-sora-sm bg-transparent px-2 py-1;
+      @apply hover:bg-sora-neutral-soft-hover focus-visible:bg-sora-neutral-soft-hover focus-visible:inset-ring focus-visible:inset-ring-sora-border-strong;
+      @apply checked:font-sora-medium disabled:cursor-not-allowed disabled:text-sora-faint;
+      outline: none;
+
+      /* The check sits at the end of the row, as in the Sora dropdown. */
+      &::checkmark {
+        @apply order-1 ms-auto;
+      }
+    }
+
+    & optgroup {
+      @apply grid gap-px bg-transparent px-2 pbs-1.5 pbe-1 text-sora-xs font-sora-medium text-sora-faint;
+
+      & option {
+        @apply -mx-2 text-sora-md font-sora-normal text-sora-text checked:font-sora-medium;
+      }
+    }
+  }
+
+  /* Dropdown mode: a button that shows the chosen option's label. */
+  .sora-select__trigger {
+    @apply min-inline-0 text-start;
+  }
+
+  .sora-select__value {
+    @apply block truncate;
+
+    &[data-placeholder] {
+      @apply text-sora-faint;
+    }
+  }
+
+  /* The select that carries name, `required` and autofill for a dropdown-mode SoraSelect. */
+  .sora-select__form-control {
+    @apply sr-only;
+  }
+
   .sora-select__chevron {
-    @apply pointer-events-none absolute inset-e-2.5 text-[1rem] text-sora-muted;
+    @apply pointer-events-none absolute inset-e-2.5 text-[1rem] text-sora-muted transition-[rotate] duration-sora-fast ease-sora-out;
+
+    .sora-select[data-open] > & {
+      @apply rotate-180;
+    }
+  }
+
+  /* --------------------------------------------- SoraDateInput (dropdown mode) */
+  .sora-date__trigger {
+    @apply min-inline-0 text-start;
+  }
+
+  .sora-date__value {
+    @apply block truncate;
+
+    &[data-placeholder] {
+      @apply text-sora-faint;
+    }
+  }
+
+  /* Clear button and calendar glyph share the end of the field. */
+  .sora-date > .sora-input__affix {
+    @apply gap-0.5 pe-2.5;
+  }
+
+  .sora-date__icon {
+    @apply pointer-events-none text-[1rem] text-sora-muted;
+  }
+
+  /* The date input that carries name, `required` and `min`/`max` for the dropdown mode. */
+  .sora-date__form-control {
+    @apply sr-only;
+  }
+
+  /* ------------------------------------------- The calendar in the date dropdown */
+  .sora-calendar {
+    @apply grid gap-2 text-sora-md leading-sora-tight;
+  }
+
+  .sora-calendar__header {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .sora-calendar__title {
+    @apply flex-1 text-center font-sora-semibold;
+  }
+
+  .sora-calendar__nav {
+    @apply inline-flex size-[max(2rem,var(--sora-hit-min))] items-center justify-center rounded-sora-sm text-[1rem] text-sora-muted;
+    @apply interactive:hover:bg-sora-hover interactive:hover:text-sora-text focus-visible:sora-focus-ring-flush;
+    @apply disabled:opacity-(--sora-disabled-opacity);
+  }
+
+  .sora-calendar__grid {
+    @apply border-separate border-spacing-0.5;
+  }
+
+  .sora-calendar__weekday {
+    @apply pbe-1 text-center text-sora-xs font-sora-medium text-sora-faint;
+  }
+
+  .sora-calendar__day {
+    @apply size-[max(2.25rem,var(--sora-hit-min))] cursor-pointer rounded-sora-sm text-center tabular-nums;
+    @apply hover:bg-sora-hover focus-visible:sora-focus-ring-inset;
+
+    /* Today: a ring, so it stays recognisable when it is also selected. */
+    &[aria-current='date'] {
+      @apply font-sora-semibold inset-ring inset-ring-sora-border-strong;
+    }
+
+    &[aria-selected='true'] {
+      @apply bg-sora-primary font-sora-medium text-sora-on-primary hover:bg-sora-primary;
+      @apply forced-colors:bg-[Highlight] forced-colors:text-[HighlightText];
+    }
+
+    &[aria-disabled='true'] {
+      @apply cursor-not-allowed text-sora-faint opacity-(--sora-disabled-opacity) hover:bg-transparent;
+    }
   }
 
   /* -------------------------------------------------------------- SoraTextarea */
