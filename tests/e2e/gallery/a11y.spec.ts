@@ -10,9 +10,9 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const name of PAGES) {
-  test(`${name} has no axe violations in Arabic (right-to-left)`, async ({ page }) => {
-    await openGallery(page, name, { locale: 'ar' })
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  test(`${name} has no axe violations in Japanese`, async ({ page }) => {
+    await openGallery(page, name, { locale: 'ja' })
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
     await expectNoAxeViolations(page)
   })
 }

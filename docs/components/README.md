@@ -8,7 +8,7 @@
 
 | Component | Purpose |
 | --- | --- |
-| [SoraProvider](./SoraProvider.md) | Scopes colour scheme, density, radius, motion, direction, locale, translator, token overrides and component defaults for a subtree. |
+| [SoraProvider](./SoraProvider.md) | Scopes colour scheme, density, radius, motion, locale, translator, token overrides and component defaults for a subtree. |
 | [SoraIcon](./SoraIcon.md) | Renders trusted, static SVG path data as a decorative or a named icon. |
 
 ## Actions

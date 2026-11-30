@@ -135,7 +135,7 @@ const rules: Rule[] = [
   { entry: 'forms', js: [...VUE, '@formisch/vue'], dts: [...VUE, ...THEME, '@formisch/vue', 'valibot'] },
   { entry: 'i18n', js: [...VUE, 'petite-vue-i18n'], dts: [...VUE, ...THEME, 'petite-vue-i18n'] },
   { entry: 'theme', js: [...VUE, ...THEME], dts: [...VUE, ...THEME] },
-  ...['en', 'ja', 'ar', 'pseudo'].flatMap((locale) => [
+  ...['en', 'ja', 'pseudo'].flatMap((locale) => [
     { entry: `locales/${locale}`, js: [], dts: [] },
     { entry: `i18n/locales/${locale}`, js: [], dts: [] },
   ]),

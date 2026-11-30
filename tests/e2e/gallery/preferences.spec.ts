@@ -126,11 +126,10 @@ test('pages stay clean of axe violations at 200% text size', async ({ page }) =>
   ).toBe(false)
 })
 
-test('every page declares its language, direction and a single main landmark', async ({ page }) => {
+test('every page declares its language and a single main landmark', async ({ page }) => {
   for (const name of PAGES) {
     await openGallery(page, name)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
     await expect(page.getByRole('main')).toHaveCount(1)
     await expect(page.locator('main h1')).toHaveCount(1)
     await expect(page).toHaveTitle(/.+/)

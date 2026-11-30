@@ -2,7 +2,7 @@
 
 # SoraProvider
 
-Scopes colour scheme, density, radius, motion, direction, locale, translator, token overrides and component defaults for a subtree.
+Scopes colour scheme, density, radius, motion, locale, translator, token overrides and component defaults for a subtree.
 
 |  |  |
 | --- | --- |
@@ -19,7 +19,6 @@ Scopes colour scheme, density, radius, motion, direction, locale, translator, to
 | `density` | `SoraDensity` |  |  |
 | `radius` | `SoraRadius` |  |  |
 | `motion` | `SoraMotion` |  |  |
-| `dir` | `SoraDirection` |  | Writing direction. Defaults to the direction of `locale` when that is set. |
 | `locale` | `string` |  | BCP 47 tag used for `lang` and `Intl` formatting. |
 | `translator` | `SoraTranslator` |  | Translator for built-in text (see `@your-scope/ui/i18n`). English is used when omitted. |
 | `defaults` | `SoraComponentDefaultsInput` |  | Component prop defaults for this subtree, merged over the outer ones. |
@@ -39,9 +38,9 @@ The wrapper element (`target="self"`). With `target="document"` nothing is rende
 
 ## Accessibility
 
-- Sets `dir` and `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.
+- Sets `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.
 - The wrapper is `display: contents`: it adds no box and no landmark.
-- Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and direction.
+- Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and language.
 
 ## Styling
 

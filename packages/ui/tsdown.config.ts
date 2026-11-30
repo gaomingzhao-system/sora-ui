@@ -3,7 +3,7 @@ import Vue from 'unplugin-vue/rolldown'
 import { compiledMessagesPlugin } from '../../scripts/compiled-messages-plugin.ts'
 import { componentManifest } from './src/components.manifest.ts'
 
-const LOCALES = ['en', 'ja', 'ar', 'pseudo'] as const
+const LOCALES = ['en', 'ja', 'pseudo'] as const
 
 /**
  * Entries

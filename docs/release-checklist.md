@@ -100,7 +100,7 @@
    ```
 
 4. **Check by hand what the tools cannot.**
-   - [ ] The gallery in light, dark, right-to-left and the pseudo-locale, at a phone and a desktop width.
+   - [ ] The gallery in light, dark, Japanese and the pseudo-locale, at a phone and a desktop width.
    - [ ] Firefox and Safari, if CI did not run them.
    - [ ] A screen reader pass over the dialog, the menu, the combobox, the form with errors and the
          toasts (see "What has not been verified" in [accessibility.md](./accessibility.md)).

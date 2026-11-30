@@ -7,7 +7,6 @@ import type { GalleryKey } from './locales/en.ts'
 export const LOCALES = [
   { value: 'en', label: 'English' },
   { value: 'ja', label: '日本語' },
-  { value: 'ar', label: 'العربية' },
   { value: 'en-XA', label: 'Pseudo (en-XA)' },
 ] as const
 
@@ -22,13 +21,6 @@ const loaders: Readonly<Record<string, () => Promise<SoraI18nMessages>>> = {
     const [ui, gallery] = await Promise.all([
       import('@your-scope/ui/i18n/locales/ja'),
       import('./locales/ja.ts?compiled'),
-    ])
-    return { ...ui.default, ...gallery.default }
-  },
-  ar: async () => {
-    const [ui, gallery] = await Promise.all([
-      import('@your-scope/ui/i18n/locales/ar'),
-      import('./locales/ar.ts?compiled'),
     ])
     return { ...ui.default, ...gallery.default }
   },

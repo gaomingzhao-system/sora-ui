@@ -7,8 +7,6 @@ import type { SoraIconDefinition } from '../types/common.ts'
  * there is no name-indexed catalogue. Paths are static, trusted data.
  */
 const stroke = (...paths: string[]): SoraIconDefinition => Object.freeze({ paths: Object.freeze(paths) })
-const directional = (...paths: string[]): SoraIconDefinition =>
-  Object.freeze({ paths: Object.freeze(paths), directional: true })
 const filled = (...paths: string[]): SoraIconDefinition =>
   Object.freeze({ paths: Object.freeze(paths), filled: true })
 
@@ -18,8 +16,8 @@ export const iconCheck = stroke('M5 12.5l4.5 4.5L19 7.5')
 export const iconClose = stroke('M6 6l12 12', 'M18 6L6 18')
 export const iconChevronDown = stroke('M6 9l6 6l6-6')
 export const iconChevronUp = stroke('M6 15l6-6l6 6')
-export const iconChevronRight = directional('M9 6l6 6l-6 6')
-export const iconChevronLeft = directional('M15 6l-6 6l6 6')
+export const iconChevronRight = stroke('M9 6l6 6l-6 6')
+export const iconChevronLeft = stroke('M15 6l-6 6l6 6')
 export const iconMinus = stroke('M5 12h14')
 export const iconPlus = stroke('M12 5v14', 'M5 12h14')
 export const iconSearch = stroke('M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0z', 'M15.5 15.5L20 20')

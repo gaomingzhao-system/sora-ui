@@ -55,14 +55,14 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     source: 'components/foundation/SoraProvider.vue',
     entry: 'core',
     summary:
-      'Scopes colour scheme, density, radius, motion, direction, locale, translator, token overrides and component defaults for a subtree.',
+      'Scopes colour scheme, density, radius, motion, locale, translator, token overrides and component defaults for a subtree.',
     attrs:
       'The wrapper element (`target="self"`). With `target="document"` nothing is rendered and attributes are ignored.',
     keyboard: [],
     a11y: [
-      'Sets `dir` and `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.',
+      'Sets `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.',
       'The wrapper is `display: contents`: it adds no box and no landmark.',
-      'Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and direction.',
+      'Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and language.',
     ],
     styling: [
       '`.sora-provider`',
@@ -80,7 +80,6 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     keyboard: [],
     a11y: [
       'Without `label` the icon is `aria-hidden`; with `label` it is `role="img"` with that name.',
-      'Only glyphs marked `directional` mirror in right-to-left text.',
       'Path data comes from static definitions; nothing is injected with `v-html`.',
     ],
     styling: [
@@ -549,7 +548,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'Arrow keys change by `step`; Home/End jump to `min`/`max`; Page Up/Down by a larger step (native).',
     ],
     a11y: [
-      'Native `<input type="range">` with `min`, `max` and `step`; mirrors in right-to-left text.',
+      'Native `<input type="range">` with `min`, `max` and `step`.',
       '`formatValue` also supplies `aria-valuetext`; the visible value is an `<output>` tied to the input.',
     ],
     styling: [FIELD_PARTS, '`.sora-slider`, `.sora-slider__input`, `.sora-slider__value`', '`data-color`'],
@@ -721,7 +720,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     summary: 'Switches between panels from a typed array of tabs.',
     attrs: 'The root `<div>`.',
     keyboard: [
-      'Arrow keys move between tabs along the orientation (mirrored in right-to-left text); Home/End jump.',
+      'Arrow keys move between tabs along the orientation; Home/End jump.',
       '`activation="automatic"` selects on focus; `"manual"` selects on Enter or Space.',
       'Tab moves from the selected tab into the panel.',
     ],
@@ -768,7 +767,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     a11y: [
       'A labelled `<nav>` with an ordered list of links: navigation, not a menu.',
       'The last item is `aria-current="page"` and is not a link.',
-      'Separators are decorative and mirror in right-to-left text.',
+      'Separators are decorative and hidden from assistive technology.',
     ],
     styling: ['`.sora-breadcrumbs`, `.sora-breadcrumbs__link`, `.sora-breadcrumbs__separator`'],
   }),
@@ -782,7 +781,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     keyboard: ['Every page control is a button in the tab order (Enter/Space).'],
     a11y: [
       'A labelled `<nav>`; the current page has `aria-current="page"` and a translated name.',
-      'Previous/next have translated names and mirror in right-to-left text.',
+      'Previous/next have translated names.',
       'Narrow containers collapse the page buttons to "Page x of y".',
     ],
     styling: ['`.sora-pagination`, `.sora-pagination__button`, `.sora-pagination__status`', '`data-size`'],

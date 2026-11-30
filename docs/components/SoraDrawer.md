@@ -17,7 +17,7 @@ A sheet that moves like a native one: snap points, a drag that follows the finge
 | --- | --- | --- | --- |
 | `title` **(required)** | `string` |  | Accessible name and visible heading. |
 | `description` | `string` |  | Supporting text under the title, announced with it. |
-| `side` | `SoraDrawerSide` | `'bottom'` | Edge the sheet comes from. `start` and `end` follow the writing direction. |
+| `side` | `SoraDrawerSide` | `'bottom'` | Edge the sheet comes from: `start` is the left edge, `end` the right one. |
 | `snapPoints` | `readonly SoraSnapPoint[]` |  | Resting positions, from the smallest to the largest, as the visible share of the sheet: `0.5`, `'50%'`, `240` or `'240px'`. The sheet opens at the first one. Its content scrolls once it rests at the largest. |
 | `fit` | `boolean` | `false` | Size the sheet to its content instead of filling the available space. |
 | `size` | `'sm' \| 'md' \| 'lg' \| 'full'` | `'md'` | Width of `start`/`end` sheets and the maximum width of `top`/`bottom` ones. |
@@ -152,7 +152,7 @@ From the gallery ([`apps/gallery/src/demos/OverlaysDemos.vue`](../../apps/galler
   </template>
 </SoraDrawer>
 
-<!-- A side sheet: `end` is on the right in left-to-right text and on the left in right-to-left. -->
+<!-- A side sheet from the end (right) edge. -->
 <SoraDrawer
   v-model:open="drawerOpen"
   side="end"

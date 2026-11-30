@@ -41,7 +41,7 @@ The `<nav>` element.
 ## Accessibility
 
 - A labelled `<nav>`; the current page has `aria-current="page"` and a translated name.
-- Previous/next have translated names and mirror in right-to-left text.
+- Previous/next have translated names.
 - Narrow containers collapse the page buttons to "Page x of y".
 
 ## Styling

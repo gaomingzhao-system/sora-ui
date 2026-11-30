@@ -670,16 +670,15 @@ describe('overlays inside a modal dialog', () => {
     expect(dialog.open).toBe(false)
   })
 
-  it('theme tokens and direction reach top-layer content through its real DOM ancestors', async () => {
+  it('theme tokens reach top-layer content through its real DOM ancestors', async () => {
     const view = mountVapor(OverlaysHarness, {
       props: { state: reactive(setup().state) },
-      containerAttrs: { dir: 'rtl', 'data-sora-theme': 'dark', style: '--sora-pad-overlay: 2rem' },
+      containerAttrs: { 'data-sora-theme': 'dark', style: '--sora-pad-overlay: 2rem' },
     })
     const dialog = q<HTMLDialogElement>('dialog', view.container)
     dialog.showModal()
     await flush()
     const style = getComputedStyle(dialog)
-    expect(style.direction).toBe('rtl')
     expect(style.colorScheme).toBe('dark')
     expect(getComputedStyle($('.sora-dialog__body', dialog)).paddingInlineStart).toBe('32px')
     dialog.close()

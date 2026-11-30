@@ -2,7 +2,7 @@ import { palettes } from './palettes.ts'
 import type { SoraComponentDefaults, SoraConfig, SoraFontConfig } from './types.ts'
 
 export const defaultFonts: SoraFontConfig = Object.freeze({
-  sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Hiragino Sans", "Noto Sans JP", "Noto Sans Arabic", sans-serif',
+  sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Hiragino Sans", "Noto Sans JP", sans-serif',
   serif:
     'ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "Hiragino Mincho ProN", serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

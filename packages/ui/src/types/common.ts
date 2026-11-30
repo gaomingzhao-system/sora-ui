@@ -30,7 +30,6 @@ export interface SoraOptionGroup<T extends string | number = string> {
   disabled?: boolean | undefined
 }
 
-export type SoraDirection = 'ltr' | 'rtl'
 export type SoraOrientation = 'horizontal' | 'vertical'
 export type SoraColorModeSetting = 'light' | 'dark' | 'system'
 
@@ -74,8 +73,6 @@ export interface SoraIconDefinition {
   readonly paths: readonly string[]
   /** Filled glyph instead of the default 1.75px stroke. */
   readonly filled?: boolean | undefined
-  /** Mirror horizontally in right-to-left contexts (directional glyphs only). */
-  readonly directional?: boolean | undefined
 }
 
 /** Shared appearance vocabulary. */

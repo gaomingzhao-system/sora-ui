@@ -37,10 +37,6 @@
       "types": "./dist/locales/ja.d.ts",
       "import": "./dist/locales/ja.js"
     },
-    "./locales/ar": {
-      "types": "./dist/locales/ar.d.ts",
-      "import": "./dist/locales/ar.js"
-    },
     "./locales/pseudo": {
       "types": "./dist/locales/pseudo.d.ts",
       "import": "./dist/locales/pseudo.js"
@@ -52,10 +48,6 @@
     "./i18n/locales/ja": {
       "types": "./dist/i18n/locales/ja.d.ts",
       "import": "./dist/i18n/locales/ja.js"
-    },
-    "./i18n/locales/ar": {
-      "types": "./dist/i18n/locales/ar.d.ts",
-      "import": "./dist/i18n/locales/ar.js"
     },
     "./i18n/locales/pseudo": {
       "types": "./dist/i18n/locales/pseudo.d.ts",

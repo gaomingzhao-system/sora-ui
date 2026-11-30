@@ -20,24 +20,22 @@ test('theme, language and density are switched from the settings popover', async
   await page.getByTestId('locale-select').selectOption('ja')
   expect((await chunk).ok()).toBe(true)
   await expect(html).toHaveAttribute('lang', 'ja')
-  await expect(html).toHaveAttribute('dir', 'ltr')
   await expect(
     page.locator('header nav').getByRole('link', { name: 'コンポーネント', exact: true }),
   ).toBeVisible()
 
-  await page.getByTestId('locale-select').selectOption('ar')
-  await expect(html).toHaveAttribute('lang', 'ar')
-  await expect(html).toHaveAttribute('dir', 'rtl')
+  await page.getByTestId('locale-select').selectOption('en-XA')
+  await expect(html).toHaveAttribute('lang', 'en-XA')
 
   await page.getByTestId('density-select').selectOption('comfortable')
   await expect(html).toHaveAttribute('data-sora-density', 'comfortable')
 })
 
 test('the URL presets theme, language and density', async ({ page }) => {
-  await openGallery(page, 'foundations', { theme: 'dark', locale: 'ar', density: 'comfortable' })
+  await openGallery(page, 'foundations', { theme: 'dark', locale: 'ja', density: 'comfortable' })
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-sora-theme', 'dark')
-  await expect(html).toHaveAttribute('dir', 'rtl')
+  await expect(html).toHaveAttribute('lang', 'ja')
   await expect(html).toHaveAttribute('data-sora-density', 'comfortable')
   await expect(page.locator('nav [aria-current="page"]')).toHaveCount(1)
 })

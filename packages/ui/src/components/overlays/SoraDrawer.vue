@@ -16,7 +16,7 @@ export interface SoraDrawerProps
   title: string
   /** Supporting text under the title, announced with it. */
   description?: string | undefined
-  /** Edge the sheet comes from. `start` and `end` follow the writing direction. */
+  /** Edge the sheet comes from: `start` is the left edge, `end` the right one. */
   side?: SoraDrawerSide | undefined
   /**
    * Resting positions, from the smallest to the largest, as the visible share

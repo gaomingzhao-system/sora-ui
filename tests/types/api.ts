@@ -75,11 +75,13 @@ void [translated, key, unknownKey, title, compiled, sameContract, switching]
 
 // ------------------------------------------------------- composables, types
 export const insideSetup = (): void => {
-  const { t, dir, locale, formatNumber } = useSoraLocale()
+  const sora = useSoraLocale()
+  const { t, locale, formatNumber } = sora
   const text: string = t('table.empty')
-  const direction: 'ltr' | 'rtl' = dir.value
   const formatted: string = formatNumber(1200, { style: 'percent' })
-  void [text, direction, locale.value, formatted]
+  void [text, locale.value, formatted]
+  // @ts-expect-error left-to-right only: there is no writing direction to read
+  void sora.dir
 
   const toast = useToast()
   const id: string = toast.add({ title: 'Saved', color: 'success', duration: 0 })

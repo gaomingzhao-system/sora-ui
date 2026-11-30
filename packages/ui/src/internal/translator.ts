@@ -1,7 +1,6 @@
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import en from '../locales/en.ts'
 import type { SoraMessageParams, SoraTranslator } from '../types/config.ts'
-import type { SoraDirection } from '../types/common.ts'
 
 /** Replace `{name}` placeholders. Unknown placeholders are left visible. */
 export const formatMessage = (template: string, params?: SoraMessageParams): string => {
@@ -50,43 +49,5 @@ export const createSoraTranslator = (options: CreateSoraTranslatorOptions): Sora
         (options.fallbackLocale ? lookup(options.fallbackLocale, key) : undefined)
       return template === undefined ? undefined : formatMessage(template, params)
     },
-  }
-}
-
-const RTL_LANGUAGES = new Set([
-  'ar',
-  'arc',
-  'ckb',
-  'dv',
-  'fa',
-  'he',
-  'ks',
-  'ku',
-  'nqo',
-  'ps',
-  'sd',
-  'syr',
-  'ug',
-  'ur',
-  'yi',
-])
-
-interface LocaleTextInfo {
-  direction?: string
-}
-type LocaleWithTextInfo = Intl.Locale & {
-  getTextInfo?: () => LocaleTextInfo
-  textInfo?: LocaleTextInfo
-}
-
-/** Writing direction of a BCP 47 locale (uses `Intl.Locale` text info where available). */
-export const directionOf = (locale: string): SoraDirection => {
-  try {
-    const parsed = new Intl.Locale(locale) as LocaleWithTextInfo
-    const direction = parsed.getTextInfo?.().direction ?? parsed.textInfo?.direction
-    if (direction === 'rtl' || direction === 'ltr') return direction
-    return RTL_LANGUAGES.has(parsed.language) ? 'rtl' : 'ltr'
-  } catch {
-    return 'ltr'
   }
 }

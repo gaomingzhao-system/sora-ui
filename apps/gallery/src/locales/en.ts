@@ -163,8 +163,6 @@ const en = {
   'a11y.interaction': 'Interaction',
   'a11y.overlays': 'Overlays inside overlays',
   'a11y.overlays.lead': 'A combobox, a menu and a tooltip inside a modal dialog all stay operable.',
-  'a11y.rtl': 'Right-to-left',
-  'a11y.rtl.lead': 'Logical properties mirror layout; only directional icons flip.',
   'a11y.targets': 'Touch targets',
   'a11y.targets.lead': 'On coarse pointers interactive controls are at least 44 by 44 CSS pixels.',
 

@@ -199,10 +199,4 @@ describe('SoraIcon', () => {
     expect(named.hasAttribute('aria-hidden')).toBe(false)
     expect(named.getBoundingClientRect().width).toBe(20)
   })
-
-  it('mirrors only directional glyphs in right-to-left text', () => {
-    setup()
-    expect(getComputedStyle(q('icon-rtl')).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)')
-    expect(getComputedStyle(q('icon-rtl-plain')).transform).toBe('none')
-  })
 })

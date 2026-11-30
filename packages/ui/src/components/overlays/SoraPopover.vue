@@ -115,7 +115,7 @@ defineExpose({
     Popover API: the trigger is a native invoker (`popovertarget`), so the
     browser toggles the panel, light-dismisses it and returns focus. The
     panel follows the trigger in the DOM, so Tab moves into it naturally and
-    it inherits tokens and direction from its real ancestors.
+    it inherits tokens and language from its real ancestors.
   -->
   <div
     :id="panelId"

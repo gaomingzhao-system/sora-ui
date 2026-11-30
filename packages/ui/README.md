@@ -38,7 +38,7 @@ const name = ref('')
 | `@your-scope/ui/components/<Name>`     | one component (default export)                            |                            |
 | `@your-scope/ui/forms`                 | `SoraForm`, `SoraFormErrorSummary`, `useSoraFormField`    | `@formisch/vue`, `valibot` |
 | `@your-scope/ui/i18n`                  | petite-vue-i18n adapter                                   | `petite-vue-i18n`          |
-| `@your-scope/ui/i18n/locales/<locale>` | precompiled messages: `en`, `ja`, `ar`, `pseudo`          |                            |
+| `@your-scope/ui/i18n/locales/<locale>` | precompiled messages: `en`, `ja`, `pseudo`                |                            |
 | `@your-scope/ui/locales/<locale>`      | the same messages as plain strings                        |                            |
 | `@your-scope/ui/theme`                 | runtime theming helpers                                   |                            |
 | `@your-scope/ui/styles.css`            | compiled stylesheet (no Tailwind needed, no global reset) |                            |

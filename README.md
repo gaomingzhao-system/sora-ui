@@ -42,8 +42,8 @@ pnpm dev
 ```
 
 `pnpm dev` generates the theme and starts the gallery, which shows every component, the foundations,
-a validated profile form, a settings panel and a responsive workspace in light, dark, right-to-left
-and a pseudo-locale.
+a validated profile form, a settings panel and a responsive workspace in light, dark, Japanese and a
+pseudo-locale.
 
 The end-to-end and browser tests need browsers. Either install the ones Playwright pins:
 
@@ -67,7 +67,7 @@ export SORA_CHROMIUM_PATH=/path/to/chromium SORA_E2E_BROWSERS=chromium
 | `pnpm lint`            | Oxlint, then Oxfmt in check mode (`pnpm lint:fix` / `pnpm format` to apply)                                                 |
 | `pnpm typecheck`       | `vue-tsc` over every project (TypeScript 7 engine through the bridge)                                                       |
 | `pnpm check:vapor`     | Every SFC is Vapor: marker, compiled output, built packages, production module graph                                        |
-| `pnpm check:locales`   | Key and placeholder parity for en, ja, ar and the pseudo-locale; every used key exists                                      |
+| `pnpm check:locales`   | Key and placeholder parity for en, ja and the pseudo-locale; every used key exists                                          |
 | `pnpm test:unit`       | Vitest, Node: colour maths, theme resolver, internals, i18n, manifest                                                       |
 | `pnpm test:browser`    | Vitest Browser Mode: every component in a real browser with the real stylesheet                                             |
 | `pnpm build`           | Theme, packages (JS, declarations, CSS) and the gallery                                                                     |
@@ -123,7 +123,7 @@ the page's own `color-scheme` and never resets host elements, so it is safe to a
 | Every component, prop, slot and example | [docs/components](./docs/components/README.md)           |
 | Theming, tokens, dark mode, Tailwind    | [docs/theming.md](./docs/theming.md)                     |
 | Forms with Formisch and Valibot         | [docs/forms.md](./docs/forms.md)                         |
-| Translations and right-to-left          | [docs/i18n.md](./docs/i18n.md)                           |
+| Translations                            | [docs/i18n.md](./docs/i18n.md)                           |
 | Accessibility decisions and test scope  | [docs/accessibility.md](./docs/accessibility.md)         |
 | How the repository is put together      | [docs/architecture.md](./docs/architecture.md)           |
 | Versions and why each dependency exists | [docs/dependencies.md](./docs/dependencies.md)           |

@@ -26,7 +26,6 @@ The `<svg>` element.
 ## Accessibility
 
 - Without `label` the icon is `aria-hidden`; with `label` it is `role="img"` with that name.
-- Only glyphs marked `directional` mirror in right-to-left text.
 - Path data comes from static definitions; nothing is injected with `v-html`.
 
 ## Styling

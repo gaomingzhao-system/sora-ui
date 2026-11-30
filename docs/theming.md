@@ -131,8 +131,8 @@ the document:
 
 ## Scoped overrides with `SoraProvider`
 
-`SoraProvider` changes scheme, density, radius, motion, direction, locale, tokens and prop defaults for
-a subtree. Providers nest and merge; only what a provider mentions is overridden.
+`SoraProvider` changes scheme, density, radius, motion, locale, tokens and prop defaults for a
+subtree. Providers nest and merge; only what a provider mentions is overridden.
 
 ```vue
 <script setup lang="ts" vapor>
@@ -156,7 +156,7 @@ const brand = createProviderTheme({ colors: { primary: 'violet' }, radius: 'lg' 
 | `density`, `radius`, `motion` | switch the corresponding token group                                                                                         |
 | `themeVars`                   | raw `--sora-*` overrides (what `createThemeVars()` / `createProviderTheme()` return)                                         |
 | `defaults`                    | component prop defaults, merged over the outer provider's                                                                    |
-| `locale`, `dir`, `translator` | language, direction and messages (see [i18n.md](./i18n.md))                                                                  |
+| `locale`, `translator`        | language and messages (see [i18n.md](./i18n.md))                                                                             |
 | `target`                      | `self` (default) renders a `display: contents` wrapper; `document` applies everything to `<html>` and restores it on unmount |
 | `as`                          | wrapper element for `target="self"`                                                                                          |
 
