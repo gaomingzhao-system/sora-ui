@@ -17,7 +17,7 @@ import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { compile, Polyfills } from '@tailwindcss/node'
+import { compile } from '@tailwindcss/node'
 import { transform } from 'lightningcss'
 
 const ui = fileURLToPath(new URL('../packages/ui/', import.meta.url))
@@ -40,10 +40,17 @@ const compiler = await compile(await readFile(input, 'utf8'), {
   base: dirname(input),
   from: input,
   onDependency: () => {},
-  polyfills: Polyfills.None,
+  // `Polyfills.None`: an ambient const enum, which `verbatimModuleSyntax` cannot reference.
+  polyfills: 0,
 })
 // `source(none)`: the stylesheet is built from its own rules, never from scanned candidates.
 const compiled = compiler.build([])
+// In an arbitrary value `_` means a space: an unescaped `[…var(--_x)…]` turns into `var(-- x)`.
+const mangled = compiled.match(/var\(--\s[^)]*\)/)
+if (mangled) {
+  console.error(`styles: mangled custom property ${mangled[0]} (escape "_" as "\\_" inside […] values)`)
+  process.exit(1)
+}
 const { code } = transform({
   filename: 'styles.css',
   code: Buffer.from(compiled),

@@ -8,7 +8,8 @@
  *   @import "@your-scope/ui/tailwind.css";  // this file: theme mapping + variants
  *
  * It maps the runtime `--sora-*` tokens into Tailwind's theme under `sora-`
- * names (`bg-sora-surface`, `text-sora-muted`, `rounded-sora`, `shadow-sora-md`).
+ * names (`bg-sora-surface`, `text-sora-muted`, `rounded-sora`, `shadow-sora-md`,
+ * `font-sora-medium`, `leading-sora-tight`).
  * `@theme inline` makes the utilities reference the live custom property, so
  * they follow light/dark and nested SoraProvider overrides. Nothing here
  * redefines a host theme key.
@@ -82,6 +83,11 @@
   --text-sora-lg: var(--sora-text-lg);
   --text-sora-xl: var(--sora-text-xl);
   --text-sora-2xl: var(--sora-text-2xl);
+  --font-weight-sora-normal: var(--sora-weight-normal);
+  --font-weight-sora-medium: var(--sora-weight-medium);
+  --font-weight-sora-semibold: var(--sora-weight-semibold);
+  --leading-sora-tight: var(--sora-leading-tight);
+  --leading-sora-normal: var(--sora-leading-normal);
   --shadow-sora-sm: var(--sora-shadow-sm);
   --shadow-sora-md: var(--sora-shadow-md);
   --shadow-sora-lg: var(--sora-shadow-lg);

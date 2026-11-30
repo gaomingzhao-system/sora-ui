@@ -106,17 +106,28 @@ exact. Overlays and navigation use `defineModel` for `open`, `page`, `sort` and 
 
 Tailwind CSS v4 is a **build-time compiler** for the library, not a requirement of its users.
 Templates carry semantic classes (`sora-button`) and `data-*` attributes for variants; the rules are
-written in CSS files using `@apply`, `@variant` and the theme functions.
+written in Tailwind: `@apply` with utilities and variants (`hover:`, `open:`, `starting:`,
+`forced-colors:`, `pointer-coarse:`, container queries), the logical sizing and spacing utilities
+(`inline-*`, `min-block-*`, `pbs-*`, `inset-s-*`), `@utility` and `@custom-variant` for shared
+patterns, and theme functions (`--spacing()`, `--alpha()`). Plain declarations remain only where CSS
+has no utility (anchor positioning, vendor pseudo-elements, multi-curve `transition` shorthands).
 
 ```text
 packages/ui/src/styles/
-  index.css              entry; declares the layer order
+  index.css              entry: layer order, library-only theme keys and keyframes
+  utilities.css          library-only @utility / @custom-variant vocabulary (never shipped to hosts)
   theme.generated.css    tokens generated from sora.config.ts          -> @layer theme.sora
   reset.css              element resets scoped to sora-* classes      -> @layer base.sora
   components/*.css       one file per component family               -> @layer components.sora
   motion.css             transitions, @starting-style, reduced motion
   tailwind.css           shipped as-is: Tailwind integration for hosts
 ```
+
+The library-only theme keys alias the intent of a component (`bg-intent`, `text-on-intent`,
+`hover:bg-intent-hover`, `border-intent-border`, set per `[data-color]`) and a few fixed materials
+(`shadow-sora-material`, `bg-knob`). They are `@theme inline`, so they are inlined into the rules and
+never emitted. Inside a `[…]` arbitrary value `_` means a space, so private custom properties are
+written `var(--\_x)` there; the build fails on a mangled name.
 
 **Cascade contract.** The stylesheet starts with `@layer theme, base, components, utilities;` and puts
 every rule in a sub-layer of those. Consequences:

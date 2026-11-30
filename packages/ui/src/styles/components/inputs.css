@@ -5,11 +5,7 @@
     --_h: var(--sora-control-md);
     --_fs: var(--sora-text-md);
 
-    display: block;
-    min-inline-size: 0;
-    color: var(--sora-text);
-    font-size: var(--sora-text-md);
-    line-height: var(--sora-leading-normal);
+    @apply block min-inline-0 text-sora-md leading-sora-normal text-sora-text;
 
     &[data-size='sm'] {
       --_h: var(--sora-control-sm);
@@ -22,149 +18,83 @@
   }
 
   .sora-field__label {
-    display: block;
-    max-inline-size: 100%;
-    margin-block-end: 0.375rem;
-    color: var(--sora-text);
-    font-size: var(--sora-text-sm);
-    font-weight: var(--sora-weight-medium);
-    line-height: var(--sora-leading-tight);
-    overflow-wrap: anywhere;
+    @apply mbe-1.5 block max-inline-full text-sora-sm leading-sora-tight font-sora-medium wrap-anywhere text-sora-text;
 
     &[data-visually-hidden] {
       @apply sr-only;
     }
 
     .sora-field[data-disabled] > & {
-      color: var(--sora-text-subtle);
+      @apply text-sora-faint;
     }
   }
 
   .sora-field__required {
-    margin-inline-start: 0.1875rem;
-    color: var(--sora-error-text);
+    @apply ms-0.75 text-sora-error-text;
   }
 
   .sora-field__hint {
-    margin-block-start: 0.375rem;
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    overflow-wrap: anywhere;
+    @apply sora-hint mbs-1.5;
   }
 
   /* Errors pair colour with an icon and text: never colour alone. */
   .sora-field__error {
-    @apply grid;
-    gap: 0.125rem;
-    margin-block-start: 0.375rem;
-    color: var(--sora-error-text);
-    font-size: var(--sora-text-sm);
-    overflow-wrap: anywhere;
+    @apply mbs-1.5 grid gap-0.5 text-sora-sm wrap-anywhere text-sora-error-text;
   }
 
   .sora-field__message {
-    @apply flex items-start;
-    gap: 0.375rem;
+    @apply flex items-start gap-1.5;
   }
 
   .sora-field__error-icon {
-    margin-block-start: 0.1875em;
+    @apply mbs-[0.1875em];
   }
 
   /* Label beside the control when there is room (container first, viewport as a fallback). */
   .sora-field[data-orientation='horizontal']:where(div) {
-    @apply grid items-start;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    column-gap: var(--sora-gap-lg);
+    @apply grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-(--sora-gap-lg);
+    @apply @max-[26rem]:block max-[30rem]:block;
 
     & > .sora-field__label {
-      grid-column: 1;
-      grid-row: 1 / span 3;
-      margin-block-end: 0;
-      padding-block-start: calc((var(--_h) - 1lh) / 2);
+      @apply col-start-1 row-[1/span_3] mbe-0 pbs-[calc((var(--\_h)-1lh)/2)];
+      @apply @max-[26rem]:mbe-1.5 @max-[26rem]:pbs-0 max-[30rem]:mbe-1.5 max-[30rem]:pbs-0;
     }
 
     & > :not(.sora-field__label) {
-      grid-column: 2;
-    }
-
-    @container (inline-size < 26rem) {
-      display: block;
-
-      & > .sora-field__label {
-        margin-block-end: 0.375rem;
-        padding-block-start: 0;
-      }
-    }
-
-    @media (width < 30rem) {
-      display: block;
-
-      & > .sora-field__label {
-        margin-block-end: 0.375rem;
-        padding-block-start: 0;
-      }
+      @apply col-start-2;
     }
   }
 
   /* --------------------------- SoraInput / SoraNumberInput / SoraDateInput / SoraSelect */
   .sora-input {
-    @apply flex items-center;
-    min-block-size: max(var(--_h, var(--sora-control-md)), var(--sora-hit-min));
-    border: var(--sora-border-width) solid var(--sora-border-strong);
-    border-radius: var(--sora-radius-md);
-    background-color: var(--sora-surface);
-    color: var(--sora-text);
+    @apply sora-control-surface flex min-block-[max(var(--\_h,var(--sora-control-md)),var(--sora-hit-min))] items-center;
 
     &:where(:not([data-disabled], [data-invalid])) {
-      @variant hover {
-        border-color: color-mix(in oklab, var(--sora-border-strong) 55%, var(--sora-text));
-      }
+      @apply hover:border-[color-mix(in_oklab,var(--sora-border-strong)_55%,var(--sora-text))];
     }
 
     &:has(.sora-input__control:focus-visible) {
-      border-color: var(--sora-focus);
-      outline: var(--sora-focus-width) solid var(--sora-focus);
-      outline-offset: 0;
+      @apply sora-focus-ring-flush border-sora-focus;
     }
 
-    /* Invalid: colour plus a heavier boundary (and the message with its icon). */
     &[data-invalid] {
-      border-color: var(--sora-error-border);
-      box-shadow: inset 0 0 0 1px var(--sora-error-border);
+      @apply sora-control-invalid;
     }
 
     &[data-disabled] {
-      border-color: var(--sora-border);
-      background-color: var(--sora-subtle);
-      color: var(--sora-text-subtle);
-      cursor: not-allowed;
+      @apply sora-control-disabled;
     }
   }
 
   .sora-input__control {
-    @apply min-w-0 flex-1 self-stretch;
-    inline-size: 100%;
-    padding-block: 0.25rem;
-    padding-inline: 0.625rem;
-    border: 0;
-    border-radius: inherit;
-    outline: 0;
-    font-size: var(--_fs, var(--sora-text-md));
-    line-height: var(--sora-leading-tight);
-
-    &::placeholder {
-      color: var(--sora-text-subtle);
-      opacity: 1;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-    }
+    @apply inline-full min-inline-0 flex-1 self-stretch rounded-[inherit] border-0 px-2.5 py-1 outline-0;
+    @apply text-(length:--_fs,var(--sora-text-md)) leading-sora-tight;
+    @apply placeholder:text-sora-faint placeholder:opacity-100 disabled:cursor-not-allowed;
+    /* iOS zooms the page when a focused field is under 16px. Enlarge the text instead of blocking zoom. */
+    @apply pointer-coarse:text-[length:max(1rem,var(--\_fs,var(--sora-text-md)))];
 
     &::-webkit-calendar-picker-indicator {
-      cursor: pointer;
-      opacity: 0.7;
+      @apply cursor-pointer opacity-70;
     }
   }
 
@@ -174,62 +104,29 @@
 
     &::-webkit-inner-spin-button,
     &::-webkit-outer-spin-button {
-      margin: 0;
-      appearance: none;
+      @apply m-0 appearance-none;
     }
   }
 
   .sora-input__affix {
-    @apply inline-flex shrink-0 items-center;
-    color: var(--sora-text-muted);
-    font-size: var(--_fs, var(--sora-text-md));
-
-    &:first-child {
-      padding-inline-start: 0.625rem;
-    }
-
-    &:last-child {
-      padding-inline-end: 0.25rem;
-    }
+    @apply inline-flex shrink-0 items-center text-(length:--_fs,var(--sora-text-md)) text-sora-muted;
+    @apply first:ps-2.5 last:pe-1;
 
     /* A plain icon/text affix keeps the same inset as the text. */
     &:last-child:not(:has(button)) {
-      padding-inline-end: 0.625rem;
+      @apply pe-2.5;
     }
   }
 
   .sora-input__button {
-    @apply inline-flex shrink-0 items-center justify-center;
-    inline-size: max(1.75rem, var(--sora-hit-min));
-    block-size: max(1.75rem, var(--sora-hit-min));
-    border-radius: var(--sora-radius-sm);
-    color: var(--sora-text-muted);
-    font-size: 1rem;
-
-    &:where(:not(:disabled)) {
-      @variant hover {
-        background-color: var(--sora-hover);
-        color: var(--sora-text);
-      }
-    }
-
-    &[aria-pressed='true'] {
-      color: var(--sora-text);
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-      outline-offset: 0;
-    }
-
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
-    }
+    @apply inline-flex size-[max(1.75rem,var(--sora-hit-min))] shrink-0 items-center justify-center;
+    @apply rounded-sora-sm text-[1rem] text-sora-muted;
+    @apply interactive:hover:bg-sora-hover interactive:hover:text-sora-text aria-pressed:text-sora-text;
+    @apply focus-visible:sora-focus-ring-flush disabled:opacity-(--sora-disabled-opacity);
   }
 
   .sora-input__steppers {
-    @apply inline-flex shrink-0;
-    padding-inline-end: 0.25rem;
+    @apply inline-flex shrink-0 pe-1;
   }
 
   .sora-select {
@@ -237,79 +134,40 @@
   }
 
   .sora-select__control {
-    appearance: none;
-    padding-inline-end: 2rem;
-    cursor: pointer;
-    text-overflow: ellipsis;
+    @apply cursor-pointer appearance-none pe-8 text-ellipsis;
 
     &[data-placeholder] {
-      color: var(--sora-text-subtle);
+      @apply text-sora-faint;
     }
 
     & :where(option, optgroup) {
-      background-color: var(--sora-elevated);
-      color: var(--sora-text);
+      @apply bg-sora-elevated text-sora-text;
     }
   }
 
   .sora-select__chevron {
-    @apply pointer-events-none absolute;
-    inset-inline-end: 0.625rem;
-    color: var(--sora-text-muted);
-    font-size: 1rem;
+    @apply pointer-events-none absolute inset-e-2.5 text-[1rem] text-sora-muted;
   }
 
   /* -------------------------------------------------------------- SoraTextarea */
   .sora-textarea {
-    @apply block w-full;
-    min-block-size: calc(var(--_rows, 3) * 1lh + 0.75rem + 2px);
-    padding: 0.375rem 0.625rem;
-    border: var(--sora-border-width) solid var(--sora-border-strong);
-    border-radius: var(--sora-radius-md);
-    background-color: var(--sora-surface);
-    color: var(--sora-text);
-    font-size: var(--_fs, var(--sora-text-md));
-    line-height: var(--sora-leading-normal);
-    resize: vertical;
-
-    &::placeholder {
-      color: var(--sora-text-subtle);
-      opacity: 1;
-    }
+    @apply sora-control-surface block inline-full min-block-[calc(var(--\_rows,3)*1lh+0.75rem+2px)] resize-y px-2.5 py-1.5;
+    @apply text-(length:--_fs,var(--sora-text-md)) leading-sora-normal;
+    @apply placeholder:text-sora-faint placeholder:opacity-100;
+    @apply focus-visible:sora-focus-ring-flush focus-visible:border-sora-focus;
+    @apply pointer-coarse:text-[length:max(1rem,var(--\_fs,var(--sora-text-md)))];
 
     /* Grows with its content between `rows` and `maxRows`, then scrolls. */
     &[data-autosize] {
-      field-sizing: content;
-      max-block-size: calc(var(--_max-rows, 8) * 1lh + 0.75rem + 2px);
-      overflow-y: auto;
-      resize: none;
-    }
-
-    &:focus-visible {
-      border-color: var(--sora-focus);
-      outline: var(--sora-focus-width) solid var(--sora-focus);
-      outline-offset: 0;
+      @apply field-sizing-content max-block-[calc(var(--\_max-rows,8)*1lh+0.75rem+2px)] resize-none overflow-y-auto;
     }
 
     &[data-invalid] {
-      border-color: var(--sora-error-border);
-      box-shadow: inset 0 0 0 1px var(--sora-error-border);
+      @apply sora-control-invalid;
     }
 
     &:disabled {
-      border-color: var(--sora-border);
-      background-color: var(--sora-subtle);
-      color: var(--sora-text-subtle);
-      cursor: not-allowed;
-      resize: none;
-    }
-  }
-
-  /* iOS zooms the page when a focused field is under 16px. Enlarge the text instead of blocking zoom. */
-  @media (pointer: coarse) {
-    .sora-input__control,
-    .sora-textarea {
-      font-size: max(1rem, var(--_fs, var(--sora-text-md)));
+      @apply sora-control-disabled resize-none;
     }
   }
 
@@ -317,15 +175,11 @@
   .sora-check {
     --_box: 1rem;
 
-    @apply grid;
-    justify-items: start;
-    color: var(--sora-text);
-    font-size: var(--_fs, var(--sora-text-md));
-    line-height: var(--sora-leading-normal);
+    @apply grid justify-items-start text-(length:--_fs,var(--sora-text-md)) leading-sora-normal text-sora-text;
 
     &[data-size='sm'] {
       --_box: 0.875rem;
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
 
     &[data-size='lg'] {
@@ -333,142 +187,86 @@
     }
 
     &[data-disabled] {
-      color: var(--sora-text-subtle);
+      @apply text-sora-faint;
     }
   }
 
   /* The whole row is the click target; coarse pointers get a 44px-high row. */
   .sora-check__row {
-    @apply inline-flex items-start;
-    gap: 0.5rem;
     /* A box without label text (a table's selection column) is still a full-size target. */
-    min-inline-size: var(--sora-hit-min);
-    min-block-size: var(--sora-hit-min);
-    padding-block: 0.125rem;
-    cursor: pointer;
+    @apply inline-flex min-block-(--sora-hit-min) min-inline-(--sora-hit-min) cursor-pointer items-start gap-2 py-0.5;
+    @apply pointer-coarse:items-center;
 
     .sora-check[data-disabled] > & {
-      cursor: not-allowed;
-    }
-
-    @media (pointer: coarse) {
-      align-items: center;
+      @apply cursor-not-allowed;
     }
   }
 
   .sora-check__box {
-    @apply relative inline-flex shrink-0;
-    inline-size: var(--_box);
-    block-size: var(--_box);
-    margin-block-start: calc((1lh - var(--_box)) / 2);
-
-    @media (pointer: coarse) {
-      margin-block-start: 0;
-    }
+    @apply relative mbs-[calc((1lh-var(--\_box))/2)] inline-flex size-(--_box) shrink-0 pointer-coarse:mbs-0;
   }
 
   .sora-check__input {
-    @apply absolute inset-0 size-full;
-    margin: 0;
-    appearance: none;
-    border: var(--sora-border-width) solid var(--sora-border-strong);
-    border-radius: 0.25rem;
-    background-color: var(--sora-surface);
-    cursor: inherit;
-
-    &:where(:checked, :indeterminate) {
-      border-color: var(--sora-primary);
-      background-color: var(--sora-primary);
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
-
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
-    }
+    @apply absolute inset-0 m-0 size-full cursor-[inherit] appearance-none rounded-sm;
+    @apply border-(length:--sora-border-width) border-sora-border-strong bg-sora-surface;
+    @apply checked:border-sora-primary checked:bg-sora-primary indeterminate:border-sora-primary indeterminate:bg-sora-primary;
+    @apply focus-visible:sora-focus-ring disabled:opacity-(--sora-disabled-opacity);
 
     .sora-check[data-invalid] &:where(:not(:checked, :indeterminate)) {
-      border-color: var(--sora-error-border);
-      box-shadow: 0 0 0 1px var(--sora-error-border);
+      @apply border-sora-error-border ring ring-sora-error-border;
     }
 
     .sora-check[data-kind='radio'] & {
-      border-radius: var(--sora-radius-full);
+      @apply rounded-full;
+    }
+
+    @variant forced-colors {
+      @apply border-[ButtonText] checked:border-[Highlight] checked:bg-[Highlight];
+      @apply indeterminate:border-[Highlight] indeterminate:bg-[Highlight];
     }
   }
 
   .sora-check__mark {
-    @apply pointer-events-none absolute inset-0 m-auto opacity-0;
-    inline-size: 76%;
-    block-size: 76%;
-    color: var(--sora-on-primary);
-    stroke-width: 3;
+    @apply pointer-events-none absolute inset-0 m-auto size-[76%] stroke-3 text-sora-on-primary opacity-0;
+    @apply forced-colors:stroke-[HighlightText];
 
     .sora-check__input:checked:not(:indeterminate) ~ &.sora-check__mark--checked,
     .sora-check__input:indeterminate ~ &.sora-check__mark--mixed {
-      opacity: 1;
+      @apply opacity-100;
     }
   }
 
   .sora-check__dot {
-    @apply pointer-events-none absolute inset-0 m-auto rounded-full opacity-0;
-    inline-size: 40%;
-    block-size: 40%;
-    background-color: var(--sora-on-primary);
+    @apply pointer-events-none absolute inset-0 m-auto size-2/5 rounded-full bg-sora-on-primary opacity-0;
+    @apply forced-colors:bg-[HighlightText];
 
     .sora-check__input:checked ~ & {
-      opacity: 1;
+      @apply opacity-100;
     }
   }
 
   .sora-check__label {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
+    @apply min-inline-0 wrap-anywhere;
   }
 
   .sora-check__hint,
   .sora-check__error {
-    margin-inline-start: calc(var(--_box) + 0.5rem);
+    @apply ms-[calc(var(--\_box)+0.5rem)];
   }
 
   .sora-check__hint {
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    overflow-wrap: anywhere;
+    @apply sora-hint;
   }
 
   .sora-check__error {
-    margin-block-start: 0.125rem;
-  }
-
-  @media (forced-colors: active) {
-    .sora-check__input {
-      border-color: ButtonText;
-
-      &:where(:checked, :indeterminate) {
-        border-color: Highlight;
-        background-color: Highlight;
-      }
-    }
-
-    .sora-check__mark {
-      stroke: HighlightText;
-    }
-
-    .sora-check__dot {
-      background-color: HighlightText;
-    }
+    @apply mbs-0.5;
   }
 
   .sora-option-list {
-    @apply flex flex-col;
-    gap: 0.25rem;
+    @apply flex flex-col gap-1;
 
     &[data-orientation='horizontal'] {
-      @apply flex-row flex-wrap;
-      gap: 0.25rem 1.25rem;
+      @apply flex-row flex-wrap gap-x-5 gap-y-1;
     }
   }
 
@@ -484,16 +282,12 @@
     /* Knob inset from the track edge. */
     --_i: 0.125rem;
 
-    @apply grid;
-    justify-items: start;
-    color: var(--sora-text);
-    font-size: var(--_fs, var(--sora-text-md));
-    line-height: var(--sora-leading-normal);
+    @apply grid justify-items-start text-(length:--_fs,var(--sora-text-md)) leading-sora-normal text-sora-text;
 
     &[data-size='sm'] {
       --_w: 2.25rem;
       --_t: 1.375rem;
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
 
     &[data-size='lg'] {
@@ -502,24 +296,20 @@
     }
 
     &[data-disabled] {
-      color: var(--sora-text-subtle);
+      @apply text-sora-faint;
     }
 
     /* Settings-row layout: label first, switch at the end of the row. */
     &[data-label-placement='start'] {
-      justify-items: stretch;
+      @apply justify-items-stretch;
     }
   }
 
   .sora-switch__row {
-    @apply inline-flex items-center;
-    gap: 0.75rem;
-    min-block-size: var(--sora-hit-min);
-    padding-block: 0.125rem;
-    cursor: pointer;
+    @apply inline-flex min-block-(--sora-hit-min) cursor-pointer items-center gap-3 py-0.5;
 
     .sora-switch[data-disabled] > & {
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
 
     .sora-switch[data-label-placement='start'] > & {
@@ -528,91 +318,44 @@
   }
 
   .sora-switch__track {
-    @apply relative shrink-0;
-    inline-size: var(--_w);
-    block-size: var(--_t);
+    @apply relative inline-(--_w) block-(--_t) shrink-0;
   }
 
   .sora-switch__input {
-    @apply absolute inset-0 size-full;
-    margin: 0;
-    appearance: none;
-    border-radius: var(--sora-radius-full);
-    background-color: var(--sora-border-strong);
-    cursor: inherit;
+    @apply absolute inset-0 m-0 size-full cursor-[inherit] appearance-none rounded-full bg-sora-border-strong;
+    @apply checked:bg-intent focus-visible:sora-focus-ring disabled:opacity-(--sora-disabled-opacity);
 
-    &:checked {
-      background-color: var(--sora-c);
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
-
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
+    @variant forced-colors {
+      @apply border border-[ButtonText] bg-[Canvas] checked:bg-[Highlight];
     }
   }
 
   .sora-switch__thumb {
     --_knob: calc(var(--_t) - 2 * var(--_i));
 
-    @apply pointer-events-none absolute rounded-full;
-    inset-block: var(--_i);
-    inset-inline-start: var(--_i);
-    inline-size: var(--_knob);
-    background-color: oklch(100% 0 0);
-    box-shadow:
-      0 0.1875rem 0.5rem oklch(0% 0 0 / 0.15),
-      0 0.0625rem 0.0625rem oklch(0% 0 0 / 0.16);
+    @apply sora-knob pointer-events-none absolute inset-y-(--_i) inset-s-(--_i) inline-(--_knob);
+    @apply forced-colors:bg-[ButtonText] forced-colors:shadow-none;
 
     .sora-switch__input:checked ~ & {
-      translate: calc(var(--_w) - var(--_t)) 0;
-    }
-
-    .sora-switch__input:checked ~ &:dir(rtl) {
-      translate: calc(var(--_t) - var(--_w)) 0;
+      @apply translate-x-[calc(var(--\_w)-var(--\_t))];
     }
 
     /* Pressed: the knob stretches towards the side it is about to travel to. */
     .sora-switch__input:not(:disabled):active ~ & {
-      inline-size: calc(var(--_knob) + var(--_t) * 0.25);
+      @apply inline-[calc(var(--\_knob)+var(--\_t)*0.25)];
     }
 
     .sora-switch__input:not(:disabled):checked:active ~ & {
-      translate: calc(var(--_w) - var(--_t) - var(--_t) * 0.25) 0;
-    }
-
-    .sora-switch__input:not(:disabled):checked:active ~ &:dir(rtl) {
-      translate: calc(var(--_t) * 0.25 + var(--_t) - var(--_w)) 0;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .sora-switch__input {
-      border: 1px solid ButtonText;
-      background-color: Canvas;
-
-      &:checked {
-        background-color: Highlight;
-      }
-    }
-
-    .sora-switch__thumb {
-      background-color: ButtonText;
-      box-shadow: none;
+      @apply translate-x-[calc(var(--\_w)-var(--\_t)-var(--\_t)*0.25)];
     }
   }
 
   .sora-switch__label {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
+    @apply min-inline-0 wrap-anywhere;
   }
 
   .sora-switch__hint {
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    overflow-wrap: anywhere;
+    @apply sora-hint;
   }
 
   /* ---------------------------------------------------------------- SoraSlider */
@@ -620,26 +363,16 @@
   .sora-slider {
     --_track: 0.25rem;
     --_thumb: 1.75rem;
-    --_knob-shadow:
-      0 0.1875rem 0.5rem oklch(0% 0 0 / 0.15), 0 0.0625rem 0.0625rem oklch(0% 0 0 / 0.16),
-      0 0 0 0.03125rem oklch(0% 0 0 / 0.04);
 
-    @apply flex items-center;
-    gap: 0.75rem;
-    min-block-size: max(1.5rem, var(--sora-hit-min));
+    @apply flex min-block-[max(1.5rem,var(--sora-hit-min))] items-center gap-3;
   }
 
   .sora-slider__input {
-    @apply min-w-0 flex-1;
-    block-size: max(var(--_thumb), var(--sora-hit-min));
-    margin: 0;
-    appearance: none;
-    background: transparent;
-    cursor: pointer;
+    @apply m-0 block-[max(var(--\_thumb),var(--sora-hit-min))] min-inline-0 flex-1 cursor-pointer appearance-none bg-transparent;
+    @apply disabled:cursor-not-allowed disabled:opacity-(--sora-disabled-opacity);
 
     &::-webkit-slider-runnable-track {
-      block-size: var(--_track);
-      border-radius: var(--sora-radius-full);
+      @apply block-(--_track) rounded-full;
       background: linear-gradient(
         to right,
         var(--sora-c) calc(var(--_fill, 0) * 100%),
@@ -647,50 +380,26 @@
       );
     }
 
-    /* The filled side follows the writing direction. */
-    &:dir(rtl)::-webkit-slider-runnable-track {
-      background: linear-gradient(
-        to left,
-        var(--sora-c) calc(var(--_fill, 0) * 100%),
-        var(--sora-border-strong) calc(var(--_fill, 0) * 100%)
-      );
-    }
-
     &::-webkit-slider-thumb {
-      inline-size: var(--_thumb);
-      block-size: var(--_thumb);
-      margin-block-start: calc((var(--_track) - var(--_thumb)) / 2);
-      appearance: none;
-      border: 0;
-      border-radius: var(--sora-radius-full);
-      background-color: oklch(100% 0 0);
-      box-shadow: var(--_knob-shadow);
+      @apply sora-knob mbs-[calc((var(--\_track)-var(--\_thumb))/2)] size-(--_thumb) appearance-none border-0;
+      /* A hairline keeps the white knob visible on a white surface. */
+      @apply shadow-sora-knob-edge;
     }
 
     &::-moz-range-track {
-      block-size: var(--_track);
-      border-radius: var(--sora-radius-full);
-      background-color: var(--sora-border-strong);
+      @apply block-(--_track) rounded-full bg-sora-border-strong;
     }
 
     &::-moz-range-progress {
-      block-size: var(--_track);
-      border-radius: var(--sora-radius-full);
-      background-color: var(--sora-c);
+      @apply block-(--_track) rounded-full bg-intent;
     }
 
     &::-moz-range-thumb {
-      box-sizing: border-box;
-      inline-size: var(--_thumb);
-      block-size: var(--_thumb);
-      border: 0;
-      border-radius: var(--sora-radius-full);
-      background-color: oklch(100% 0 0);
-      box-shadow: var(--_knob-shadow);
+      @apply sora-knob box-border size-(--_thumb) border-0 shadow-sora-knob-edge;
     }
 
     &:focus-visible {
-      outline: none;
+      @apply outline-none;
 
       &::-webkit-slider-thumb {
         @apply sora-focus-ring;
@@ -701,74 +410,43 @@
       }
     }
 
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
-      cursor: not-allowed;
-    }
-
-    @media (forced-colors: active) {
-      forced-color-adjust: none;
+    @variant forced-colors {
+      @apply forced-color-adjust-none;
 
       &::-webkit-slider-runnable-track {
         background: ButtonText;
       }
 
       &::-webkit-slider-thumb {
-        border: 2px solid Highlight;
-        background-color: Canvas;
-        box-shadow: none;
+        @apply border-2 border-[Highlight] bg-[Canvas] shadow-none;
       }
     }
   }
 
   .sora-slider__value {
-    min-inline-size: 3ch;
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    font-variant-numeric: tabular-nums;
-    text-align: end;
+    @apply min-inline-[3ch] text-end text-sora-sm text-sora-muted tabular-nums;
   }
 
   /* ------------------------------------------------------------- SoraFileInput */
   .sora-file {
-    @apply grid;
-    gap: 0.5rem;
+    @apply grid gap-2;
   }
 
   .sora-file__picker {
-    @apply relative flex flex-wrap items-center;
-    gap: 0.375rem 0.625rem;
-    min-block-size: max(var(--_h, var(--sora-control-md)), var(--sora-hit-min));
+    @apply relative flex min-block-[max(var(--\_h,var(--sora-control-md)),var(--sora-hit-min))] flex-wrap items-center gap-x-2.5 gap-y-1.5;
   }
 
   /* The real input sits on top, invisible: clicks, keyboard and file drops reach it directly. */
   .sora-file__input {
-    @apply absolute inset-0 size-full opacity-0;
-    cursor: pointer;
-
-    &:disabled {
-      cursor: not-allowed;
-    }
-
-    &::file-selector-button {
-      cursor: inherit;
-    }
+    @apply absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed file:cursor-[inherit];
   }
 
   .sora-file__button {
-    @apply pointer-events-none inline-flex items-center;
-    gap: 0.375rem;
-    min-block-size: var(--_h, var(--sora-control-md));
-    padding-inline: 0.75rem;
-    border: var(--sora-border-width) solid var(--sora-border-strong);
-    border-radius: var(--sora-radius-md);
-    background-color: var(--sora-surface);
-    font-size: var(--_fs, var(--sora-text-md));
-    font-weight: var(--sora-weight-medium);
-    line-height: var(--sora-leading-tight);
+    @apply sora-control-surface pointer-events-none inline-flex min-block-(--_h,var(--sora-control-md)) items-center gap-1.5 px-3;
+    @apply text-(length:--_fs,var(--sora-text-md)) leading-sora-tight font-sora-medium;
 
     .sora-file__picker:hover > & {
-      background-color: var(--sora-neutral-soft);
+      @apply bg-sora-neutral-soft;
     }
 
     .sora-file__picker:has(.sora-file__input:focus-visible) > & {
@@ -776,59 +454,40 @@
     }
 
     .sora-file[data-invalid] & {
-      border-color: var(--sora-error-border);
-      box-shadow: inset 0 0 0 1px var(--sora-error-border);
+      @apply sora-control-invalid;
     }
 
     .sora-file[data-disabled] & {
-      border-color: var(--sora-border);
-      background-color: var(--sora-subtle);
-      color: var(--sora-text-subtle);
+      @apply border-sora-border bg-sora-subtle text-sora-faint;
     }
   }
 
   .sora-file__summary {
-    @apply pointer-events-none min-w-0;
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    overflow-wrap: anywhere;
+    @apply pointer-events-none min-inline-0 text-sora-sm wrap-anywhere text-sora-muted;
   }
 
   .sora-file__list {
-    @apply grid;
-    gap: 0.25rem;
+    @apply grid gap-1;
   }
 
   .sora-file__item {
-    @apply flex items-center;
-    gap: 0.5rem;
-    padding: 0.1875rem 0.1875rem 0.1875rem 0.5rem;
-    border: var(--sora-border-width) solid var(--sora-border);
-    border-radius: var(--sora-radius-md);
-    background-color: var(--sora-surface);
-    font-size: var(--sora-text-sm);
+    @apply flex items-center gap-2 p-0.75 ps-2 text-sora-sm;
+    @apply rounded-sora border-(length:--sora-border-width) border-sora-border bg-sora-surface;
   }
 
   .sora-file__name {
-    @apply min-w-0 flex-1;
-    overflow-wrap: anywhere;
+    @apply min-inline-0 flex-1 wrap-anywhere;
   }
 
   .sora-file__size {
-    color: var(--sora-text-muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    @apply whitespace-nowrap text-sora-muted tabular-nums;
   }
 
   .sora-file__preview {
-    @apply shrink-0 object-cover;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    border-radius: var(--sora-radius-sm);
+    @apply size-7 shrink-0 rounded-sora-sm object-cover;
   }
 
   .sora-file__glyph {
-    color: var(--sora-text-muted);
-    font-size: 1.125rem;
+    @apply text-[1.125rem] text-sora-muted;
   }
 }
