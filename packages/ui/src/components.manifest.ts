@@ -441,7 +441,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'With `native`: the browser date editing and picker.',
     ],
     a11y: [
-      'The field is a button named by its label and the date; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.',
+      'The APG date picker combobox: a `<button role="combobox" aria-haspopup="dialog">` named by its `<label>`, whose value is the date it shows; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.',
       'The calendar is an APG date picker grid: one tab stop, `aria-selected` for the chosen day, `aria-current="date"` for today, and days outside `min`/`max` `aria-disabled`.',
       'A hidden date input carries `name`, `required`, `min` and `max`, so the field submits and validates like a native one.',
       'The value never becomes a `Date`, so there is no time-zone conversion.',
@@ -531,7 +531,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'With `native`: the platform select (arrows, typeahead, platform picker).',
     ],
     a11y: [
-      'The APG select-only combobox: a `<button role="combobox">` named by the label, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).',
+      'The APG select-only combobox: a `<button role="combobox">` named by its `<label>`, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).',
       'A hidden `<select>` carries `name`, `required` and autofill, so the field submits, validates and autofills like a native one.',
       'With `native`: a customizable `<select>` (`appearance: base-select`) keeps the platform semantics and pickers.',
       'The empty option represents `null`; with `required` it cannot be chosen again.',

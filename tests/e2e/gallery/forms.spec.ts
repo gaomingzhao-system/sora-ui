@@ -116,7 +116,7 @@ test('a valid form is submitted once, stays busy while saving, and reports the t
   await fillRequired(page)
   await form.getByLabel('Years of experience').fill('12')
   // The date dropdown opens on today's month with today focused; Enter takes the focused day.
-  await form.getByRole('button', { name: /^Start date/ }).click()
+  await form.getByRole('combobox', { name: 'Start date', exact: true }).click()
   const day = page.getByRole('grid').locator('[tabindex="0"]')
   await expect(day).toBeFocused()
   const start = await day.getAttribute('data-date')

@@ -66,7 +66,7 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 
 ## Accessibility
 
-- The APG select-only combobox: a `<button role="combobox">` named by the label, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).
+- The APG select-only combobox: a `<button role="combobox">` named by its `<label>`, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).
 - A hidden `<select>` carries `name`, `required` and autofill, so the field submits, validates and autofills like a native one.
 - With `native`: a customizable `<select>` (`appearance: base-select`) keeps the platform semantics and pickers.
 - The empty option represents `null`; with `required` it cannot be chosen again.

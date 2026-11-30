@@ -66,7 +66,7 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 
 ## Accessibility
 
-- The field is a button named by its label and the date; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.
+- The APG date picker combobox: a `<button role="combobox" aria-haspopup="dialog">` named by its `<label>`, whose value is the date it shows; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.
 - The calendar is an APG date picker grid: one tab stop, `aria-selected` for the chosen day, `aria-current="date"` for today, and days outside `min`/`max` `aria-disabled`.
 - A hidden date input carries `name`, `required`, `min` and `max`, so the field submits and validates like a native one.
 - The value never becomes a `Date`, so there is no time-zone conversion.

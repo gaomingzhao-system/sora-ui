@@ -347,7 +347,11 @@ defineExpose({
           </template>
         </select>
         <template v-else>
-          <!-- The APG select-only combobox: a button that keeps focus and points into the list. -->
+          <!--
+            The APG select-only combobox: a button that keeps focus and points into the list.
+            Its name comes from the field's <label for> (a button is labelable); an
+            aria-labelledby back to that same label crashes Firefox's name computation.
+          -->
           <button
             v-bind="triggerAttrs"
             :id="field.id"
@@ -360,7 +364,6 @@ defineExpose({
             :aria-expanded="open ? 'true' : 'false'"
             :aria-controls="listId"
             :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-            :aria-labelledby="label || slots.label ? field.labelId : undefined"
             :aria-required="required ? 'true' : undefined"
             :aria-invalid="field.invalid ? 'true' : undefined"
             :aria-describedby="control.describedBy(field.describedBy)"

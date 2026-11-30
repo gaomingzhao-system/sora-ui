@@ -5,7 +5,6 @@ import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { parseDate, toUtc } from '../../internal/dates.ts'
 import { iconCalendar, iconClose } from '../../internal/icons.ts'
-import { useSoraId } from '../../internal/ids.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
 import SoraPopover from '../overlays/SoraPopover.vue'
@@ -79,7 +78,6 @@ const { t, locale } = useSoraLocale()
 const defaults = useSoraDefaults('control')
 const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLElement>(() => controlAttrs)
-const valueId = `${useSoraId()}-value`
 
 const read = (event: Event): void => {
   const value = (event.target as HTMLInputElement).value
@@ -212,7 +210,10 @@ defineExpose({
           @input="read"
         />
       </div>
-      <!-- Dropdown: a button that opens the Sora calendar in the library's popover. -->
+      <!--
+        Dropdown: the APG date picker combobox. A button named by the field's <label for>,
+        whose value is the date it shows, opening the Sora calendar in the library's popover.
+      -->
       <SoraPopover v-else v-model:open="open" :label="t('date.choose')" :disabled="disabled">
         <template #custom-trigger="trigger">
           <div
@@ -240,24 +241,19 @@ defineExpose({
               :id="field.id"
               :ref="setTrigger(trigger.ref)"
               type="button"
+              role="combobox"
               class="sora-input__control sora-date__trigger"
               :disabled="disabled"
-              :aria-labelledby="label || slots.label ? `${field.labelId} ${valueId}` : undefined"
               :aria-required="required ? 'true' : undefined"
               :aria-invalid="field.invalid ? 'true' : undefined"
               :aria-describedby="control.describedBy(field.describedBy)"
               @click="trigger.on.click"
               @keydown="onTriggerKeydown"
             >
-              <time
-                v-if="selected"
-                :id="valueId"
-                class="sora-date__value"
-                :datetime="modelValue ?? undefined"
-              >
+              <time v-if="selected" class="sora-date__value" :datetime="modelValue ?? undefined">
                 {{ display }}
               </time>
-              <span v-else :id="valueId" class="sora-date__value" data-placeholder>{{ display }}</span>
+              <span v-else class="sora-date__value" data-placeholder>{{ display }}</span>
             </button>
             <span class="sora-input__affix">
               <!-- A pointer convenience; from the keyboard, Delete or Backspace on the field clears it. -->

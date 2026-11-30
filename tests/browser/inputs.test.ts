@@ -389,22 +389,22 @@ describe('SoraDateInput: dropdown mode', () => {
     return { trigger, field, dialog, grid, focusedDay, isOpen }
   }
 
-  it('is a button that opens a named calendar dialog, with the value in its name', async () => {
+  it('is a combobox button that opens a named calendar dialog and shows the date as its value', async () => {
     const { state } = setup()
     const { trigger, field, dialog, isOpen } = picker()
     expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.getAttribute('role')).toBe('combobox')
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(trigger.getAttribute('aria-controls')).toBe(dialog.id)
     expect(dialog.getAttribute('aria-label')).toBe('Choose a date')
-    const name = (): string =>
-      referenced(trigger, 'aria-labelledby')
-        .map((element) => element.textContent?.trim())
-        .join(' ')
-    expect(name()).toBe('Arrival Select a date')
+    // Named by its <label for> alone (no aria-labelledby back to the label); the date is its content.
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false)
+    expect(trigger.labels?.[0]?.textContent).toContain('Arrival')
+    expect(trigger.textContent?.trim()).toBe('Select a date')
     state.pickedDate = '2026-12-15'
     await nextTick()
-    expect(name()).toBe('Arrival Dec 15, 2026')
+    expect(trigger.textContent?.trim()).toBe('Dec 15, 2026')
     // Form participation through a hidden date input with the same constraints.
     const hidden = $<HTMLInputElement>('input[type="date"]', field)
     expect([hidden.name, hidden.value, hidden.min, hidden.max]).toEqual([
@@ -733,7 +733,9 @@ describe('SoraSelect: dropdown mode', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(trigger.getAttribute('aria-controls')).toBe(listbox.id)
-    expect(referenced(trigger, 'aria-labelledby')[0]?.textContent).toContain('Destination')
+    // Named by its <label for> alone; the chosen option is its content.
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false)
+    expect(trigger.labels?.[0]?.textContent).toContain('Destination')
     expect(description(trigger)).toBe('Where to ship')
     expect(trigger.textContent?.trim()).toBe('Choose')
     // The list is part of the Sora dropdown family: a manual popover anchored to the field.

@@ -120,6 +120,11 @@ versions and should be re-checked on every update.
    Firefox is not known, since CI reports only "Page crashed" and no Firefox could be run locally.
    Workaround: wait for content that appears asynchronously with `locator.waitFor()` before a scan,
    then assert as before (`tests/e2e/gallery/forms.spec.ts`, `expectNoAxeViolations`).
+   The reverse order crashes too, and more narrowly: after an axe scan, computing the accessible name
+   of a `<button>` whose `aria-labelledby` points back at the `<label for>` that already labels it
+   ends in "Page crashed" (reproduced locally with Playwright's Firefox; Chromium is not affected).
+   The dropdown-mode `SoraSelect` and `SoraDateInput` buttons are therefore named by their
+   `<label for>` alone, which is also all a labelable button needs.
 
 ## Verified results
 
