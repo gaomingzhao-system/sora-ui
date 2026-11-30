@@ -162,6 +162,18 @@ scripts                    theme generation, builds, checks, measurements
 docs                       documentation; docs/components is generated
 ```
 
+## AI agent skills
+
+The repository ships [Claude Code](https://claude.com/claude-code) skills in `.claude/skills`:
+`sora-ui` (this repository's conventions) plus pinned third-party skills for the stack: Vue 3.6
+and Vapor (`vue-skilld`, `vue-best-practices`, `vue-debug-guides`, `vue-testing-best-practices`,
+`create-adaptable-composable`), headless component APIs (`reka-ui-skilld`), tooling (`vite`,
+`vitest`, `pnpm`, `tsdown`, `tailwind-css`, `typescript-advanced-types`) and UI quality
+(`accessibility`, `web-design-guidelines`).
+
+The third-party skills are pinned to upstream commits in `skills-lock.json`; restore them with
+`npx skills experimental_install` and update them with `npx skills update` (then review the diff).
+
 ## Status
 
 The library targets a release candidate of Vue. It does not claim server-side rendering support:
