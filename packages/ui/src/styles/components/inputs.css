@@ -98,6 +98,11 @@
     }
   }
 
+  /* The native combobox opens its list from the Sora chevron (`showPicker()`), not the browser's arrow. */
+  .sora-combobox[data-native] > .sora-input__control::-webkit-calendar-picker-indicator {
+    @apply hidden;
+  }
+
   /* Native steppers are replaced by the optional buttons; arrow keys still step. */
   .sora-input__control--number {
     appearance: textfield;
@@ -152,6 +157,8 @@
    */
   select.sora-select__control {
     appearance: base-select;
+    /* A customizable select is a flex box: centre the chosen option's label in the field. */
+    @apply items-center;
 
     /* The Sora chevron is drawn instead. */
     &::picker-icon {
