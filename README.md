@@ -15,6 +15,8 @@ everywhere before the first publish.
   `pnpm check:vapor` proves it for the sources, the built packages and a production bundle.
 - Traditional API: props for behaviour and variants, `v-model` for state, named and scoped slots.
 - Native platform first: `<dialog>`, the Popover API, CSS anchor positioning, native form controls.
+  The pickers (select, date, combobox, suggestions) open the Sora dropdown, or with `native` the
+  platform's own picker in Sora's styles.
 - Works **without** Tailwind (one compiled stylesheet, no global reset) and **with** Tailwind v4.
 - One editable file, [`sora.config.ts`](./sora.config.ts), defines the default design system.
 

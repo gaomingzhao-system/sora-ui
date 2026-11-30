@@ -2,7 +2,7 @@
 
 # SoraInput
 
-A single-line text field (text, email, url, tel, search).
+A single-line text field (text, email, url, tel, search), with optional suggestions in the Sora dropdown or, with `native`, the browser list.
 
 |  |  |
 | --- | --- |
@@ -26,6 +26,8 @@ A single-line text field (text, email, url, tel, search).
 | `hideLabel` | `boolean` | `false` | Keeps the label for assistive technology but hides it visually. |
 | `orientation` | `'vertical' \| 'horizontal'` | `'vertical'` | `horizontal` puts the label beside the control when the container is wide enough. |
 | `type` | `'text' \| 'email' \| 'url' \| 'tel' \| 'search' \| 'password'` | `'text'` | Text-like native types. Use SoraNumberInput, SoraDateInput or SoraPasswordInput for the others. |
+| `suggestions` | `readonly string[]` |  | Suggested values. The text stays free; a suggestion only fills it in. Shown in the Sora dropdown, or in the browser's own list with `native`. |
+| `native` | `boolean` |  | Show `suggestions` in the browser's `<datalist>` instead of the Sora dropdown. Defaults to the provider's `defaults.control.native`. |
 | `controlAttrs` | `SoraControlAttrs` |  | Extra attributes, listeners and a `ref` callback for the native `<input>`, e.g. a form library's field binding. Merged with fallthrough attributes. |
 
 ## Models
@@ -60,17 +62,19 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 ## Keyboard
 
 - Native text editing.
+- With suggestions: typing opens the matching ones; Arrow Down/Up move through them, Enter takes the active one, Escape closes the list.
 
 ## Accessibility
 
 - Native `<input>` with a real `<label>`; `aria-invalid` and `aria-describedby` are kept in sync.
 - Caller-supplied `aria-describedby` ids are merged with the generated ones.
+- With suggestions it is an APG combobox with list autocomplete (`aria-activedescendant`, a polite count); the text stays free. With `native` it is an `<input list>` and the browser owns the list.
 - On coarse pointers the text is at least 16px, so focusing does not zoom the page.
 
 ## Styling
 
 - `.sora-field`, `.sora-field__label`, `.sora-field__hint`, `.sora-field__error`
-- `.sora-input`, `.sora-input__control`, `.sora-input__affix`
+- `.sora-input`, `.sora-input__control`, `.sora-input__affix`, `.sora-input__suggestions`, `.sora-listbox__option`
 
 ## Example
 
@@ -91,5 +95,8 @@ From the gallery ([`apps/gallery/src/demos/InputsDemos.vue`](../../apps/gallery/
   </SoraInput>
   <SoraInput v-model="name" size="sm" :label="t('demo.name')" />
   <SoraInput v-model="name" :label="t('demo.disabled')" disabled />
+  <!-- Suggestions: the Sora dropdown, or the browser's own list with `native`. -->
+  <SoraInput v-model="city" :label="t('demo.city')" :suggestions="cities" data-testid="input-suggest" />
+  <SoraInput v-model="city" :label="t('demo.city.native')" :suggestions="cities" native />
 </div>
 ```

@@ -47,17 +47,17 @@
 | Component | Purpose |
 | --- | --- |
 | [SoraField](./SoraField.md) | Label, hint and error wiring for any control; the layout primitive every input is built on. |
-| [SoraInput](./SoraInput.md) | A single-line text field (text, email, url, tel, search). |
+| [SoraInput](./SoraInput.md) | A single-line text field (text, email, url, tel, search), with optional suggestions in the Sora dropdown or, with `native`, the browser list. |
 | [SoraTextarea](./SoraTextarea.md) | A multi-line text field with optional content-based autosizing. |
 | [SoraPasswordInput](./SoraPasswordInput.md) | A password field with an optional reveal toggle. |
 | [SoraNumberInput](./SoraNumberInput.md) | A numeric field whose value is a number or `null`, never a silently coerced zero. |
-| [SoraDateInput](./SoraDateInput.md) | A native date field whose value is a date-only `YYYY-MM-DD` string. |
+| [SoraDateInput](./SoraDateInput.md) | A date field whose value is a date-only `YYYY-MM-DD` string: a calendar in the Sora dropdown, or the browser date field with `native`. |
 | [SoraCheckbox](./SoraCheckbox.md) | A single checkbox with an optional mixed state. |
 | [SoraCheckboxGroup](./SoraCheckboxGroup.md) | A labelled group of checkboxes bound to an array of typed values. |
 | [SoraRadioGroup](./SoraRadioGroup.md) | A labelled group of radios bound to one typed value. |
 | [SoraSwitch](./SoraSwitch.md) | An on/off setting that takes effect immediately. |
-| [SoraSelect](./SoraSelect.md) | A native select with typed options and option groups. |
-| [SoraCombobox](./SoraCombobox.md) | A searchable single-select with local filtering or an asynchronous source. |
+| [SoraSelect](./SoraSelect.md) | A single-select with typed options and option groups: the Sora dropdown, or with `native` the platform select with its picker drawn as a Sora dropdown. |
+| [SoraCombobox](./SoraCombobox.md) | A searchable single-select with local filtering or an asynchronous source; with `native` the browser suggests through a `<datalist>`. |
 | [SoraSlider](./SoraSlider.md) | Chooses a number from a range with a native range input. |
 | [SoraFileInput](./SoraFileInput.md) | Chooses files with the native file input and exposes the actual `File` objects. |
 

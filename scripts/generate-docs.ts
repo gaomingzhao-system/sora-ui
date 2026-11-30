@@ -195,8 +195,11 @@ const readApi = (file: string, code: string): Api => {
   const declaration = propsCall?.parent
   if (declaration && ts.isVariableDeclaration(declaration) && ts.isObjectBindingPattern(declaration.name)) {
     for (const element of declaration.name.elements) {
-      if (element.initializer && ts.isIdentifier(element.name)) {
-        defaults.set(element.name.text, oneLine(element.initializer.getText(source)))
+      // `= undefined` only opts a boolean out of Vue's absent-means-false casting
+      // (so a provider default can apply): it is not a default worth listing.
+      const initializer = element.initializer?.getText(source)
+      if (initializer && initializer !== 'undefined' && ts.isIdentifier(element.name)) {
+        defaults.set(element.name.text, oneLine(initializer))
       }
     }
   }

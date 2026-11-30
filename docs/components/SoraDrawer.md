@@ -23,7 +23,7 @@ A sheet that moves like a native one: snap points, a drag that follows the finge
 | `size` | `'sm' \| 'md' \| 'lg' \| 'full'` | `'md'` | Width of `start`/`end` sheets and the maximum width of `top`/`bottom` ones. |
 | `dismissible` | `boolean` | `true` | Dragging it away, tapping the backdrop and Escape close the sheet. |
 | `modal` | `boolean` | `true` | A modal sheet dims the page, makes it inert and keeps focus inside. `false` leaves the page usable behind the sheet. |
-| `handle` | `boolean` | `undefined` | Show the grab handle. Default: for `top` and `bottom` sheets. |
+| `handle` | `boolean` |  | Show the grab handle. Default: for `top` and `bottom` sheets. |
 | `handleOnly` | `boolean` | `false` | Only start drags from the handle, or from elements with `data-sora-drag-handle`. |
 | `fadeFrom` | `number` | `0` | Index of the snap point from which the backdrop is fully visible. It fades in while the sheet moves there from the snap point before it. |
 | `scaleBackground` | `boolean \| string` | `false` | Push the page back like a stack of cards while the sheet is expanded. `true` scales the element with `data-sora-drawer-background`; a string is a selector. |

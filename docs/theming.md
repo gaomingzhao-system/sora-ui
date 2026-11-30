@@ -163,6 +163,26 @@ const brand = createProviderTheme({ colors: { primary: 'violet' }, radius: 'lg' 
 Resolution order for a prop such as a button's `size`: explicit prop, nearest provider `defaults`,
 outer providers, `sora.config.ts`.
 
+### Native or Sora pickers
+
+`defaults.control.native` (default `false`) decides how the pickers render when their own `native`
+prop is not set: `SoraSelect`, `SoraDateInput`, `SoraCombobox` and the suggestions of `SoraInput`.
+
+- `false`: they open the Sora dropdown (the listbox or the calendar), styled and animated like every
+  other Sora overlay.
+- `true`: the platform control does the work (native `<select>`, `<input type="date">`,
+  `<datalist>`), in Sora's field styles. `SoraSelect` is a customizable select
+  (`appearance: base-select`), so its native picker is drawn as a Sora dropdown too.
+
+```vue
+<SoraProvider :defaults="{ control: { native: true } }">
+  <!-- Every picker below uses the platform's own picker... -->
+  <SoraSelect v-model="plan" :options="plans" label="Plan" />
+  <!-- ...unless it says otherwise. -->
+  <SoraDateInput v-model="start" label="Start" :native="false" />
+</SoraProvider>
+```
+
 `@your-scope/ui/theme` is an optional entry: the palettes and the resolver are only bundled by
 applications that override colours at run time.
 

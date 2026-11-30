@@ -314,7 +314,12 @@ describe('SoraCombobox: native mode', () => {
     expect(input.hasAttribute('role')).toBe(false)
     const list = input.list as HTMLDataListElement
     // Disabled options are not offered.
-    expect([...list.options].map((option) => option.value)).toEqual(['Apple', 'Apricot', 'Cherry', 'Crème brûlée'])
+    expect([...list.options].map((option) => option.value)).toEqual([
+      'Apple',
+      'Apricot',
+      'Cherry',
+      'Crème brûlée',
+    ])
 
     // Typing (or picking) a label in full selects that option, case- and accent-insensitively.
     await userEvent.type(input, 'creme brulee')

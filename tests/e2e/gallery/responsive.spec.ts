@@ -30,7 +30,8 @@ test('the workspace example adapts to its container, not the viewport', async ({
   const workspace = page.getByTestId('workspace')
   const sidebar = workspace.locator('aside')
   const content = workspace.locator('aside + div')
-  const filter = workspace.getByLabel('Status', { exact: true })
+  // The filter is a select: located by role, since its listbox carries the same label.
+  const filter = workspace.getByRole('combobox', { name: 'Status', exact: true })
 
   // Wide container: sidebar beside the content, the duplicate filter select hidden.
   const wide = { sidebar: await sidebar.boundingBox(), content: await content.boundingBox() }

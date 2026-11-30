@@ -366,15 +366,23 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraInput.vue',
     entry: 'core',
-    summary: 'A single-line text field (text, email, url, tel, search).',
+    summary:
+      'A single-line text field (text, email, url, tel, search), with optional suggestions in the Sora dropdown or, with `native`, the browser list.',
     attrs: CONTROL_ATTRS,
-    keyboard: ['Native text editing.'],
+    keyboard: [
+      'Native text editing.',
+      'With suggestions: typing opens the matching ones; Arrow Down/Up move through them, Enter takes the active one, Escape closes the list.',
+    ],
     a11y: [
       'Native `<input>` with a real `<label>`; `aria-invalid` and `aria-describedby` are kept in sync.',
       'Caller-supplied `aria-describedby` ids are merged with the generated ones.',
+      'With suggestions it is an APG combobox with list autocomplete (`aria-activedescendant`, a polite count); the text stays free. With `native` it is an `<input list>` and the browser owns the list.',
       'On coarse pointers the text is at least 16px, so focusing does not zoom the page.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input`, `.sora-input__control`, `.sora-input__affix`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input`, `.sora-input__control`, `.sora-input__affix`, `.sora-input__suggestions`, `.sora-listbox__option`',
+    ],
   }),
   component({
     name: 'SoraTextarea',
@@ -424,14 +432,24 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraDateInput.vue',
     entry: 'core',
-    summary: 'A native date field whose value is a date-only `YYYY-MM-DD` string.',
-    attrs: CONTROL_ATTRS,
-    keyboard: ['Native date editing and picker.'],
+    summary:
+      'A date field whose value is a date-only `YYYY-MM-DD` string: a calendar in the Sora dropdown, or the browser date field with `native`.',
+    attrs: `${CONTROL_ATTRS} In the dropdown mode \`name\`, \`form\` and \`autocomplete\` go to a hidden date input that takes part in the form.`,
+    keyboard: [
+      'Enter, Space, Arrow Down or Arrow Up on the field open the calendar; Delete or Backspace clear an optional date.',
+      'In the calendar: arrows move by day and week, Home/End to the start/end of the week, Page Up/Down by month (with Shift, by year); Enter or Space choose; Escape closes.',
+      'With `native`: the browser date editing and picker.',
+    ],
     a11y: [
-      'Native `<input type="date">`: the platform picker and its accessibility.',
+      'The field is a button named by its label and the date; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.',
+      'The calendar is an APG date picker grid: one tab stop, `aria-selected` for the chosen day, `aria-current="date"` for today, and days outside `min`/`max` `aria-disabled`.',
+      'A hidden date input carries `name`, `required`, `min` and `max`, so the field submits and validates like a native one.',
       'The value never becomes a `Date`, so there is no time-zone conversion.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input`, `.sora-input__control`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input.sora-date`, `.sora-date__trigger`, `.sora-calendar`, `.sora-calendar__day`',
+    ],
   }),
   component({
     name: 'SoraCheckbox',
@@ -504,21 +522,32 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraSelect.vue',
     entry: 'core',
-    summary: 'A native select with typed options and option groups.',
-    attrs: CONTROL_ATTRS,
-    keyboard: ['Native select behaviour (arrows, typeahead, platform picker).'],
+    summary:
+      'A single-select with typed options and option groups: the Sora dropdown, or with `native` the platform select with its picker drawn as a Sora dropdown.',
+    attrs: `${CONTROL_ATTRS} In the dropdown mode \`name\`, \`form\` and \`autocomplete\` go to a hidden select that takes part in the form.`,
+    keyboard: [
+      'Enter, Space or Arrow Down/Up open the list on the selected option; Home/End open it on the first/last.',
+      'In the list: arrows move, Home/End and Page Up/Down jump, typing selects by prefix; Enter or Space choose; Tab chooses and moves on; Escape closes.',
+      'With `native`: the platform select (arrows, typeahead, platform picker).',
+    ],
     a11y: [
-      'Native `<select>`/`<optgroup>`: platform semantics and pickers on every device.',
+      'The APG select-only combobox: a `<button role="combobox">` named by the label, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).',
+      'A hidden `<select>` carries `name`, `required` and autofill, so the field submits, validates and autofills like a native one.',
+      'With `native`: a customizable `<select>` (`appearance: base-select`) keeps the platform semantics and pickers.',
       'The empty option represents `null`; with `required` it cannot be chosen again.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`, `.sora-select__popup`, `::picker(select)` (native)',
+    ],
   }),
   component({
     name: 'SoraCombobox',
     category: 'inputs',
     source: 'components/inputs/SoraCombobox.vue',
     entry: 'core',
-    summary: 'A searchable single-select with local filtering or an asynchronous source.',
+    summary:
+      'A searchable single-select with local filtering or an asynchronous source; with `native` the browser suggests through a `<datalist>`.',
     attrs: CONTROL_ATTRS,
     keyboard: [
       'Arrow Down/Up open the popup and move the active option; Alt+Down opens without moving, Alt+Up closes.',
@@ -531,6 +560,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'DOM focus stays in the input. The popup is a manual popover in the top layer, anchored to the field.',
       'Result counts, loading and errors are announced through a polite live region.',
       'Superseded asynchronous requests are aborted and stale results are discarded.',
+      'With `native`: an `<input list>`; typing a label in full selects that option, and other text is put back to the selected label on leaving.',
     ],
     styling: [
       FIELD_PARTS,
