@@ -231,5 +231,7 @@ The gallery ([`apps/gallery/src/styles.css`](../apps/gallery/src/styles.css)) is
 ## Without Tailwind
 
 Import `@your-scope/ui/styles.css` and nothing else. The compiled file contains no Tailwind runtime,
-no `--tw-*` variables, no utility classes and no global reset; `pnpm verify:consumer` builds and
-tests two applications this way. Measured size: 81.39 KiB, 12.85 KiB gzip.
+no utility classes and no global reset; `pnpm verify:consumer` builds and tests two applications this
+way. The few `--tw-*` custom properties it uses (Tailwind composes borders, shadows, transforms and
+filters through them) are set only on the library's own elements and registered with `@property`,
+the same registrations a Tailwind host makes. Measured size: 97.12 KiB, 13.99 KiB gzip.

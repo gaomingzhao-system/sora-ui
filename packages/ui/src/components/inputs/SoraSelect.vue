@@ -81,7 +81,6 @@ const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLElement>(() => controlAttrs)
 const baseId = useSoraId()
 const listId = `${baseId}-listbox`
-const valueId = `${baseId}-value`
 const anchor = anchorName(`${baseId}-anchor`)
 const optionId = (index: number): string => `${baseId}-option-${index}`
 
@@ -369,7 +368,8 @@ defineExpose({
             @keydown="onKeydown"
             @blur="hide"
           >
-            <span :id="valueId" class="sora-select__value" :data-placeholder="selected ? undefined : ''">
+            <!-- The combobox's value is its content (APG select-only combobox). -->
+            <span class="sora-select__value" :data-placeholder="selected ? undefined : ''">
               {{ selected?.label ?? placeholderText }}
             </span>
           </button>
