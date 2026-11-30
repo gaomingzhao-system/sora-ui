@@ -209,7 +209,7 @@ defineExpose({
             <img v-if="urls.get(file)" class="sora-file__preview" :src="urls.get(file)" alt="" />
             <SoraIcon v-else :icon="iconFile" class="sora-file__glyph" />
             <span class="sora-file__name">{{ file.name }}</span>
-            <span class="sora-file__size">{{ formatSize(file.size) }}</span>
+            <data class="sora-file__size" :value="file.size">{{ formatSize(file.size) }}</data>
             <button
               type="button"
               class="sora-input__button"

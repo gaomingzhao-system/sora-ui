@@ -235,7 +235,7 @@ defineExpose({
               :aria-label="formatters.full.format(toUtc(date))"
               @click="pick(date)"
             >
-              {{ date.day }}
+              <time :datetime="formatDate(date)">{{ date.day }}</time>
             </td>
           </template>
         </tr>

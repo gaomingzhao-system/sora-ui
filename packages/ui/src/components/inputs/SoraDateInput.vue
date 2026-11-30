@@ -249,9 +249,15 @@ defineExpose({
               @click="trigger.on.click"
               @keydown="onTriggerKeydown"
             >
-              <span :id="valueId" class="sora-date__value" :data-placeholder="selected ? undefined : ''">
+              <time
+                v-if="selected"
+                :id="valueId"
+                class="sora-date__value"
+                :datetime="modelValue ?? undefined"
+              >
                 {{ display }}
-              </span>
+              </time>
+              <span v-else :id="valueId" class="sora-date__value" data-placeholder>{{ display }}</span>
             </button>
             <span class="sora-input__affix">
               <!-- A pointer convenience; from the keyboard, Delete or Backspace on the field clears it. -->

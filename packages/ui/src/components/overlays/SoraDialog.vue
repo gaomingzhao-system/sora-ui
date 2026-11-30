@@ -109,14 +109,14 @@ defineExpose({
   >
     <div class="sora-dialog__panel">
       <header class="sora-dialog__header" :data-title-hidden="hideTitle ? '' : undefined">
-        <div class="sora-dialog__heading">
+        <hgroup class="sora-dialog__heading">
           <h2 :id="titleId" class="sora-dialog__title" :data-visually-hidden="hideTitle ? '' : undefined">
             {{ title }}
           </h2>
           <p v-if="$slots.description || description" :id="descriptionId" class="sora-dialog__description">
             <slot name="description">{{ description }}</slot>
           </p>
-        </div>
+        </hgroup>
         <SoraIconButton
           v-if="closable"
           class="sora-dialog__close"

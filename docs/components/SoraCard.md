@@ -37,8 +37,8 @@ The root element (`as`, default `<div>`).
 
 ## Accessibility
 
-- `title` renders a real heading (`headingLevel`).
-- With `as="section"`/`"article"` the root is labelled by the title.
+- `title` renders a real heading (`headingLevel`); with a description the two form an `<hgroup>`.
+- With `as="section"`/`"article"` the root is labelled by the title, and its header and footer are real `<header>`/`<footer>` elements scoped to the card (a plain `div` card uses divs, so it never adds page landmarks).
 - The card is an inline-size container: narrow cards stack their footer buttons.
 
 ## Styling

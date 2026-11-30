@@ -163,8 +163,8 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     attrs: 'The root element (`as`, default `<div>`).',
     keyboard: [],
     a11y: [
-      '`title` renders a real heading (`headingLevel`).',
-      'With `as="section"`/`"article"` the root is labelled by the title.',
+      '`title` renders a real heading (`headingLevel`); with a description the two form an `<hgroup>`.',
+      'With `as="section"`/`"article"` the root is labelled by the title, and its header and footer are real `<header>`/`<footer>` elements scoped to the card (a plain `div` card uses divs, so it never adds page landmarks).',
       'The card is an inline-size container: narrow cards stack their footer buttons.',
     ],
     styling: [
@@ -595,6 +595,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'The real `<input type="file">` covers the picker, so native semantics, keyboard and file drop are intact.',
       'Removing a file or a form reset updates both the model and the native input.',
       'Preview object URLs are revoked when their file leaves the selection and on unmount.',
+      'Each size is a `<data>` element: readable text for people, the byte count as its `value`.',
     ],
     styling: [FIELD_PARTS, '`.sora-file`, `.sora-file__button`, `.sora-file__list`, `.sora-file__item`'],
   }),
@@ -645,7 +646,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'On close, focus returns to the element that opened it (or to `returnFocus`).',
     ],
     a11y: [
-      'Native modal dialog: top layer, inert page, labelled by its title and described by its description.',
+      'Native modal dialog: top layer, inert page, labelled by its title and described by its description; the two form an `<hgroup>`.',
       '`role="alertdialog"` is available for confirmations.',
       '`v-model:open` stays in sync with native `cancel`/`close`, however the dialog was closed.',
       'Height is bounded with `dvh` and safe-area insets; the body scrolls.',

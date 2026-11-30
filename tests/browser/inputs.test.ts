@@ -429,6 +429,9 @@ describe('SoraDateInput: dropdown mode', () => {
     const selected = $('[aria-selected="true"]', grid)
     expect(selected.dataset['date']).toBe('2026-12-15')
     expect(selected.tabIndex).toBe(0)
+    // Each day carries its date in machine-readable form, as does the field.
+    expect($<HTMLTimeElement>('time', selected).dateTime).toBe('2026-12-15')
+    expect($<HTMLTimeElement>('time.sora-date__value', trigger).dateTime).toBe('2026-12-15')
     // Column headers carry the full weekday names.
     expect(all('th', grid).every((header) => (header.getAttribute('abbr') ?? '').length > 3)).toBe(true)
 
@@ -885,6 +888,8 @@ describe('SoraFileInput', () => {
 
     const list = $('.sora-file__list', root(input))
     expect(list.getAttribute('aria-label')).toBe('Selected files')
+    // Sizes are shown for people and kept in bytes for machines.
+    expect(all<HTMLDataElement>('data.sora-file__size', list).map((size) => size.value)).toEqual(['5', '14'])
     const remove = all<HTMLButtonElement>('button', list)
     expect(remove.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Remove a.txt',

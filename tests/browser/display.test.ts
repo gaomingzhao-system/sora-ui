@@ -39,6 +39,10 @@ describe('SoraCard', () => {
     expect(q('card-badge').closest('.sora-card__actions')).not.toBeNull()
     expect(q('card-body').closest('.sora-card__body')).not.toBeNull()
     expect(q('card-save').closest('.sora-card__footer')).not.toBeNull()
+    // Title and description are one heading group; a sectioning card owns its header and footer.
+    expect($('.sora-card__heading', card).tagName).toBe('HGROUP')
+    expect($('.sora-card__header', card).tagName).toBe('HEADER')
+    expect($('.sora-card__footer', card).tagName).toBe('FOOTER')
   })
 
   it('uses the header slot instead of the title, and omits empty parts', () => {
@@ -48,6 +52,9 @@ describe('SoraCard', () => {
     expect(card.querySelector('.sora-card__title')).toBeNull()
     expect(card.querySelector('.sora-card__body')).toBeNull()
     expect(card.querySelector('.sora-card__footer')).toBeNull()
+    // A plain card never adds header/footer landmarks, and custom header content is not an hgroup.
+    expect($('.sora-card__header', card).tagName).toBe('DIV')
+    expect($('.sora-card__heading', card).tagName).toBe('DIV')
     // Defaults come from sora.config.ts.
     expect([card.dataset['variant'], card.dataset['padding']]).toEqual(['outline', 'md'])
     expect(card.hasAttribute('aria-labelledby')).toBe(false)

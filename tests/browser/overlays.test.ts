@@ -57,6 +57,8 @@ describe('SoraDialog', () => {
     expect(referenced(dialog, 'aria-labelledby')[0]?.textContent).toBe('Settings')
     expect(description(dialog)).toBe('Adjust the workspace')
     expect($('.sora-dialog__title', dialog).tagName).toBe('H2')
+    // The title and its description form one heading group.
+    expect($('.sora-dialog__title', dialog).parentElement?.tagName).toBe('HGROUP')
     expect($<HTMLButtonElement>('.sora-dialog__close', dialog).getAttribute('aria-label')).toBe('Close')
   })
 
