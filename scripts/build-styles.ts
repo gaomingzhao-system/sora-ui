@@ -1,29 +1,59 @@
 /**
- * Compiles the library stylesheet with the Tailwind CSS v4 CLI and ships the
- * Tailwind integration file next to it.
+ * Compiles the library stylesheet with Tailwind CSS v4 and ships the Tailwind
+ * integration file next to it.
  *
  *   dist/styles.css     compiled, minified, works without Tailwind in the consumer
  *   dist/tailwind.css   optional `@theme` mapping for Tailwind hosts (uncompiled on purpose)
  *
+ * The output targets current engines only: Tailwind's compatibility polyfills
+ * (colour-mix fallbacks, the `@property` fallback layer) are off, and Lightning
+ * CSS minifies without lowering anything the targets support natively, so
+ * nesting, `light-dark()`, `@starting-style` and friends ship as written.
+ *
  * Fails if the compiled CSS leaks anything a published stylesheet must not
  * contain (an unresolved directive, a Preflight reset, an unlayered rule).
  */
-import { execFileSync } from 'node:child_process'
-import { copyFile, readFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { compile, Polyfills } from '@tailwindcss/node'
+import { transform } from 'lightningcss'
 
 const ui = fileURLToPath(new URL('../packages/ui/', import.meta.url))
 const input = `${ui}src/styles/index.css`
 const output = `${ui}dist/styles.css`
 
-execFileSync('pnpm', ['exec', 'tailwindcss', '--input', input, '--output', output, '--minify'], {
-  cwd: ui,
-  stdio: ['ignore', 'ignore', 'inherit'],
+/** Lightning CSS encodes a browser version as major << 16 | minor << 8. */
+const version = (major: number, minor = 0): number => (major << 16) | (minor << 8)
+
+/** Current evergreen engines. Nothing older is a target, so nothing is downlevelled. */
+const targets = {
+  chrome: version(140),
+  edge: version(140),
+  firefox: version(145),
+  safari: version(26),
+  ios_saf: version(26),
+}
+
+const compiler = await compile(await readFile(input, 'utf8'), {
+  base: dirname(input),
+  from: input,
+  onDependency: () => {},
+  polyfills: Polyfills.None,
 })
+// `source(none)`: the stylesheet is built from its own rules, never from scanned candidates.
+const compiled = compiler.build([])
+const { code } = transform({
+  filename: 'styles.css',
+  code: Buffer.from(compiled),
+  minify: true,
+  targets,
+})
+const css = code.toString()
+await writeFile(output, css)
 await copyFile(`${ui}src/styles/tailwind.css`, `${ui}dist/tailwind.css`)
 
-const css = await readFile(output, 'utf8')
 const problems: string[] = []
 for (const directive of [
   '@apply',
@@ -36,15 +66,16 @@ for (const directive of [
 ]) {
   if (css.includes(directive)) problems.push(`unresolved Tailwind directive ${directive}`)
 }
-if (css.includes('--spacing(')) problems.push('unresolved --spacing() function')
+for (const fn of ['--spacing(', '--alpha(', '--theme(']) {
+  if (css.includes(fn)) problems.push(`unresolved ${fn}) function`)
+}
 // Tailwind-generated custom properties need their @property registration alongside.
 for (const [, name] of css.matchAll(/(--tw-[\w-]+)\s*:/g)) {
   if (name && !css.includes(`@property ${name}`)) problems.push(`${name} is used without its @property rule`)
 }
-if (/(^|[};])\s*(\*|html|body|:root)\s*[,{]/.test(css.replace(/@layer[^{]+\{/g, ';'))) {
-  // A coarse guard against a global reset slipping in; scoped `:where(:root, :host)` tokens are fine.
-  const globalRule = /(^|[};])\s*(\*|html|body)\s*[,{]/.test(css)
-  if (globalRule) problems.push('global element selector (Preflight-style reset) found')
+// A global reset must never slip in; scoped `:where(:root, :host)` tokens are fine.
+if (/(^|[{};])\s*(\*|html|body)\s*[,{]/.test(css)) {
+  problems.push('global element selector (Preflight-style reset) found')
 }
 
 if (problems.length > 0) {

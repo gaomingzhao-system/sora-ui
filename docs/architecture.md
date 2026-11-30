@@ -243,8 +243,10 @@ the real state. Opening is mirrored on `toggle`, once the popover is shown and f
   component; `vue`, the optional peers and `@your-scope/theme` are never bundled. Declarations come
   from the `tsc` generator with Vue support, backed by the TypeScript 7 engine through
   `typescript-native-bridge` (see [dependencies.md](./dependencies.md)).
-- **CSS:** the Tailwind CLI compiles `styles/index.css` to `dist/styles.css`;
-  `styles/tailwind.css` is copied unchanged ([`scripts/build-styles.ts`](../scripts/build-styles.ts)).
+- **CSS:** Tailwind's compiler (`@tailwindcss/node`, with its compatibility polyfills off) turns
+  `styles/index.css` into `dist/styles.css`, and Lightning CSS minifies it for current engines only,
+  so native nesting, `light-dark()` and `@starting-style` ship unlowered; `styles/tailwind.css` is
+  copied unchanged ([`scripts/build-styles.ts`](../scripts/build-styles.ts)).
 - **Locales:** `?compiled` imports are precompiled with `@intlify/message-compiler` by a small
   Rolldown/Vite plugin ([`scripts/compiled-messages-plugin.ts`](../scripts/compiled-messages-plugin.ts)).
 

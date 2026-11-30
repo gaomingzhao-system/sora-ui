@@ -42,7 +42,8 @@ the exact versions below.
 | `tsdown`                     | 0.23.7                                                | Library bundler (Rolldown) and declaration build                               |
 | `unplugin-vue`               | 8.0.1                                                 | Compiles Vapor SFCs in tsdown                                                  |
 | `tailwindcss`                | 4.3.5                                                 | CSS compiler for the library; host framework in the gallery                    |
-| `@tailwindcss/cli`           | 4.3.5                                                 | Builds `dist/styles.css`                                                       |
+| `@tailwindcss/node`          | 4.3.5                                                 | Compiles `dist/styles.css` (polyfills off)                                     |
+| `lightningcss`               | 1.33.0                                                | Minifies `dist/styles.css` for current engines                                 |
 | `@tailwindcss/vite`          | 4.3.5                                                 | Tailwind in the gallery and the browser tests                                  |
 | `vitest`                     | 5.1.2                                                 | Unit tests and Browser Mode                                                    |
 | `@vitest/browser-playwright` | 5.1.2                                                 | Browser Mode provider                                                          |
@@ -103,9 +104,8 @@ pnpm 12 reads its settings from `pnpm-workspace.yaml`:
 - `packages`: `packages/*` and `apps/gallery`. The consumers are deliberately not members.
 - `catalog`: the versions above.
 - `overrides`: `typescript` → the bridge.
-- `allowBuilds`: dependency build scripts are denied by default. `@parcel/watcher` (pulled in by the
-  Tailwind CLI for watch mode) is listed as `false`: it ships prebuilt binaries and its from-source
-  fallback is not needed.
+- Dependency build scripts are denied by default, and none is needed: every native dependency
+  (Tailwind's Oxide scanner, Lightning CSS, Rolldown) ships prebuilt binaries.
 
 ## Notable transitive packages
 

@@ -16,7 +16,9 @@ catalog:
   '@vue/compiler-sfc': 3.6.0-rc.17
   tailwindcss: 4.3.5
   '@tailwindcss/vite': 4.3.5
-  '@tailwindcss/cli': 4.3.5
+  '@tailwindcss/node': 4.3.5
+  # Same Lightning CSS release that @tailwindcss/node 4.3.5 depends on.
+  lightningcss: 1.33.0
   vite: 8.4.0
   '@vitejs/plugin-vue': 6.0.11
   tsdown: 0.23.7
@@ -43,8 +45,11 @@ catalog:
 overrides:
   typescript: npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2
 
-# Dependency build scripts are denied unless listed as `true`.
-# @parcel/watcher (pulled in by @tailwindcss/cli for --watch) ships prebuilt
-# binaries; its from-source fallback script is not needed.
-allowBuilds:
-  '@parcel/watcher': false
+# What dependencies may do (`pnpm approve`). Build scripts are denied by
+# default and none is needed. tsdown's packaged agent skill is only a pointer
+# that fetches the real skill from GitHub at run time, so it is denied here;
+# the full skill is installed, pinned to the same tsdown tag, in
+# .claude/skills/tsdown (see skills-lock.json).
+permissions:
+  tsdown:
+    skills: false
