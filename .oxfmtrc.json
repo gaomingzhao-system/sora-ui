@@ -17,6 +17,8 @@
     "**/*.generated.ts",
     "docs/components/**",
     ".changeset/*.md",
+    ".claude/skills/**",
+    "skills-lock.json",
     "LICENSE"
   ]
 }
