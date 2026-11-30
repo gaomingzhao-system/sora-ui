@@ -13,6 +13,7 @@ const setup = (overrides: Partial<ComboboxState> = {}) => {
     submits: 0,
     pending: [],
     disabled: false,
+    nativeValue: null,
     ...overrides,
   })
   const view = mountVapor(ComboboxHarness, { props: { state } })
@@ -303,5 +304,43 @@ describe('SoraCombobox: asynchronous source', () => {
     await until(() => state.pending.length === 2)
     view.unmount()
     expect(state.pending[1]?.signal.aborted).toBe(true)
+  })
+})
+
+describe('SoraCombobox: native mode', () => {
+  it('suggests through a datalist and only ever selects an option', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('combobox-native')
+    expect(input.hasAttribute('role')).toBe(false)
+    const list = input.list as HTMLDataListElement
+    // Disabled options are not offered.
+    expect([...list.options].map((option) => option.value)).toEqual([
+      'Apple',
+      'Apricot',
+      'Cherry',
+      'Crème brûlée',
+    ])
+
+    // Typing (or picking) a label in full selects that option, case- and accent-insensitively.
+    await userEvent.type(input, 'creme brulee')
+    await flush()
+    expect(state.nativeValue).toBe('creme')
+    input.blur()
+    await flush()
+    expect(input.value).toBe('Crème brûlée')
+
+    // Free text is never a value: leaving the field puts the selected label back.
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Durian')
+    input.blur()
+    await flush()
+    expect(state.nativeValue).toBe('creme')
+    expect(input.value).toBe('Crème brûlée')
+
+    // An emptied field clears the selection.
+    await userEvent.clear(input)
+    input.blur()
+    await flush()
+    expect(state.nativeValue).toBeNull()
   })
 })

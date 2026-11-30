@@ -139,6 +139,7 @@ defineExpose({
           placeholder="Choose a plan"
           :options="plans"
           required
+          native
           data-testid="plan"
         />
         <SoraRadioGroup

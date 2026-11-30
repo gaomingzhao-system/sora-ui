@@ -10,6 +10,12 @@ const profile = (page: Page): Locator => page.getByTestId('profile-form')
  */
 const textbox = (form: Locator, name: string): Locator => form.getByRole('textbox', { name, exact: true })
 const roleSelect = (form: Locator): Locator => form.getByRole('combobox', { name: 'Role', exact: true })
+
+/** Choose from a dropdown-mode SoraSelect the way a person does: open it, press the option. */
+const chooseRole = async (page: Page, form: Locator, name: string): Promise<void> => {
+  await roleSelect(form).click()
+  await page.getByRole('listbox', { name: 'Role' }).getByRole('option', { name, exact: true }).click()
+}
 const terms = (form: Locator): Locator =>
   form.getByRole('checkbox', { name: 'I confirm this information is accurate', exact: true })
 
@@ -18,7 +24,7 @@ const fillRequired = async (page: Page, username = 'grace'): Promise<void> => {
   await textbox(form, 'Full name').fill('Grace Hopper')
   await textbox(form, 'Email').fill('grace@example.com')
   await textbox(form, 'Username').fill(username)
-  await roleSelect(form).selectOption('engineering')
+  await chooseRole(page, form, 'Engineering')
   await terms(form).check()
 }
 
@@ -109,7 +115,13 @@ test('a valid form is submitted once, stays busy while saving, and reports the t
   const form = profile(page)
   await fillRequired(page)
   await form.getByLabel('Years of experience').fill('12')
-  await form.getByLabel('Start date').fill('2026-04-01')
+  // The date dropdown opens on today's month with today focused; Enter takes the focused day.
+  await form.getByRole('combobox', { name: 'Start date', exact: true }).click()
+  const day = page.getByRole('grid').locator('[tabindex="0"]')
+  await expect(day).toBeFocused()
+  const start = await day.getAttribute('data-date')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('grid')).toBeHidden()
   await form.getByRole('checkbox', { name: 'Security alerts' }).check()
   await form.getByTestId('add-link').click()
   await form.getByLabel('Link 1', { exact: true }).fill('https://example.com/grace')
@@ -132,7 +144,7 @@ test('a valid form is submitted once, stays busy while saving, and reports the t
     username: 'grace',
     role: 'engineering',
     experience: 12,
-    start: '2026-04-01',
+    start,
     contact: { method: 'email' },
     topics: ['product', 'security'],
     links: ['https://example.com/grace'],

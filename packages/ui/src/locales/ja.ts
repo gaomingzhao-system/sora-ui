@@ -20,6 +20,12 @@ const ja: SoraMessages = {
   'combobox.loading': '候補を読み込み中',
   'combobox.toggle': '候補を表示',
 
+  'date.choose': '日付を選択',
+  'date.clear': '日付をクリア',
+  'date.nextMonth': '次の月',
+  'date.placeholder': '日付を選択してください',
+  'date.previousMonth': '前の月',
+
   'dialog.close': '閉じる',
 
   'drawer.handle': 'パネルのサイズを変更',

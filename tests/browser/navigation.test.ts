@@ -5,7 +5,7 @@ import { mountVapor } from '../helpers/mount-vapor.ts'
 import NavigationHarness, { type NavigationState } from './harness/NavigationHarness.vue'
 import { $, all, flush, press, q, referenced } from './support.ts'
 
-const setup = (overrides: Partial<NavigationState> = {}, containerAttrs: Record<string, string> = {}) => {
+const setup = (overrides: Partial<NavigationState> = {}) => {
   const state = reactive<NavigationState>({
     tab: 'profile',
     activation: 'automatic',
@@ -20,7 +20,7 @@ const setup = (overrides: Partial<NavigationState> = {}, containerAttrs: Record<
     locale: 'en',
     ...overrides,
   })
-  const view = mountVapor(NavigationHarness, { props: { state }, containerAttrs })
+  const view = mountVapor(NavigationHarness, { props: { state } })
   return { state, view }
 }
 
@@ -131,19 +131,6 @@ describe('SoraTabs', () => {
     const list = $('[role="tablist"]', q('tabs')).getBoundingClientRect()
     const panel = $('[role="tabpanel"]', q('tabs')).getBoundingClientRect()
     expect(panel.left).toBeGreaterThanOrEqual(list.right)
-  })
-
-  it('follows the writing direction: ArrowLeft goes to the next tab in RTL', async () => {
-    const { state } = setup({}, { dir: 'rtl' })
-    tab('Profile').focus()
-    await press('{ArrowLeft}')
-    expect(state.tab).toBe('billing')
-    await press('{ArrowRight}')
-    expect(state.tab).toBe('profile')
-    // Visual order is mirrored as well.
-    expect(tab('Profile').getBoundingClientRect().left).toBeGreaterThan(
-      tab('Billing').getBoundingClientRect().left,
-    )
   })
 
   it('selects on click, ignores the disabled tab and follows the model', async () => {
@@ -309,14 +296,12 @@ describe('SoraBreadcrumbs', () => {
     expect(nav.querySelector('[role="menu"], [role="menuitem"]')).toBeNull()
   })
 
-  it('hides separators from assistive technology and mirrors them in RTL', () => {
-    setup({ locale: 'ar' })
+  it('hides separators from assistive technology', () => {
+    setup()
     const separators = all<SVGElement & HTMLElement>('.sora-breadcrumbs__separator', q('breadcrumbs'))
     expect(separators).toHaveLength(3)
     expect(separators.every((icon) => icon.getAttribute('aria-hidden') === 'true')).toBe(true)
     expect(getComputedStyle(separators[0] as Element).transform).toBe('none')
-    const mirrored = $('.sora-breadcrumbs__separator', q('breadcrumbs-localized'))
-    expect(getComputedStyle(mirrored).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)')
   })
 
   it('accepts a custom label and item slot', () => {
@@ -410,22 +395,21 @@ describe('SoraPagination', () => {
     expect(q('pagination').scrollWidth).toBeLessThanOrEqual(q('pagination-box').clientWidth)
   })
 
-  it('mirrors the arrows and formats numbers for the locale in RTL', async () => {
-    const { state } = setup({ locale: 'ar' })
+  it('formats numbers for the locale and keeps previous on the left, next on the right', async () => {
+    // Marathi writes numbers with Devanagari digits, so localised numbers are visible.
+    const { state } = setup({ locale: 'mr' })
     const nav = q('pagination')
-    expect(getComputedStyle(nav).direction).toBe('rtl')
-    const five = new Intl.NumberFormat('ar').format(5)
+    const five = new Intl.NumberFormat('mr').format(5)
+    expect(five).not.toBe('5')
     expect($('[aria-current="page"]', nav).textContent?.trim()).toBe(five)
     // Without a translator the names stay English (the built-in fallback), numbers are localised.
     expect($('[aria-current="page"]', nav).getAttribute('aria-label')).toBe(`Page ${five}, current page`)
 
     const previous = arrow('Previous page')
     const next = arrow('Next page')
-    // "Previous" is on the inline-start side, which is the right-hand side in RTL...
-    expect(previous.getBoundingClientRect().left).toBeGreaterThan(next.getBoundingClientRect().left)
-    // ...and its chevron points right (the left chevron, mirrored).
-    expect(getComputedStyle($('svg', previous)).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)')
-    expect(getComputedStyle($('svg', next)).transform).toBe('matrix(-1, 0, 0, 1, 0, 0)')
+    expect(previous.getBoundingClientRect().left).toBeLessThan(next.getBoundingClientRect().left)
+    expect(getComputedStyle($('svg', previous)).transform).toBe('none')
+    expect(getComputedStyle($('svg', next)).transform).toBe('none')
 
     await userEvent.click(next)
     expect(state.page).toBe(6)

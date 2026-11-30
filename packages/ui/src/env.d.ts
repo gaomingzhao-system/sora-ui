@@ -1,5 +1,5 @@
 /**
- * Template typing for platform attributes that Vue 3.6.0-rc.15's DOM types
+ * Template typing for platform attributes that Vue 3.6.0-rc.17's DOM types
  * do not list yet. This file only affects type-checking of this package's
  * own templates: it is not reachable from any entry, so it is not part of
  * the published declarations.

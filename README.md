@@ -15,6 +15,8 @@ everywhere before the first publish.
   `pnpm check:vapor` proves it for the sources, the built packages and a production bundle.
 - Traditional API: props for behaviour and variants, `v-model` for state, named and scoped slots.
 - Native platform first: `<dialog>`, the Popover API, CSS anchor positioning, native form controls.
+  The pickers (select, date, combobox, suggestions) open the Sora dropdown, or with `native` the
+  platform's own picker in Sora's styles.
 - Works **without** Tailwind (one compiled stylesheet, no global reset) and **with** Tailwind v4.
 - One editable file, [`sora.config.ts`](./sora.config.ts), defines the default design system.
 
@@ -24,7 +26,7 @@ everywhere before the first publish.
 | ------- | ---------------------------------------------------------------------- |
 | Node.js | 26.13.1 (`.node-version`; `engines` accepts `>=26.13.1 <27`)           |
 | pnpm    | 12.21.0 (pinned through `packageManager`)                              |
-| Vue     | exactly `3.6.0-rc.15` (Vapor is a release candidate; see below)        |
+| Vue     | exactly `3.6.0-rc.17` (Vapor is a release candidate; see below)        |
 | Browser | One that supports CSS anchor positioning, `popover` and `light-dark()` |
 
 Everything else is pinned to exact versions in [`pnpm-workspace.yaml`](./pnpm-workspace.yaml) and
@@ -42,8 +44,8 @@ pnpm dev
 ```
 
 `pnpm dev` generates the theme and starts the gallery, which shows every component, the foundations,
-a validated profile form, a settings panel and a responsive workspace in light, dark, right-to-left
-and a pseudo-locale.
+a validated profile form, a settings panel and a responsive workspace in light, dark, Japanese and a
+pseudo-locale.
 
 The end-to-end and browser tests need browsers. Either install the ones Playwright pins:
 
@@ -67,7 +69,7 @@ export SORA_CHROMIUM_PATH=/path/to/chromium SORA_E2E_BROWSERS=chromium
 | `pnpm lint`            | Oxlint, then Oxfmt in check mode (`pnpm lint:fix` / `pnpm format` to apply)                                                 |
 | `pnpm typecheck`       | `vue-tsc` over every project (TypeScript 7 engine through the bridge)                                                       |
 | `pnpm check:vapor`     | Every SFC is Vapor: marker, compiled output, built packages, production module graph                                        |
-| `pnpm check:locales`   | Key and placeholder parity for en, ja, ar and the pseudo-locale; every used key exists                                      |
+| `pnpm check:locales`   | Key and placeholder parity for en, ja and the pseudo-locale; every used key exists                                          |
 | `pnpm test:unit`       | Vitest, Node: colour maths, theme resolver, internals, i18n, manifest                                                       |
 | `pnpm test:browser`    | Vitest Browser Mode: every component in a real browser with the real stylesheet                                             |
 | `pnpm build`           | Theme, packages (JS, declarations, CSS) and the gallery                                                                     |
@@ -84,7 +86,7 @@ tests; see [.github/workflows/ci.yml](./.github/workflows/ci.yml).
 ## Using the library
 
 ```bash
-pnpm add @your-scope/ui vue@3.6.0-rc.15
+pnpm add @your-scope/ui vue@3.6.0-rc.17
 ```
 
 ```ts
@@ -123,7 +125,7 @@ the page's own `color-scheme` and never resets host elements, so it is safe to a
 | Every component, prop, slot and example | [docs/components](./docs/components/README.md)           |
 | Theming, tokens, dark mode, Tailwind    | [docs/theming.md](./docs/theming.md)                     |
 | Forms with Formisch and Valibot         | [docs/forms.md](./docs/forms.md)                         |
-| Translations and right-to-left          | [docs/i18n.md](./docs/i18n.md)                           |
+| Translations                            | [docs/i18n.md](./docs/i18n.md)                           |
 | Accessibility decisions and test scope  | [docs/accessibility.md](./docs/accessibility.md)         |
 | How the repository is put together      | [docs/architecture.md](./docs/architecture.md)           |
 | Versions and why each dependency exists | [docs/dependencies.md](./docs/dependencies.md)           |
@@ -159,6 +161,18 @@ tests/fixtures             Vapor compatibility fixtures and the Button/Card-only
 scripts                    theme generation, builds, checks, measurements
 docs                       documentation; docs/components is generated
 ```
+
+## AI agent skills
+
+The repository ships [Claude Code](https://claude.com/claude-code) skills in `.claude/skills`:
+`sora-ui` (this repository's conventions) plus pinned third-party skills for the stack: Vue 3.6
+and Vapor (`vue-skilld`, `vue-best-practices`, `vue-debug-guides`, `vue-testing-best-practices`,
+`create-adaptable-composable`), headless component APIs (`reka-ui-skilld`), tooling (`vite`,
+`vitest`, `pnpm`, `tsdown`, `tailwind-css`, `typescript-advanced-types`) and UI quality
+(`accessibility`, `web-design-guidelines`).
+
+The third-party skills are pinned to upstream commits in `skills-lock.json`; restore them with
+`npx skills experimental_install` and update them with `npx skills update` (then review the diff).
 
 ## Status
 

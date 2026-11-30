@@ -39,6 +39,12 @@ export interface InputsState {
   plan: number | null
   on: boolean
   country: number | null
+  /** The dropdown-mode select. */
+  countryPick: number | null
+  /** The dropdown-mode date input. */
+  pickedDate: string | null
+  /** The inputs with suggestions (dropdown and native). */
+  city: string
   volume: number
   files: File[]
   previews: boolean
@@ -63,6 +69,7 @@ const plans: SoraOption<number>[] = [
   { value: 2, label: 'Team' },
   { value: 3, label: 'Enterprise', disabled: true },
 ]
+const cities = ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse']
 const countries: (SoraOption<number> | SoraOptionGroup<number>)[] = [
   { value: 81, label: 'Japan' },
   { value: 33, label: 'France' },
@@ -152,7 +159,23 @@ defineExpose({
     controls
     name="seats"
   />
-  <SoraDateInput v-model="state.date" data-testid="date" label="Start" min="2026-01-01" name="start" />
+  <SoraDateInput v-model="state.date" data-testid="date" label="Start" min="2026-01-01" name="start" native />
+  <SoraDateInput
+    v-model="state.pickedDate"
+    data-testid="date-picker"
+    label="Arrival"
+    min="2026-11-03"
+    max="2027-01-20"
+    name="arrival"
+  />
+  <SoraInput v-model="state.city" data-testid="suggest" label="City" :suggestions="cities" />
+  <SoraInput
+    v-model="state.city"
+    data-testid="suggest-native"
+    label="City (native)"
+    :suggestions="cities"
+    native
+  />
 
   <SoraCheckbox
     v-model="state.checked"
@@ -195,7 +218,20 @@ defineExpose({
     label="Country"
     placeholder="Choose"
     name="country"
+    native
   />
+  <form data-testid="select-form" @submit.prevent>
+    <SoraSelect
+      v-model="state.countryPick"
+      data-testid="select-dropdown"
+      :options="countries"
+      label="Destination"
+      hint="Where to ship"
+      placeholder="Choose"
+      name="destination"
+      @change="state.events.push('select:change')"
+    />
+  </form>
   <SoraSlider
     v-model="state.volume"
     data-testid="slider"

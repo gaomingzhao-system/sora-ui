@@ -14,7 +14,6 @@ const setup = (overrides: Partial<ProviderState> = {}) => {
     radius: undefined,
     motion: undefined,
     locale: undefined,
-    dir: undefined,
     translator: undefined,
     documentProvider: false,
     page: 2,
@@ -169,25 +168,18 @@ describe('SoraProvider: scope', () => {
     expect(q('inner-badge').dataset['color']).toBe('success')
   })
 
-  it('derives direction and language from the locale, unless dir is explicit', async () => {
-    const { state } = setup({ locale: 'ar' })
+  it('sets the language from the locale and never a writing direction', async () => {
+    const { state } = setup({ locale: 'ja-JP' })
     const outer = q('outer')
-    expect(outer.getAttribute('lang')).toBe('ar')
-    expect(outer.getAttribute('dir')).toBe('rtl')
-    expect(getComputedStyle(q('outer-button')).direction).toBe('rtl')
-    expect(getComputedStyle(q('plain-button')).direction).toBe('ltr')
-
-    state.locale = 'ja-JP'
-    await nextTick()
     expect(outer.getAttribute('lang')).toBe('ja-JP')
-    expect(outer.getAttribute('dir')).toBe('ltr')
+    expect(outer.hasAttribute('dir')).toBe(false)
+    expect(getComputedStyle(q('outer-button')).direction).toBe('ltr')
 
-    state.dir = 'rtl'
+    state.locale = 'en-GB'
     await nextTick()
-    expect(outer.getAttribute('dir')).toBe('rtl')
+    expect(outer.getAttribute('lang')).toBe('en-GB')
 
     state.locale = undefined
-    state.dir = undefined
     await nextTick()
     expect(outer.hasAttribute('lang')).toBe(false)
     expect(outer.hasAttribute('dir')).toBe(false)
@@ -202,25 +194,25 @@ describe('SoraProvider: target="document"', () => {
     const { state } = setup({
       documentProvider: true,
       colorMode: 'dark',
-      locale: 'ar',
+      locale: 'ja',
       density: 'comfortable',
     })
     await flush()
     expect(root.dataset['soraTheme']).toBe('dark')
     expect(root.dataset['soraDensity']).toBe('comfortable')
-    expect(root.getAttribute('lang')).toBe('ar')
-    expect(root.getAttribute('dir')).toBe('rtl')
+    expect(root.getAttribute('lang')).toBe('ja')
+    expect(root.hasAttribute('dir')).toBe(false)
     expect(root.style.getPropertyValue('--sora-test-token')).toBe('7px')
     expect(getComputedStyle(root).colorScheme).toBe('dark')
     // No wrapper element: the child sits directly in the mount container.
     expect(q('document-child').parentElement?.hasAttribute('data-test-root')).toBe(true)
 
     state.colorMode = 'light'
-    state.locale = 'ja'
+    state.locale = 'en-GB'
     await flush()
     expect(root.dataset['soraTheme']).toBe('light')
-    expect(root.getAttribute('lang')).toBe('ja')
-    expect(root.getAttribute('dir')).toBe('ltr')
+    expect(root.getAttribute('lang')).toBe('en-GB')
+    expect(root.hasAttribute('dir')).toBe(false)
 
     state.documentProvider = false
     await flush()
@@ -272,7 +264,7 @@ describe('translators', () => {
     const loads: string[] = []
     const loaders: Record<string, () => Promise<{ default: Readonly<Record<string, unknown>> }>> = {
       ja: () => import('@your-scope/ui/i18n/locales/ja'),
-      ar: () => import('@your-scope/ui/i18n/locales/ar'),
+      'en-XA': () => import('@your-scope/ui/i18n/locales/pseudo'),
     }
     const ui = createSoraI18n({
       locale: 'en',
@@ -301,12 +293,12 @@ describe('translators', () => {
     )
 
     // Concurrent requests share one load; a loaded locale is never fetched again.
-    await Promise.all([ui.setLocale('ar'), ui.setLocale('ar')])
+    await Promise.all([ui.setLocale('en-XA'), ui.setLocale('en-XA')])
     await ui.setLocale('ja')
-    await ui.setLocale('ar')
+    await ui.setLocale('en-XA')
     await nextTick()
-    expect(loads).toEqual(['ja', 'ar'])
-    expect(paginationLabel()).toBe('التنقل بين الصفحات')
+    expect(loads).toEqual(['ja', 'en-XA'])
+    expect(paginationLabel()).toBe(pseudoLocalize('Pagination'))
 
     // The writable locale ref switches between loaded locales synchronously.
     ui.locale.value = 'en'
@@ -317,7 +309,7 @@ describe('translators', () => {
     await expect(ui.setLocale('xx')).rejects.toThrow('no messages for xx')
     expect(ui.locale.value).toBe('en')
     await expect(ui.setLocale('xx')).rejects.toThrow('no messages for xx')
-    expect(loads).toEqual(['ja', 'ar', 'xx', 'xx'])
+    expect(loads).toEqual(['ja', 'en-XA', 'xx', 'xx'])
   })
 
   it('createPetiteTranslator: unknown keys yield undefined so components fall back to English', async () => {

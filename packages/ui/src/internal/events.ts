@@ -1,31 +1,24 @@
-/** Keys that move focus/selection, normalised for writing direction. */
+/** Keys that move focus/selection. */
 export type NavigationIntent = 'next' | 'previous' | 'first' | 'last'
-
-export const isRtl = (element: Element | null | undefined): boolean =>
-  element ? getComputedStyle(element).direction === 'rtl' : false
 
 /**
  * Map an arrow/Home/End key to an intent for a list laid out along
- * `orientation`. Horizontal lists follow the writing direction.
+ * `orientation`: right and down move forward, left and up move back.
  */
 export const navigationIntent = (
   event: KeyboardEvent,
   orientation: 'horizontal' | 'vertical' | 'both',
-  element: Element | null,
 ): NavigationIntent | undefined => {
   if (event.altKey || event.ctrlKey || event.metaKey) return undefined
-  const rtl = isRtl(element)
   switch (event.key) {
     case 'ArrowDown':
       return orientation === 'horizontal' ? undefined : 'next'
     case 'ArrowUp':
       return orientation === 'horizontal' ? undefined : 'previous'
     case 'ArrowRight':
-      if (orientation === 'vertical') return undefined
-      return rtl ? 'previous' : 'next'
+      return orientation === 'vertical' ? undefined : 'next'
     case 'ArrowLeft':
-      if (orientation === 'vertical') return undefined
-      return rtl ? 'next' : 'previous'
+      return orientation === 'vertical' ? undefined : 'previous'
     case 'Home':
       return 'first'
     case 'End':

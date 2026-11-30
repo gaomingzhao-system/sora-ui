@@ -1,49 +1,36 @@
 @layer components.sora {
-  /* SoraProvider: layout-neutral scope for tokens, direction and language. */
+  /* SoraProvider: layout-neutral scope for tokens and language. */
   .sora-provider {
-    display: contents;
+    @apply contents;
   }
 
   /* SoraIcon */
   .sora-icon {
-    inline-size: 1em;
-    block-size: 1em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.75;
+    @apply size-[1em] fill-none stroke-current stroke-[1.75];
     stroke-linecap: round;
     stroke-linejoin: round;
 
     &[data-filled] {
-      fill: currentColor;
-      stroke: none;
+      @apply fill-current stroke-none;
     }
 
     &[data-size='sm'] {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      @apply size-3.5;
     }
 
     &[data-size='md'] {
-      inline-size: 1rem;
-      block-size: 1rem;
+      @apply size-4;
     }
 
     &[data-size='lg'] {
-      inline-size: 1.25rem;
-      block-size: 1.25rem;
+      @apply size-5;
     }
 
-    /* Only directional glyphs (chevrons, arrows) mirror in right-to-left text. */
-    &[data-directional]:dir(rtl) {
-      transform: scaleX(-1);
-    }
-
-    @media (forced-colors: active) {
-      stroke: CanvasText;
+    @variant forced-colors {
+      @apply stroke-[CanvasText];
 
       &[data-filled] {
-        fill: CanvasText;
+        @apply fill-[CanvasText];
       }
     }
   }

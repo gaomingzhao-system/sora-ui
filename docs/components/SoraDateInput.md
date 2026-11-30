@@ -2,7 +2,7 @@
 
 # SoraDateInput
 
-A native date field whose value is a date-only `YYYY-MM-DD` string.
+A date field whose value is a date-only `YYYY-MM-DD` string: a calendar in the Sora dropdown, or the browser date field with `native`.
 
 |  |  |
 | --- | --- |
@@ -27,6 +27,8 @@ A native date field whose value is a date-only `YYYY-MM-DD` string.
 | `orientation` | `'vertical' \| 'horizontal'` | `'vertical'` | `horizontal` puts the label beside the control when the container is wide enough. |
 | `min` | `string` |  | Earliest selectable date, `YYYY-MM-DD`. |
 | `max` | `string` |  | Latest selectable date, `YYYY-MM-DD`. |
+| `placeholder` | `string` |  | Text shown while no date is chosen (dropdown mode). |
+| `native` | `boolean` |  | Use the browser's date field and picker instead of the Sora calendar dropdown. Defaults to the provider's `defaults.control.native`. |
 | `controlAttrs` | `SoraControlAttrs` |  | Attributes, listeners and a `ref` callback for the native control, for example Formisch's `field.props`. |
 
 ## Models
@@ -49,32 +51,39 @@ Available on a template ref of the component.
 | Member | Kind | Description |
 | --- | --- | --- |
 | `focus` | method |  |
-| `showPicker` | method | Open the browser's date picker where supported. |
+| `showPicker` | method | Open the date picker: the Sora calendar, or the browser's where supported. |
 | `element` | property |  |
 
 ## Attributes
 
-class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control.
+class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control. In the dropdown mode `name`, `form` and `autocomplete` go to a hidden date input that takes part in the form.
 
 ## Keyboard
 
-- Native date editing and picker.
+- Enter, Space, Arrow Down or Arrow Up on the field open the calendar; Delete or Backspace clear an optional date.
+- In the calendar: arrows move by day and week, Home/End to the start/end of the week, Page Up/Down by month (with Shift, by year); Enter or Space choose; Escape closes.
+- With `native`: the browser date editing and picker.
 
 ## Accessibility
 
-- Native `<input type="date">`: the platform picker and its accessibility.
+- The APG date picker combobox: a `<button role="combobox" aria-haspopup="dialog">` named by its `<label>`, whose value is the date it shows; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.
+- The calendar is an APG date picker grid: one tab stop, `aria-selected` for the chosen day, `aria-current="date"` for today, and days outside `min`/`max` `aria-disabled`.
+- A hidden date input carries `name`, `required`, `min` and `max`, so the field submits and validates like a native one.
 - The value never becomes a `Date`, so there is no time-zone conversion.
 
 ## Styling
 
 - `.sora-field`, `.sora-field__label`, `.sora-field__hint`, `.sora-field__error`
-- `.sora-input`, `.sora-input__control`
+- `.sora-input.sora-date`, `.sora-date__trigger`, `.sora-calendar`, `.sora-calendar__day`
 
 ## Example
 
 From the gallery ([`apps/gallery/src/demos/InputsDemos.vue`](../../apps/gallery/src/demos/InputsDemos.vue)), where it is type-checked and covered by the end-to-end tests. `t()` is the gallery's translation function; the state it binds is declared in that file.
 
 ```vue
-<SoraDateInput v-model="date" :label="t('demo.date')" min="2026-01-01" class="max-w-xs" />
+<div class="grid max-w-2xl gap-3 sm:grid-cols-2">
+  <SoraDateInput v-model="date" :label="t('demo.date')" min="2026-01-01" data-testid="date-dropdown" />
+  <SoraDateInput v-model="date" :label="t('demo.date.native')" min="2026-01-01" native />
+</div>
 <p class="mt-2 text-sora-sm text-sora-muted">{{ t('demo.value', { value: String(date) }) }}</p>
 ```

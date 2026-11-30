@@ -68,6 +68,7 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 - The real `<input type="file">` covers the picker, so native semantics, keyboard and file drop are intact.
 - Removing a file or a form reset updates both the model and the native input.
 - Preview object URLs are revoked when their file leaves the selection and on unmount.
+- Each size is a `<data>` element: readable text for people, the byte count as its `value`.
 
 ## Styling
 

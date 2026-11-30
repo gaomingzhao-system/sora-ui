@@ -23,7 +23,6 @@ const { icon, label, size } = defineProps<SoraIconProps>()
     focusable="false"
     :data-size="size"
     :data-filled="icon.filled ? '' : undefined"
-    :data-directional="icon.directional ? '' : undefined"
     :role="label ? 'img' : undefined"
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"

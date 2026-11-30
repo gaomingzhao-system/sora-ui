@@ -88,7 +88,7 @@ defineExpose({
   >
     <template #default="field">
       <div class="sora-slider" :data-color="color" :data-disabled="disabled ? '' : undefined">
-        <!-- Native range input: arrow keys, Home/End, Page Up/Down and RTL mirroring come from the browser. -->
+        <!-- Native range input: arrow keys, Home/End and Page Up/Down come from the browser. -->
         <input
           v-bind="control.nativeAttrs.value"
           :id="field.id"

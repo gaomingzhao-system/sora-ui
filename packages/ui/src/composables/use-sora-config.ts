@@ -5,12 +5,11 @@ import type { SoraContext } from '../types/config.ts'
 
 export const soraContextKey: InjectionKey<SoraContext> = Symbol('sora.context')
 
-/** Context used when no SoraProvider is present: generated defaults, English, inherited direction. */
+/** Context used when no SoraProvider is present: generated defaults and English. */
 const rootContext = Object.freeze({
   defaults: Object.freeze({ value: generatedDefaults }),
   translator: Object.freeze({ value: undefined }),
   locale: Object.freeze({ value: undefined }),
-  dir: Object.freeze({ value: undefined }),
 }) as unknown as SoraContext
 
 /** The nearest SoraProvider's context, or the library defaults. */

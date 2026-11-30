@@ -32,7 +32,7 @@ test('an unlayered application rule overrides the library without !important', a
   expect(width).toBeGreaterThanOrEqual(192)
 })
 
-test('locales load on demand as precompiled messages and switch the document direction', async ({ page }) => {
+test('locales load on demand as precompiled messages and switch the document language', async ({ page }) => {
   const html = page.locator('html')
   const pagination = page.getByRole('navigation')
   await expect(pagination).toHaveAttribute('aria-label', 'Pagination')
@@ -49,12 +49,9 @@ test('locales load on demand as precompiled messages and switch the document dir
     '2 ページ、現在のページ',
   )
 
-  await page.getByTestId('locale-ar').click()
-  await expect(html).toHaveAttribute('dir', 'rtl')
-  await expect(page.getByTestId('title')).toHaveText('مستهلك الحزمة')
-
   await page.getByTestId('locale-en').click()
-  await expect(html).toHaveAttribute('dir', 'ltr')
+  await expect(html).toHaveAttribute('lang', 'en')
+  await expect(page.getByTestId('title')).toHaveText('Packed consumer')
   await expect(pagination).toHaveAttribute('aria-label', 'Pagination')
 })
 

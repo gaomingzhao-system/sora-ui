@@ -16,7 +16,7 @@ export interface SoraDrawerProps
   title: string
   /** Supporting text under the title, announced with it. */
   description?: string | undefined
-  /** Edge the sheet comes from. `start` and `end` follow the writing direction. */
+  /** Edge the sheet comes from: `start` is the left edge, `end` the right one. */
   side?: SoraDrawerSide | undefined
   /**
    * Resting positions, from the smallest to the largest, as the visible share
@@ -230,7 +230,7 @@ defineExpose({
         <div v-else class="sora-drawer__handle" aria-hidden="true" />
       </template>
       <header class="sora-drawer__header" :data-title-hidden="hideTitle ? '' : undefined">
-        <div class="sora-drawer__heading">
+        <component :is="$slots.header ? 'div' : 'hgroup'" class="sora-drawer__heading">
           <slot name="header" v-bind="slotProps">
             <h2 :id="titleId" class="sora-drawer__title" :data-visually-hidden="hideTitle ? '' : undefined">
               {{ title }}
@@ -239,7 +239,7 @@ defineExpose({
               <slot name="description">{{ description }}</slot>
             </p>
           </slot>
-        </div>
+        </component>
         <SoraIconButton
           v-if="closable && dismissible"
           class="sora-drawer__close"

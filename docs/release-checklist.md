@@ -21,7 +21,7 @@
   check, unit and type tests and the packed-consumer verification all passed afterwards.
 
 - [ ] Decide the public Vue support statement. The peer dependency is the exact release candidate
-      `3.6.0-rc.15`; widening it is a decision to make when Vapor is stable, together with a full
+      `3.6.0-rc.17`; widening it is a decision to make when Vapor is stable, together with a full
       re-verification.
 - [ ] Add `repository`, `homepage` and `bugs` to both package manifests.
 - [ ] Configure npm publishing credentials for the release workflow (an automation token or trusted
@@ -100,7 +100,7 @@
    ```
 
 4. **Check by hand what the tools cannot.**
-   - [ ] The gallery in light, dark, right-to-left and the pseudo-locale, at a phone and a desktop width.
+   - [ ] The gallery in light, dark, Japanese and the pseudo-locale, at a phone and a desktop width.
    - [ ] Firefox and Safari, if CI did not run them.
    - [ ] A screen reader pass over the dialog, the menu, the combobox, the form with errors and the
          toasts (see "What has not been verified" in [accessibility.md](./accessibility.md)).

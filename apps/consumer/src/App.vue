@@ -58,7 +58,7 @@ const accent = createProviderTheme({ colors: { primary: 'terracotta' } })
         <SoraBadge color="success" data-testid="consumer-badge">{{ clicks }}</SoraBadge>
         <span id="counter-help" hidden>help</span>
         <SoraButton
-          v-for="locale in ['en', 'ja', 'ar']"
+          v-for="locale in ['en', 'ja']"
           :key="locale"
           variant="outline"
           color="neutral"

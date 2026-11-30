@@ -131,8 +131,8 @@ the document:
 
 ## Scoped overrides with `SoraProvider`
 
-`SoraProvider` changes scheme, density, radius, motion, direction, locale, tokens and prop defaults for
-a subtree. Providers nest and merge; only what a provider mentions is overridden.
+`SoraProvider` changes scheme, density, radius, motion, locale, tokens and prop defaults for a
+subtree. Providers nest and merge; only what a provider mentions is overridden.
 
 ```vue
 <script setup lang="ts" vapor>
@@ -156,12 +156,32 @@ const brand = createProviderTheme({ colors: { primary: 'violet' }, radius: 'lg' 
 | `density`, `radius`, `motion` | switch the corresponding token group                                                                                         |
 | `themeVars`                   | raw `--sora-*` overrides (what `createThemeVars()` / `createProviderTheme()` return)                                         |
 | `defaults`                    | component prop defaults, merged over the outer provider's                                                                    |
-| `locale`, `dir`, `translator` | language, direction and messages (see [i18n.md](./i18n.md))                                                                  |
+| `locale`, `translator`        | language and messages (see [i18n.md](./i18n.md))                                                                             |
 | `target`                      | `self` (default) renders a `display: contents` wrapper; `document` applies everything to `<html>` and restores it on unmount |
 | `as`                          | wrapper element for `target="self"`                                                                                          |
 
 Resolution order for a prop such as a button's `size`: explicit prop, nearest provider `defaults`,
 outer providers, `sora.config.ts`.
+
+### Native or Sora pickers
+
+`defaults.control.native` (default `false`) decides how the pickers render when their own `native`
+prop is not set: `SoraSelect`, `SoraDateInput`, `SoraCombobox` and the suggestions of `SoraInput`.
+
+- `false`: they open the Sora dropdown (the listbox or the calendar), styled and animated like every
+  other Sora overlay.
+- `true`: the platform control does the work (native `<select>`, `<input type="date">`,
+  `<datalist>`), in Sora's field styles. `SoraSelect` is a customizable select
+  (`appearance: base-select`), so its native picker is drawn as a Sora dropdown too.
+
+```vue
+<SoraProvider :defaults="{ control: { native: true } }">
+  <!-- Every picker below uses the platform's own picker... -->
+  <SoraSelect v-model="plan" :options="plans" label="Plan" />
+  <!-- ...unless it says otherwise. -->
+  <SoraDateInput v-model="start" label="Start" :native="false" />
+</SoraProvider>
+```
 
 `@your-scope/ui/theme` is an optional entry: the palettes and the resolver are only bundled by
 applications that override colours at run time.
@@ -211,5 +231,7 @@ The gallery ([`apps/gallery/src/styles.css`](../apps/gallery/src/styles.css)) is
 ## Without Tailwind
 
 Import `@your-scope/ui/styles.css` and nothing else. The compiled file contains no Tailwind runtime,
-no `--tw-*` variables, no utility classes and no global reset; `pnpm verify:consumer` builds and
-tests two applications this way. Measured size: 81.39 KiB, 12.85 KiB gzip.
+no utility classes and no global reset; `pnpm verify:consumer` builds and tests two applications this
+way. The few `--tw-*` custom properties it uses (Tailwind composes borders, shadows, transforms and
+filters through them) are set only on the library's own elements and registered with `@property`,
+the same registrations a Tailwind host makes. Measured size: 97.12 KiB, 13.99 KiB gzip.

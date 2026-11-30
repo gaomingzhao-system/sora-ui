@@ -41,6 +41,8 @@ const files = ref<File[]>([])
 const country = ref<string | null>(null)
 const fruit = ref<string | null>(null)
 const asyncFruit = ref<string | null>(null)
+const city = ref('')
+const cities = ['Kyoto', 'Kobe', 'Osaka', 'Sapporo', 'Tokyo', 'Yokohama']
 const custom = ref('')
 
 const countries = computed(() => [
@@ -133,6 +135,9 @@ const searchFruit = (query: string, signal: AbortSignal): Promise<SoraOption[]> 
       </SoraInput>
       <SoraInput v-model="name" size="sm" :label="t('demo.name')" />
       <SoraInput v-model="name" :label="t('demo.disabled')" disabled />
+      <!-- Suggestions: the Sora dropdown, or the browser's own list with `native`. -->
+      <SoraInput v-model="city" :label="t('demo.city')" :suggestions="cities" data-testid="input-suggest" />
+      <SoraInput v-model="city" :label="t('demo.city.native')" :suggestions="cities" native />
     </div>
   </DemoSection>
 
@@ -170,7 +175,10 @@ const searchFruit = (query: string, signal: AbortSignal): Promise<SoraOption[]> 
   </DemoSection>
 
   <DemoSection name="SoraDateInput">
-    <SoraDateInput v-model="date" :label="t('demo.date')" min="2026-01-01" class="max-w-xs" />
+    <div class="grid max-w-2xl gap-3 sm:grid-cols-2">
+      <SoraDateInput v-model="date" :label="t('demo.date')" min="2026-01-01" data-testid="date-dropdown" />
+      <SoraDateInput v-model="date" :label="t('demo.date.native')" min="2026-01-01" native />
+    </div>
     <p class="mt-2 text-sora-sm text-sora-muted">{{ t('demo.value', { value: String(date) }) }}</p>
   </DemoSection>
 
@@ -230,6 +238,13 @@ const searchFruit = (query: string, signal: AbortSignal): Promise<SoraOption[]> 
         :error="t('validation.required')"
         required
       />
+      <SoraSelect
+        v-model="country"
+        :options="countries"
+        :label="t('demo.country.native')"
+        :placeholder="t('demo.country.placeholder')"
+        native
+      />
     </div>
   </DemoSection>
 
@@ -248,6 +263,13 @@ const searchFruit = (query: string, signal: AbortSignal): Promise<SoraOption[]> 
         :label="t('demo.fruit.async')"
         :placeholder="t('demo.search')"
         data-testid="combobox-async"
+      />
+      <SoraCombobox
+        v-model="fruit"
+        :options="fruitOptions"
+        :label="t('demo.fruit.native')"
+        :placeholder="t('demo.search')"
+        native
       />
     </div>
     <p class="mt-2 text-sora-sm text-sora-muted" data-testid="combobox-value">

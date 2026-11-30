@@ -36,6 +36,8 @@ const defaults = useSoraDefaults('card')
 const resolvedVariant = computed(() => variant ?? defaults().variant)
 const resolvedPadding = computed(() => padding ?? defaults().padding)
 const titleId = `${useSoraId()}-title`
+/** Inside a sectioning root, header and footer are that card's own (never page landmarks). */
+const sectioning = computed(() => as === 'article' || as === 'section' || as === 'aside')
 </script>
 
 <template>
@@ -46,18 +48,24 @@ const titleId = `${useSoraId()}-title`
     :data-padding="resolvedPadding"
     :aria-labelledby="title && as !== 'div' ? titleId : undefined"
   >
-    <div v-if="$slots.header || $slots.actions || title || description" class="sora-card__header">
-      <div class="sora-card__heading">
+    <component
+      :is="sectioning ? 'header' : 'div'"
+      v-if="$slots.header || $slots.actions || title || description"
+      class="sora-card__header"
+    >
+      <component :is="title && !$slots.header ? 'hgroup' : 'div'" class="sora-card__heading">
         <slot name="header">
           <component :is="`h${headingLevel}`" v-if="title" :id="titleId" class="sora-card__title">{{
             title
           }}</component>
           <p v-if="description" class="sora-card__description">{{ description }}</p>
         </slot>
-      </div>
+      </component>
       <div v-if="$slots.actions" class="sora-card__actions"><slot name="actions" /></div>
-    </div>
+    </component>
     <div v-if="$slots.default" class="sora-card__body"><slot /></div>
-    <div v-if="$slots.footer" class="sora-card__footer"><slot name="footer" /></div>
+    <component :is="sectioning ? 'footer' : 'div'" v-if="$slots.footer" class="sora-card__footer">
+      <slot name="footer" />
+    </component>
   </component>
 </template>
