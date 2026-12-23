@@ -414,8 +414,8 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   const setup = (dialog: HTMLElement): void => {
     const style = getComputedStyle(dialog)
     const side = options.side()
-    const rtl = style.direction === 'rtl'
-    sign = side === 'bottom' || (side === 'end' && !rtl) || (side === 'start' && rtl) ? 1 : -1
+    // Bottom and end (the right edge) close towards positive coordinates.
+    sign = side === 'bottom' || side === 'end' ? 1 : -1
     // The motion tokens decide how long a sheet takes (0 with reduced motion or `motion: none`).
     const token = style.getPropertyValue('--sora-duration-sheet').trim()
     const value = Number.parseFloat(token)

@@ -37,7 +37,8 @@ export const generatedDefaults: SoraComponentDefaults = {
     "size": "md"
   },
   "control": {
-    "size": "md"
+    "size": "md",
+    "native": false
   },
   "tabs": {
     "size": "md"

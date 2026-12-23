@@ -61,8 +61,8 @@ for (const peer of ['@formisch/vue', 'valibot', 'petite-vue-i18n']) {
   if (uiManifest.peerDependenciesMeta?.[peer]?.optional !== true)
     fail(`packages/ui: peer ${peer} must be optional`)
 }
-if (uiManifest.peerDependencies?.['vue'] !== '3.6.0-rc.15') {
-  fail('packages/ui: the vue peer must be the exact tested release (3.6.0-rc.15)')
+if (uiManifest.peerDependencies?.['vue'] !== '3.6.0-rc.17') {
+  fail('packages/ui: the vue peer must be the exact tested release (3.6.0-rc.17)')
 }
 notes.push(`exports     ${Object.keys(uiManifest.exports).length} explicit subpaths, all targets present`)
 
@@ -135,7 +135,7 @@ const rules: Rule[] = [
   { entry: 'forms', js: [...VUE, '@formisch/vue'], dts: [...VUE, ...THEME, '@formisch/vue', 'valibot'] },
   { entry: 'i18n', js: [...VUE, 'petite-vue-i18n'], dts: [...VUE, ...THEME, 'petite-vue-i18n'] },
   { entry: 'theme', js: [...VUE, ...THEME], dts: [...VUE, ...THEME] },
-  ...['en', 'ja', 'ar', 'pseudo'].flatMap((locale) => [
+  ...['en', 'ja', 'pseudo'].flatMap((locale) => [
     { entry: `locales/${locale}`, js: [], dts: [] },
     { entry: `i18n/locales/${locale}`, js: [], dts: [] },
   ]),

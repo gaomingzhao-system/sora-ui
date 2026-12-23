@@ -9,7 +9,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { componentManifest } from '../packages/ui/src/components.manifest.ts'
 
-export const LOCALES = ['en', 'ja', 'ar', 'pseudo'] as const
+export const LOCALES = ['en', 'ja', 'pseudo'] as const
 
 type ExportTarget = string | { types: string; import: string }
 

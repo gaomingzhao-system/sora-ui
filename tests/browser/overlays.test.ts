@@ -57,6 +57,8 @@ describe('SoraDialog', () => {
     expect(referenced(dialog, 'aria-labelledby')[0]?.textContent).toBe('Settings')
     expect(description(dialog)).toBe('Adjust the workspace')
     expect($('.sora-dialog__title', dialog).tagName).toBe('H2')
+    // The title and its description form one heading group.
+    expect($('.sora-dialog__title', dialog).parentElement?.tagName).toBe('HGROUP')
     expect($<HTMLButtonElement>('.sora-dialog__close', dialog).getAttribute('aria-label')).toBe('Close')
   })
 
@@ -670,16 +672,15 @@ describe('overlays inside a modal dialog', () => {
     expect(dialog.open).toBe(false)
   })
 
-  it('theme tokens and direction reach top-layer content through its real DOM ancestors', async () => {
+  it('theme tokens reach top-layer content through its real DOM ancestors', async () => {
     const view = mountVapor(OverlaysHarness, {
       props: { state: reactive(setup().state) },
-      containerAttrs: { dir: 'rtl', 'data-sora-theme': 'dark', style: '--sora-pad-overlay: 2rem' },
+      containerAttrs: { 'data-sora-theme': 'dark', style: '--sora-pad-overlay: 2rem' },
     })
     const dialog = q<HTMLDialogElement>('dialog', view.container)
     dialog.showModal()
     await flush()
     const style = getComputedStyle(dialog)
-    expect(style.direction).toBe('rtl')
     expect(style.colorScheme).toBe('dark')
     expect(getComputedStyle($('.sora-dialog__body', dialog)).paddingInlineStart).toBe('32px')
     dialog.close()

@@ -148,7 +148,7 @@ const menu = computed<(SoraMenuItem | SoraMenuGroup)[]>(() => [
       </template>
     </SoraDrawer>
 
-    <!-- A side sheet: `end` is on the right in left-to-right text and on the left in right-to-left. -->
+    <!-- A side sheet from the end (right) edge. -->
     <SoraDrawer
       v-model:open="drawerOpen"
       side="end"

@@ -67,7 +67,7 @@ The native `<dialog>`.
 
 ## Accessibility
 
-- Native modal dialog: top layer, inert page, labelled by its title and described by its description.
+- Native modal dialog: top layer, inert page, labelled by its title and described by its description; the two form an `<hgroup>`.
 - `role="alertdialog"` is available for confirmations.
 - `v-model:open` stays in sync with native `cancel`/`close`, however the dialog was closed.
 - Height is bounded with `dvh` and safe-area insets; the body scrolls.

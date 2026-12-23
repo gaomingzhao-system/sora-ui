@@ -3,15 +3,11 @@
   .sora-tabs {
     --_h: var(--sora-control-md);
 
-    @apply flex min-w-0 flex-col;
-    gap: var(--sora-gap-md);
-    color: var(--sora-text);
-    font-size: var(--sora-text-md);
-    line-height: var(--sora-leading-normal);
+    @apply flex min-inline-0 flex-col gap-(--sora-gap-md) text-sora-md leading-sora-normal text-sora-text;
 
     &[data-size='sm'] {
       --_h: var(--sora-control-sm);
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
 
     &[data-size='lg'] {
@@ -24,36 +20,28 @@
   }
 
   .sora-tabs__list {
-    @apply relative isolate flex shrink-0;
-    gap: 0.125rem;
     /* Many tabs on a narrow screen scroll instead of wrapping; focus keeps the active one in view. */
-    overflow-x: auto;
-    scrollbar-width: none;
+    @apply relative isolate flex shrink-0 gap-0.5 overflow-x-auto scrollbar-none;
 
     .sora-tabs[data-variant='underline'][data-orientation='horizontal'] > & {
-      border-block-end: var(--sora-border-width) solid var(--sora-border);
+      @apply border-be-(length:--sora-border-width) border-sora-border;
     }
 
     .sora-tabs[data-orientation='vertical'] > & {
-      @apply flex-col;
-      overflow: visible;
+      @apply flex-col overflow-visible;
     }
 
     .sora-tabs[data-variant='underline'][data-orientation='vertical'] > & {
-      border-inline-end: var(--sora-border-width) solid var(--sora-border);
+      @apply border-e-(length:--sora-border-width) border-sora-border;
     }
 
     /* The pill variant is a segmented control: a recessed track holding the tabs. */
     .sora-tabs[data-variant='pill'] > & {
-      gap: 0;
-      padding: 0.125rem;
-      border-radius: calc(var(--sora-radius-md) + 0.125rem);
-      background-color: var(--sora-neutral-soft);
+      @apply gap-0 rounded-[calc(var(--sora-radius-md)+0.125rem)] bg-sora-neutral-soft p-0.5;
     }
 
     .sora-tabs[data-variant='pill'][data-orientation='horizontal'] > & {
-      align-self: start;
-      max-inline-size: 100%;
+      @apply max-inline-full self-start;
     }
   }
 
@@ -63,237 +51,136 @@
    * comes from the selected tab (see SoraTabs.vue).
    */
   .sora-tabs__indicator {
-    @apply pointer-events-none absolute;
-    inset-block-start: 0;
-    left: 0;
-    z-index: -1;
-    inline-size: var(--_w, 0);
-    block-size: var(--_h, 0);
+    @apply pointer-events-none absolute inset-bs-0 left-0 -z-1 inline-(--_w,0) block-(--_h,0) forced-colors:hidden;
     translate: var(--_x, 0) var(--_y, 0);
 
     .sora-tabs[data-variant='underline'][data-orientation='horizontal'] & {
-      block-size: 2px;
+      @apply block-0.5 rounded-[1px] bg-sora-text;
       translate: var(--_x, 0) calc(var(--_y, 0px) + var(--_h, 0px) - 2px);
-      border-radius: 1px;
-      background-color: var(--sora-text);
       /* Inset like the label, not the full tab. */
       scale: calc(1 - 1rem / max(var(--_w, 1px), 1px)) 1;
     }
 
     .sora-tabs[data-variant='underline'][data-orientation='vertical'] & {
-      inline-size: 2px;
+      @apply inline-0.5 rounded-[1px] bg-sora-text;
       translate: calc(var(--_x, 0px) + var(--_w, 0px) - 2px) var(--_y, 0);
-      border-radius: 1px;
-      background-color: var(--sora-text);
     }
 
     .sora-tabs[data-variant='pill'] & {
-      border-radius: var(--sora-radius-md);
-      background-color: var(--sora-elevated);
-      box-shadow:
-        0 0.1875rem 0.5rem oklch(0% 0 0 / 0.12),
-        0 0.1875rem 0.0625rem oklch(0% 0 0 / 0.04);
-    }
-
-    @media (forced-colors: active) {
-      display: none;
+      @apply rounded-sora bg-sora-elevated shadow-sora-segment;
     }
   }
 
   .sora-tabs__tab {
-    @apply relative inline-flex shrink-0 items-center whitespace-nowrap;
-    gap: 0.375rem;
-    min-block-size: max(var(--_h), var(--sora-hit-min));
-    padding-inline: 0.75rem;
-    border-radius: var(--sora-radius-sm);
-    color: var(--sora-text-muted);
-    font-weight: var(--sora-weight-medium);
+    @apply relative inline-flex min-block-[max(var(--\_h),var(--sora-hit-min))] shrink-0 items-center gap-1.5 px-3 whitespace-nowrap;
+    @apply rounded-sora-sm font-sora-medium text-sora-muted aria-selected:text-sora-text;
+    @apply focus-visible:sora-focus-ring-inset disabled:opacity-(--sora-disabled-opacity);
+    @apply forced-colors:aria-selected:outline-2 forced-colors:aria-selected:-outline-offset-2 forced-colors:aria-selected:outline-[Highlight];
 
     .sora-tabs__list[data-fitted] > & {
       @apply flex-1 justify-center;
     }
 
     &:where(:not(:disabled, [aria-selected='true'])) {
-      @variant hover {
-        background-color: var(--sora-hover);
-        color: var(--sora-text);
-      }
-    }
-
-    &[aria-selected='true'] {
-      color: var(--sora-text);
+      @apply hover:bg-sora-hover hover:text-sora-text;
     }
 
     /* Segments share the track evenly when fitted; the selected one is raised by the indicator. */
     .sora-tabs[data-variant='pill'] & {
-      border-radius: var(--sora-radius-md);
+      @apply rounded-sora;
 
       &:where(:not(:disabled, [aria-selected='true'])) {
-        @variant hover {
-          background-color: transparent;
-          color: var(--sora-text);
-        }
-      }
-    }
-
-    &:focus-visible {
-      outline: var(--sora-focus-width) solid var(--sora-focus);
-      outline-offset: calc(var(--sora-focus-width) * -1);
-    }
-
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
-    }
-
-    @media (forced-colors: active) {
-      &[aria-selected='true'] {
-        outline: 2px solid Highlight;
-        outline-offset: -2px;
+        @apply hover:bg-transparent hover:text-sora-text;
       }
     }
   }
 
   .sora-tabs__panel {
-    @apply min-w-0 flex-1;
-    border-radius: var(--sora-radius-sm);
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
+    @apply min-inline-0 flex-1 rounded-sora-sm focus-visible:sora-focus-ring;
   }
 
   /* ------------------------------------------------------------- SoraAccordion */
   .sora-accordion {
-    @apply grid;
-    color: var(--sora-text);
-    font-size: var(--sora-text-md);
-    line-height: var(--sora-leading-normal);
-    /* Lets the panel's height animate to and from `auto` where supported. */
+    /* Lets the panel's height animate to and from `auto`. */
+    @apply grid text-sora-md leading-sora-normal text-sora-text;
     interpolate-size: allow-keywords;
 
     &[data-size='sm'] {
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
   }
 
   .sora-accordion__item {
-    &:not(:first-child) {
-      border-block-start: var(--sora-border-width) solid var(--sora-border);
-    }
+    @apply not-first:border-bs-(length:--sora-border-width) not-first:border-sora-border;
 
     /* The panel slot of <details>: it slides open and closed on a spring. */
-    &::details-content {
-      block-size: 0;
-      overflow-y: clip;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-    }
+    @apply details-content:block-0 details-content:overflow-y-clip open:details-content:block-auto;
   }
 
   .sora-accordion__trigger {
-    @apply flex w-full items-center justify-between;
-    gap: 0.75rem;
-    min-block-size: max(var(--sora-control-lg), var(--sora-hit-min));
-    padding: 0.5rem 0.25rem;
-    border-radius: var(--sora-radius-sm);
-    font-weight: var(--sora-weight-medium);
-    text-align: start;
-    list-style: none;
-    cursor: pointer;
-    user-select: none;
+    @apply flex inline-full min-block-[max(var(--sora-control-lg),var(--sora-hit-min))] cursor-pointer list-none items-center justify-between gap-3;
+    @apply rounded-sora-sm px-1 py-2 text-start font-sora-medium select-none;
+    @apply focus-visible:sora-focus-ring;
 
     /* The native disclosure triangle is replaced by the chevron. */
     &::-webkit-details-marker,
     &::marker {
-      display: none;
-      content: '';
+      @apply hidden content-[''];
     }
 
     .sora-accordion[data-size='sm'] & {
-      min-block-size: max(var(--sora-control-md), var(--sora-hit-min));
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
+      @apply min-block-[max(var(--sora-control-md),var(--sora-hit-min))];
     }
 
     &[aria-disabled='true'] {
-      cursor: not-allowed;
-      opacity: var(--sora-disabled-opacity);
+      @apply cursor-not-allowed opacity-(--sora-disabled-opacity);
     }
   }
 
   .sora-accordion__label {
-    @apply min-w-0 flex-1;
-    overflow-wrap: anywhere;
+    @apply min-inline-0 flex-1 wrap-anywhere;
   }
 
   .sora-accordion__chevron {
-    color: var(--sora-text-muted);
-    font-size: 1rem;
+    @apply text-[1rem] text-sora-muted;
 
-    .sora-accordion__item[open] > .sora-accordion__trigger & {
-      rotate: 180deg;
+    .sora-accordion__item:open > .sora-accordion__trigger & {
+      @apply rotate-180;
     }
   }
 
   .sora-accordion__content {
-    padding: 0 0.25rem 0.75rem;
-    color: var(--sora-text-muted);
-    overflow-wrap: anywhere;
+    @apply px-1 pbe-3 wrap-anywhere text-sora-muted;
   }
 
   /* ----------------------------------------------------------- SoraBreadcrumbs */
   .sora-breadcrumbs {
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    line-height: var(--sora-leading-normal);
+    @apply text-sora-sm leading-sora-normal text-sora-muted;
   }
 
   .sora-breadcrumbs__list {
-    @apply flex flex-wrap items-center;
-    gap: 0.125rem 0.25rem;
+    @apply flex flex-wrap items-center gap-x-1 gap-y-0.5;
   }
 
   .sora-breadcrumbs__item {
-    @apply inline-flex min-w-0 items-center;
-    gap: 0.25rem;
+    @apply inline-flex min-inline-0 items-center gap-1;
   }
 
   .sora-breadcrumbs__separator {
-    color: var(--sora-text-subtle);
-    font-size: 0.875rem;
+    @apply text-[0.875rem] text-sora-faint;
   }
 
   .sora-breadcrumbs__link {
-    @apply inline-flex items-center justify-center;
-    min-inline-size: var(--sora-hit-min);
-    min-block-size: var(--sora-hit-min);
-    border-radius: var(--sora-radius-sm);
-    color: var(--sora-text-muted);
-    text-decoration-line: underline;
-    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
-    text-underline-offset: 0.2em;
-    overflow-wrap: anywhere;
-
-    @variant hover {
-      color: var(--sora-text);
-      text-decoration-color: currentColor;
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
+    @apply inline-flex min-block-(--sora-hit-min) min-inline-(--sora-hit-min) items-center justify-center rounded-sora-sm;
+    @apply text-sora-muted underline decoration-current/40 underline-offset-[0.2em] wrap-anywhere;
+    @apply hover:text-sora-text hover:decoration-current focus-visible:sora-focus-ring;
   }
 
   .sora-breadcrumbs__text {
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
 
     &[aria-current='page'] {
-      color: var(--sora-text);
-      font-weight: var(--sora-weight-medium);
+      @apply font-sora-medium text-sora-text;
     }
   }
 
@@ -302,15 +189,11 @@
     --_h: 2rem;
 
     /* The nav is its own inline-size container: it collapses to "Page x of y" when narrow. */
-    container-type: inline-size;
-    min-inline-size: min(100%, 9rem);
-    color: var(--sora-text);
-    font-size: var(--sora-text-md);
-    line-height: var(--sora-leading-tight);
+    @apply @container min-inline-[min(100%,9rem)] text-sora-md leading-sora-tight text-sora-text;
 
     &[data-size='sm'] {
       --_h: 1.75rem;
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
 
     &[data-size='lg'] {
@@ -319,72 +202,34 @@
   }
 
   .sora-pagination__list {
-    @apply flex items-center;
-    gap: 0.25rem;
+    @apply flex items-center gap-1 @max-[26rem]:justify-between;
   }
 
   .sora-pagination__button {
-    @apply inline-flex items-center justify-center;
-    min-inline-size: max(var(--_h), var(--sora-hit-min));
-    min-block-size: max(var(--_h), var(--sora-hit-min));
-    padding-inline: 0.375rem;
-    border-radius: var(--sora-radius-md);
-    font-variant-numeric: tabular-nums;
+    @apply inline-flex min-block-[max(var(--\_h),var(--sora-hit-min))] min-inline-[max(var(--\_h),var(--sora-hit-min))] items-center justify-center;
+    @apply rounded-sora px-1.5 tabular-nums;
+    @apply focus-visible:sora-focus-ring disabled:opacity-(--sora-disabled-opacity);
 
     &:where(:not(:disabled, [aria-current='page'])) {
-      @variant hover {
-        background-color: var(--sora-hover);
-      }
+      @apply hover:bg-sora-hover;
     }
 
     /* Current page: filled, plus `aria-current`. */
     &[aria-current='page'] {
-      background-color: var(--sora-neutral);
-      color: var(--sora-on-neutral);
-      font-weight: var(--sora-weight-medium);
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
-
-    &:disabled {
-      opacity: var(--sora-disabled-opacity);
-    }
-
-    @media (forced-colors: active) {
-      &[aria-current='page'] {
-        outline: 2px solid Highlight;
-        outline-offset: -2px;
-      }
+      @apply bg-sora-neutral font-sora-medium text-sora-on-neutral;
+      @apply forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight];
     }
   }
 
   .sora-pagination__gap {
-    @apply inline-block text-center;
-    min-inline-size: 1.5rem;
-    color: var(--sora-text-subtle);
+    @apply inline-block min-inline-6 text-center text-sora-faint;
+  }
+
+  .sora-pagination__page {
+    @apply @max-[26rem]:hidden;
   }
 
   .sora-pagination__status {
-    display: none;
-    padding-inline: 0.5rem;
-    color: var(--sora-text-muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  @container (inline-size < 26rem) {
-    .sora-pagination__list {
-      @apply justify-between;
-    }
-
-    .sora-pagination__page {
-      display: none;
-    }
-
-    .sora-pagination__status {
-      display: block;
-    }
+    @apply hidden px-2 whitespace-nowrap text-sora-muted tabular-nums @max-[26rem]:block;
   }
 }

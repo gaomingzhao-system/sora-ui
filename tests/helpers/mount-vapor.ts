@@ -18,7 +18,7 @@ export interface MountVaporOptions {
   /** Root props. Pass a `reactive()` object as a prop to drive updates from the test. */
   props?: Record<string, unknown>
   plugins?: readonly Plugin[]
-  /** Attributes applied to the host container (for example `dir="rtl"`). */
+  /** Attributes applied to the host container (for example `data-sora-theme="dark"`). */
   containerAttrs?: Record<string, string>
 }
 

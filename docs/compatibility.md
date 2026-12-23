@@ -5,7 +5,7 @@ What the library requires, what was verified, and the limitations that are known
 
 ## Vue
 
-- **Exactly `vue@3.6.0-rc.15`.** Vapor mode is a release candidate. Compiled Vapor output is tied to
+- **Exactly `vue@3.6.0-rc.17`.** Vapor mode is a release candidate. Compiled Vapor output is tied to
   the runtime that executes it, so the peer dependency is an exact version, not a range. Moving to a
   newer Vue means rebuilding and re-running the whole verification, starting with
   `tests/browser/compat`.
@@ -45,6 +45,8 @@ The stylesheet and the overlays use current platform features without fallbacks 
 | `@starting-style`, `transition-behavior: allow-discrete`                          | entry and exit transitions of overlays                                            | overlays appear without a transition                                                                                        |
 | `field-sizing: content`                                                           | auto-growing `SoraTextarea`                                                       | the textarea keeps its `rows` height                                                                                        |
 | `<details name>`, `::details-content`, `interpolate-size`                         | the accordion (exclusive groups, animated height)                                 | items open without animation; without `name`, several can be open at once                                                   |
+| `:open`                                                                           | dialog entry transitions, the accordion chevron                                   | dialogs appear without a transition; the chevron does not turn                                                              |
+| `reading-flow`                                                                    | focus order of a narrow card footer that stacks in reverse                        | focus follows the DOM order instead of the visual order                                                                     |
 | `popover="hint"`, `popovertarget`                                                 | tooltips; native invokers for popovers and menus                                  | tooltips behave as manual popovers; triggers do not open their popover (every browser with anchor positioning has invokers) |
 | Web Animations, `linear()` easing                                                 | sheets, springs                                                                   | sheets jump to their snap points                                                                                            |
 
@@ -78,7 +80,7 @@ library; there is no legacy mode.
   `pnpm test:types` runs the type tests against them.
 - Applications that use `vueCompilerOptions.strictTemplates` need
   `"dataAttributes": ["data-*"]` (so `data-*` attributes are accepted on components) and
-  `"skipLibCheck": true` (Vue 3.6.0-rc.15's own declarations do not pass
+  `"skipLibCheck": true` (Vue 3.6.0-rc.17's own declarations do not pass
   `exactOptionalPropertyTypes`).
 - Declarations of Vapor SFCs describe components with a functional signature whose return type
   mentions `VNode`. That is how `vue-tsc` types every SFC; it says nothing about the runtime code.
@@ -118,24 +120,29 @@ versions and should be re-checked on every update.
    Firefox is not known, since CI reports only "Page crashed" and no Firefox could be run locally.
    Workaround: wait for content that appears asynchronously with `locator.waitFor()` before a scan,
    then assert as before (`tests/e2e/gallery/forms.spec.ts`, `expectNoAxeViolations`).
+   The reverse order crashes too, and more narrowly: after an axe scan, computing the accessible name
+   of a `<button>` whose `aria-labelledby` points back at the `<label for>` that already labels it
+   ends in "Page crashed" (reproduced locally with Playwright's Firefox; Chromium is not affected).
+   The dropdown-mode `SoraSelect` and `SoraDateInput` buttons are therefore named by their
+   `<label for>` alone, which is also all a labelable button needs.
 
 ## Verified results
 
 Measured on the commit this document belongs to (`pnpm build` first):
 
-| Check                  | Result                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm lint`            | Oxlint and Oxfmt clean                                                                                                                                                                                                    |
-| `pnpm typecheck`       | theme, ui, gallery, tests, unit, e2e and tooling projects pass                                                                                                                                                            |
-| `pnpm check:vapor`     | 98 SFCs carry the marker and compile to `defineVaporComponent`; 74 built modules import no VDOM helper; the gallery's production graph (93 modules) has one copy of each Vue runtime package and no VDOM renderer         |
-| `pnpm check:locales`   | library 60 keys × 4 locales, gallery 293 keys × 4 locales                                                                                                                                                                 |
-| `pnpm test:unit`       | 76 tests pass                                                                                                                                                                                                             |
-| `pnpm test:browser`    | 238 tests pass in Chromium (38 of them for the sheet)                                                                                                                                                                     |
-| `pnpm test:types`      | 40 negative cases hold against the sources and against the built declarations                                                                                                                                             |
-| `pnpm test:e2e`        | locally (Chromium): 62 gallery and 12 consumer tests pass, 5 opt-in visual tests skipped. CI (gallery in Chromium, Firefox and WebKit; consumers in Chromium): 194 pass, 19 skipped (15 opt-in visual, 4 engine-specific) |
-| `pnpm check:package`   | 59 export subpaths; 56 entries isolated; 57 declaration entries type-check standalone; publint clean                                                                                                                      |
-| `pnpm verify:consumer` | both applications install the tarballs, type-check, build and pass their browser tests                                                                                                                                    |
-| `pnpm measure:bundle`  | see below                                                                                                                                                                                                                 |
+| Check                  | Result                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`            | Oxlint and Oxfmt clean                                                                                                                                                                                     |
+| `pnpm typecheck`       | theme, ui, gallery, tests, unit, e2e and tooling projects pass                                                                                                                                             |
+| `pnpm check:vapor`     | 103 SFCs carry the marker and compile to `defineVaporComponent`; 74 built modules import no VDOM helper; the gallery's production graph (95 modules) has one copy of each Vue package and no VDOM renderer |
+| `pnpm check:locales`   | library 65 keys × 3 locales, gallery 296 keys × 3 locales                                                                                                                                                  |
+| `pnpm test:unit`       | 80 tests pass                                                                                                                                                                                              |
+| `pnpm test:browser`    | 250 tests pass in Chromium (38 of them for the sheet)                                                                                                                                                      |
+| `pnpm test:types`      | 43 negative cases hold against the sources and against the built declarations                                                                                                                              |
+| `pnpm test:e2e`        | locally (Chromium): 62 gallery and 12 consumer tests pass, 5 opt-in visual tests skipped. CI runs the gallery suite in Chromium, Firefox and WebKit and the consumers in Chromium                          |
+| `pnpm check:package`   | 57 export subpaths; 54 entries isolated; 55 declaration entries type-check standalone; publint clean                                                                                                       |
+| `pnpm verify:consumer` | both applications install the tarballs, type-check, build and pass their browser tests                                                                                                                     |
+| `pnpm measure:bundle`  | see below                                                                                                                                                                                                  |
 
 ### Bundle sizes
 
@@ -144,10 +151,13 @@ against the packed tarball, minified, gzip level 9.
 
 | Measurement                                       | Minified   | gzip      | Budget       |
 | ------------------------------------------------- | ---------- | --------- | ------------ |
-| Baseline: Vue Vapor runtime, empty app            | 47.36 KiB  | 17.74 KiB |              |
-| App with `SoraButton` and `SoraCard`              | 66.38 KiB  | 24.21 KiB |              |
-| **Incremental cost of `SoraButton` + `SoraCard`** | 19.03 KiB  | 6.47 KiB  | under 10 KiB |
-| Every core export, incremental                    | 140.81 KiB | 42.98 KiB |              |
-| **`styles.css`**                                  | 81.39 KiB  | 12.85 KiB | under 35 KiB |
+| Baseline: Vue Vapor runtime, empty app            | 49.77 KiB  | 18.52 KiB |              |
+| App with `SoraButton` and `SoraCard`              | 69.36 KiB  | 25.24 KiB |              |
+| **Incremental cost of `SoraButton` + `SoraCard`** | 19.58 KiB  | 6.72 KiB  | under 10 KiB |
+| Every core export, incremental                    | 159.37 KiB | 48.94 KiB |              |
+| **`styles.css`**                                  | 97.12 KiB  | 13.99 KiB | under 35 KiB |
 
-Both budgets are enforced by `pnpm measure:bundle`.
+Both budgets are enforced by `pnpm measure:bundle`. The core exports grew with the dropdown pickers
+(the shared listbox, the calendar and its date arithmetic); the stylesheet with their styles and with
+Tailwind's composed utilities (`--tw-*` properties for borders, shadows, transforms and filters).
+`styles.css` targets current engines, so it carries no colour-mix or `@property` fallbacks.

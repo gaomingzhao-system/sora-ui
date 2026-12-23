@@ -1,24 +1,17 @@
 <script setup lang="ts" vapor>
 import { computed, ref } from 'vue'
 import {
-  SoraBreadcrumbs,
   SoraButton,
-  SoraCard,
   SoraCombobox,
   SoraDialog,
   SoraDropdownMenu,
   SoraIconButton,
-  SoraPagination,
-  SoraProvider,
-  SoraSlider,
   SoraTable,
   SoraTooltip,
-  createSoraTranslator,
   iconSearch,
   type SoraMenuItem,
   type SoraTableColumn,
 } from '@your-scope/ui'
-import arabic from '@your-scope/ui/locales/ar'
 import { componentManifest } from '../../../../packages/ui/src/components.manifest.ts'
 import { useT } from '../i18n.ts'
 
@@ -47,16 +40,6 @@ const menu = computed<SoraMenuItem[]>(() => [
   { id: 'duplicate', label: t('demo.menu.duplicate') },
   { id: 'delete', label: t('demo.menu.delete'), color: 'error' },
 ])
-
-// A right-to-left island with its own translator, independent of the page language.
-const rtlTranslator = createSoraTranslator({ locale: 'ar', messages: { ar: arabic } })
-const rtlPage = ref(3)
-const rtlVolume = ref(30)
-const rtlCrumbs = [
-  { label: 'الرئيسية', href: '#/overview' },
-  { label: 'المشاريع', href: '#/components' },
-  { label: 'نظام التصميم' },
-]
 </script>
 
 <template>
@@ -116,20 +99,6 @@ const rtlCrumbs = [
       </SoraDialog>
     </section>
 
-    <section class="grid gap-3" aria-labelledby="rtl-title">
-      <h2 id="rtl-title" class="text-sora-xl font-semibold">{{ t('a11y.rtl') }}</h2>
-      <p class="text-sora-muted">{{ t('a11y.rtl.lead') }}</p>
-      <SoraProvider locale="ar" :translator="rtlTranslator" data-testid="rtl-island">
-        <SoraCard class="max-w-xl">
-          <div class="grid gap-3">
-            <SoraBreadcrumbs :items="rtlCrumbs" />
-            <SoraSlider v-model="rtlVolume" label="مستوى الصوت" show-value />
-            <SoraPagination v-model:page="rtlPage" :page-count="9" />
-          </div>
-        </SoraCard>
-      </SoraProvider>
-    </section>
-
     <section class="grid gap-3" aria-labelledby="targets-title">
       <h2 id="targets-title" class="text-sora-xl font-semibold">{{ t('a11y.targets') }}</h2>
       <p class="text-sora-muted">{{ t('a11y.targets.lead') }}</p>
@@ -145,10 +114,10 @@ const rtlCrumbs = [
         hide-caption
         size="sm"
       >
-        <template #cell-name="{ row }"><code dir="ltr">{{ row.name }}</code></template>
+        <template #cell-name="{ row }"><code>{{ row.name }}</code></template>
         <template #cell-keyboard="{ row }">
           <!-- Reference text from the manifest (English). -->
-          <ul class="g-reference grid list-disc gap-1 ps-4" lang="en" dir="ltr">
+          <ul class="g-reference grid list-disc gap-1 ps-4" lang="en">
             <li v-for="line in row.keyboard" :key="line">{{ line }}</li>
           </ul>
         </template>

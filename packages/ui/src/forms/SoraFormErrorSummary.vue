@@ -52,10 +52,19 @@ const titleId = `${useSoraId()}-title`
 
 const store = computed<FormStore<FormSchema> | undefined>(() => of ?? context?.form())
 
-/** The native controls Formisch registered for a path (their `name` is the JSON path). */
+/**
+ * The native controls Formisch registered for a path (their `name` is the
+ * JSON path). A dropdown-mode picker names a hidden form control instead,
+ * which points at the visible control with `data-sora-control`.
+ */
 const controlsFor = (path: readonly (string | number)[]): HTMLElement[] => {
   const scope: ParentNode = context?.element() ?? document
-  return [...scope.querySelectorAll<HTMLElement>(`[name="${CSS.escape(JSON.stringify(path))}"]`)]
+  return [...scope.querySelectorAll<HTMLElement>(`[name="${CSS.escape(JSON.stringify(path))}"]`)].map(
+    (element) => {
+      const visible = element.dataset['soraControl']
+      return (visible ? document.getElementById(visible) : null) ?? element
+    },
+  )
 }
 
 const labelFor = (controls: readonly HTMLElement[]): string | undefined => {

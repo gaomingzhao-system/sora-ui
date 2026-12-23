@@ -14,12 +14,6 @@ const app = {
     'app.open': 'ダイアログを開く',
     'app.count': '{count} 回クリック',
   },
-  ar: {
-    'app.title': 'مستهلك الحزمة',
-    'app.email': 'البريد الإلكتروني',
-    'app.open': 'فتح مربع الحوار',
-    'app.count': 'عدد النقرات: {count}',
-  },
 } as const
 
 /**
@@ -34,7 +28,6 @@ export const ui = createSoraI18n({
   messages: { en: { ...english, ...app.en } },
   loadLocale: async (locale) => {
     if (locale === 'ja') return { ...(await import('@your-scope/ui/i18n/locales/ja')).default, ...app.ja }
-    if (locale === 'ar') return { ...(await import('@your-scope/ui/i18n/locales/ar')).default, ...app.ar }
     return {}
   },
 })

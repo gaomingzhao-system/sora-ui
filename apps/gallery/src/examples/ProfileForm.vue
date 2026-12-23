@@ -292,7 +292,6 @@ const save = async (output: v.InferOutput<typeof schema>): Promise<void> => {
         <figcaption class="mb-1 text-sora-sm font-medium">{{ t('profile.output') }}</figcaption>
         <pre
           class="max-h-56 overflow-auto rounded-sora bg-sora-subtle p-2 font-sora-mono text-sora-xs"
-          dir="ltr"
           data-testid="profile-output"
           tabindex="0"
           >{{ submitted }}</pre>

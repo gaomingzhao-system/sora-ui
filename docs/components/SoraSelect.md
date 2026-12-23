@@ -2,7 +2,7 @@
 
 # SoraSelect
 
-A native select with typed options and option groups.
+A single-select with typed options and option groups: the Sora dropdown, or with `native` the platform select with its picker drawn as a Sora dropdown.
 
 |  |  |
 | --- | --- |
@@ -16,7 +16,7 @@ A native select with typed options and option groups.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `options` **(required)** | `readonly (SoraOption<TValue> \| SoraOptionGroup<TValue>)[]` |  | Options, optionally grouped (groups render as `<optgroup>`). |
+| `options` **(required)** | `readonly (SoraOption<TValue> \| SoraOptionGroup<TValue>)[]` |  | Options, optionally grouped (`<optgroup>` natively, labelled groups in the dropdown). |
 | `label` | `string` |  | Label text. It is the accessible name of the control. |
 | `hint` | `string` |  | Helper text below the control, announced as its description. |
 | `error` | `string \| readonly string[] \| null` |  | Error message(s). A non-empty value also marks the control invalid and is announced with it. |
@@ -28,6 +28,7 @@ A native select with typed options and option groups.
 | `hideLabel` | `boolean` | `false` | Keeps the label for assistive technology but hides it visually. |
 | `orientation` | `'vertical' \| 'horizontal'` | `'vertical'` | `horizontal` puts the label beside the control when the container is wide enough. |
 | `placeholder` | `string` |  | Text of the empty option shown while nothing is selected. |
+| `native` | `boolean` |  | Render the platform's `<select>` (its own picker and keyboard, styled as a Sora field) instead of the Sora dropdown. Defaults to the provider's `defaults.control.native`. |
 | `controlAttrs` | `SoraControlAttrs` |  | Attributes, listeners and a `ref` callback for the native control, for example Formisch's `field.props`. |
 
 ## Models
@@ -42,6 +43,7 @@ A native select with typed options and option groups.
 | --- | --- | --- |
 | `label` |  |  |
 | `hint` |  |  |
+| `option` | `props: { option: SoraOption<T>; active: boolean; selected: boolean }` | Content of one option in the dropdown (native options are plain text). |
 
 ## Exposed
 
@@ -54,21 +56,25 @@ Available on a template ref of the component.
 
 ## Attributes
 
-class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control.
+class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control. In the dropdown mode `name`, `form` and `autocomplete` go to a hidden select that takes part in the form.
 
 ## Keyboard
 
-- Native select behaviour (arrows, typeahead, platform picker).
+- Enter, Space or Arrow Down/Up open the list on the selected option; Home/End open it on the first/last.
+- In the list: arrows move, Home/End and Page Up/Down jump, typing selects by prefix; Enter or Space choose; Tab chooses and moves on; Escape closes.
+- With `native`: the platform select (arrows, typeahead, platform picker).
 
 ## Accessibility
 
-- Native `<select>`/`<optgroup>`: platform semantics and pickers on every device.
+- The APG select-only combobox: a `<button role="combobox">` named by its `<label>`, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).
+- A hidden `<select>` carries `name`, `required` and autofill, so the field submits, validates and autofills like a native one.
+- With `native`: a customizable `<select>` (`appearance: base-select`) keeps the platform semantics and pickers.
 - The empty option represents `null`; with `required` it cannot be chosen again.
 
 ## Styling
 
 - `.sora-field`, `.sora-field__label`, `.sora-field__hint`, `.sora-field__error`
-- `.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`
+- `.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`, `.sora-select__popup`, `::picker(select)` (native)
 
 ## Example
 
@@ -88,6 +94,13 @@ From the gallery ([`apps/gallery/src/demos/InputsDemos.vue`](../../apps/gallery/
     :label="t('demo.country')"
     :error="t('validation.required')"
     required
+  />
+  <SoraSelect
+    v-model="country"
+    :options="countries"
+    :label="t('demo.country.native')"
+    :placeholder="t('demo.country.placeholder')"
+    native
   />
 </div>
 ```

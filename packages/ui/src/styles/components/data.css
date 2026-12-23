@@ -4,34 +4,20 @@
   .sora-table-wrap {
     --sora-on-surface: var(--sora-surface);
 
-    inline-size: 100%;
-    border: var(--sora-border-width) solid var(--sora-border);
-    border-radius: var(--sora-radius-lg);
-    background-color: var(--sora-surface);
-    overflow-x: auto;
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
-
-    @media (forced-colors: active) {
-      border-color: CanvasText;
-    }
+    @apply inline-full overflow-x-auto rounded-sora-lg border-(length:--sora-border-width) border-sora-border bg-sora-surface;
+    @apply focus-visible:sora-focus-ring forced-colors:border-[CanvasText];
   }
 
   .sora-table {
     --_py: 0.5rem;
     --_px: 0.75rem;
 
-    inline-size: 100%;
-    color: var(--sora-text);
-    font-size: var(--sora-text-md);
-    line-height: var(--sora-leading-tight);
+    @apply inline-full text-sora-md leading-sora-tight text-sora-text;
 
     &[data-size='sm'] {
       --_py: 0.3125rem;
       --_px: 0.5rem;
-      font-size: var(--sora-text-sm);
+      @apply text-sora-sm;
     }
 
     &[data-size='lg'] {
@@ -40,15 +26,12 @@
     }
 
     &[aria-busy='true'] > tbody {
-      opacity: 0.6;
+      @apply opacity-60;
     }
   }
 
   .sora-table__caption {
-    padding: 0.625rem var(--_px);
-    caption-side: top;
-    font-weight: var(--sora-weight-semibold);
-    text-align: start;
+    @apply caption-top px-(--_px) py-2.5 text-start font-sora-semibold;
 
     &[data-visually-hidden] {
       @apply sr-only;
@@ -56,92 +39,64 @@
   }
 
   .sora-table__cell {
-    padding: var(--_py) var(--_px);
-    border-block-end: var(--sora-border-width) solid var(--sora-border);
-    font-weight: var(--sora-weight-normal);
-    text-align: start;
-    vertical-align: middle;
+    @apply border-be-(length:--sora-border-width) border-sora-border px-(--_px) py-(--_py) text-start align-middle font-sora-normal;
 
     &[data-align='center'] {
-      text-align: center;
+      @apply text-center;
     }
 
     &[data-align='end'] {
-      text-align: end;
+      @apply text-end;
     }
 
     .sora-table > tbody > tr:last-child > & {
-      border-block-end: 0;
+      @apply border-be-0;
     }
 
     .sora-table > tbody > tr > th& {
-      font-weight: var(--sora-weight-medium);
+      @apply font-sora-medium;
     }
   }
 
   .sora-table__cell--head {
-    background-color: var(--sora-subtle);
-    color: var(--sora-text-muted);
-    font-size: var(--sora-text-sm);
-    font-weight: var(--sora-weight-medium);
-    white-space: nowrap;
+    @apply bg-sora-subtle text-sora-sm font-sora-medium whitespace-nowrap text-sora-muted;
   }
 
   .sora-table__cell--select {
-    inline-size: 2.5rem;
-    padding-inline-end: 0;
+    @apply inline-10 pe-0;
 
     .sora-table > thead & {
-      background-color: var(--sora-subtle);
+      @apply bg-sora-subtle;
     }
   }
 
   .sora-table__cell--empty {
-    padding-block: 2rem;
-    color: var(--sora-text-muted);
-    text-align: center;
+    @apply py-8 text-center text-sora-muted;
   }
 
   .sora-table__row {
     .sora-table[data-striped] > tbody > &:nth-child(even) {
-      background-color: color-mix(in oklab, var(--sora-subtle) 55%, transparent);
+      @apply bg-sora-subtle/55;
     }
 
-    @variant hover {
-      background-color: var(--sora-hover);
-    }
+    @apply hover:bg-sora-hover;
 
     /* Selected rows are tinted; the checked box in the row is the non-colour cue. */
     &[data-selected] {
-      background-color: var(--sora-neutral-soft);
+      @apply bg-sora-neutral-soft;
     }
   }
 
   .sora-table__sort {
-    @apply inline-flex items-center;
-    gap: 0.25rem;
-    min-block-size: var(--sora-hit-min);
-    margin: -0.25rem;
-    padding: 0.25rem;
-    border-radius: var(--sora-radius-sm);
-    font-weight: inherit;
-
-    @variant hover {
-      color: var(--sora-text);
-    }
-
-    &:focus-visible {
-      @apply sora-focus-ring;
-    }
+    @apply -m-1 inline-flex min-block-(--sora-hit-min) items-center gap-1 rounded-sora-sm p-1 font-[inherit];
+    @apply hover:text-sora-text focus-visible:sora-focus-ring;
   }
 
   .sora-table__sort-icon {
-    color: var(--sora-text-subtle);
-    font-size: 0.875rem;
+    @apply text-[0.875rem] text-sora-faint;
 
-    .sora-table__cell[aria-sort='ascending'] &,
-    .sora-table__cell[aria-sort='descending'] & {
-      color: var(--sora-text);
+    .sora-table__cell:is([aria-sort='ascending'], [aria-sort='descending']) & {
+      @apply text-sora-text;
     }
   }
 }

@@ -2,31 +2,13 @@
  * Motion: short colour/opacity transitions and very small transforms only.
  * No `transition: all`, no persistent `will-change`. Durations come from the
  * motion tokens, which the generated theme zeroes for `motion="none"` and
- * `prefers-reduced-motion: reduce`.
+ * `prefers-reduced-motion: reduce`. Keyframes and the `animate-sora-*`
+ * utilities are defined with the theme in index.css.
+ *
+ * A `transition` shorthand stays plain CSS where properties need different
+ * durations or curves; Tailwind's `duration-*` and `ease-*` apply to all.
  */
 @layer components.sora {
-  @keyframes sora-spin {
-    to {
-      rotate: 1turn;
-    }
-  }
-
-  @keyframes sora-progress {
-    from {
-      background-position: 125% 0;
-    }
-
-    to {
-      background-position: -25% 0;
-    }
-  }
-
-  @keyframes sora-shimmer {
-    to {
-      background-position: -100% 0;
-    }
-  }
-
   /* State changes: colours and opacity only. */
   :where(
     .sora-button,
@@ -49,10 +31,8 @@
     .sora-table__row,
     .sora-table__sort
   ) {
-    transition-property:
-      background-color, border-color, color, text-decoration-thickness, opacity, box-shadow, scale;
-    transition-duration: var(--sora-duration-fast);
-    transition-timing-function: var(--sora-ease-out);
+    @apply transition-[background-color,border-color,color,text-decoration-thickness,opacity,box-shadow,scale];
+    @apply duration-sora-fast ease-sora-out;
   }
 
   /* The tab marker glides to the selected tab on a spring. */
@@ -64,8 +44,8 @@
   }
 
   /* Buttons give under the finger and spring back. */
-  :where(.sora-button):where(:not(:disabled, [aria-disabled='true'])):active {
-    scale: 0.97;
+  :where(.sora-button) {
+    @apply interactive:active:scale-97;
   }
 
   /* The switch knob slides on a small bounce and stretches while pressed. */
@@ -87,186 +67,142 @@
   }
 
   .sora-accordion__chevron {
-    transition: rotate var(--sora-duration-fast) var(--sora-ease-out);
+    @apply transition-[rotate] duration-sora-fast ease-sora-out motion-reduce:transition-none;
   }
 
   /*
    * Overlays: opacity plus a very small scale/offset. `display` and `overlay`
    * transition discretely, so the exit runs while the element is still in
    * the top layer; nothing is unmounted to animate.
-   */
-  /*
+   *
    * Dialogs settle into place from slightly larger, as native alerts do, and
    * fade out while shrinking a touch.
    */
   .sora-dialog {
-    opacity: 0;
-    scale: 0.96;
+    @apply scale-96 opacity-0;
     transition:
       opacity var(--sora-duration-fast) var(--sora-ease-out),
       scale var(--sora-duration-fast) var(--sora-ease-out),
       overlay var(--sora-duration-fast) allow-discrete,
       display var(--sora-duration-fast) allow-discrete;
 
-    &[open] {
-      opacity: 1;
-      scale: 1;
+    &:open {
+      @apply scale-100 opacity-100 starting:scale-108 starting:opacity-0;
       transition:
         opacity var(--sora-duration-fast) var(--sora-ease-out),
         scale var(--sora-duration-overlay) var(--sora-ease-spring),
         overlay var(--sora-duration-overlay) allow-discrete,
         display var(--sora-duration-overlay) allow-discrete;
-
-      @starting-style {
-        opacity: 0;
-        scale: 1.08;
-      }
     }
 
     &::backdrop {
-      opacity: 0;
+      @apply opacity-0;
       transition:
         opacity var(--sora-duration-overlay) var(--sora-ease-out),
         overlay var(--sora-duration-overlay) allow-discrete,
         display var(--sora-duration-overlay) allow-discrete;
     }
 
-    &[open]::backdrop {
-      opacity: 1;
-
-      @starting-style {
-        opacity: 0;
-      }
+    &:open::backdrop {
+      @apply opacity-100 starting:opacity-0;
     }
   }
 
   /*
    * Popovers and menus grow out of their trigger on a small bounce, the way
-   * native menus do, and shrink away quickly. A combobox list only fades: it
-   * belongs to a text field and must not move while the user types.
+   * native menus do, and shrink away quickly. A field's list (select,
+   * combobox, suggestions) only fades: it belongs to the field and must not
+   * move while the user types.
    */
   .sora-popover {
-    opacity: 0;
+    @apply opacity-0;
     transition:
       opacity var(--sora-duration-fast) var(--sora-ease-out),
       scale var(--sora-duration-fast) var(--sora-ease-out),
       overlay var(--sora-duration-fast) allow-discrete,
       display var(--sora-duration-fast) allow-discrete;
 
-    &:not(.sora-combobox__popup) {
-      scale: 0.94;
+    &:not(.sora-listbox-popup) {
+      @apply scale-94;
     }
 
     &:popover-open {
-      opacity: 1;
-      scale: 1;
+      @apply scale-100 opacity-100 starting:opacity-0;
       transition:
         opacity var(--sora-duration-fast) var(--sora-ease-out),
         scale var(--sora-duration-overlay) var(--sora-ease-bounce),
         overlay var(--sora-duration-overlay) allow-discrete,
         display var(--sora-duration-overlay) allow-discrete;
 
-      @starting-style {
-        opacity: 0;
-      }
-
-      &:not(.sora-combobox__popup) {
-        @starting-style {
-          scale: 0.86;
-        }
+      &:not(.sora-listbox-popup) {
+        @apply starting:scale-86;
       }
     }
   }
 
   .sora-tooltip {
-    opacity: 0;
+    @apply opacity-0 open:opacity-100 open:starting:opacity-0;
     transition:
       opacity var(--sora-duration-fast) var(--sora-ease-out),
       overlay var(--sora-duration-fast) allow-discrete,
       display var(--sora-duration-fast) allow-discrete;
-
-    &:popover-open {
-      opacity: 1;
-
-      @starting-style {
-        opacity: 0;
-      }
-    }
   }
 
   /* Toasts drop in from their edge on a small bounce. */
   .sora-toast {
+    @apply starting:translate-y-4 starting:scale-96 starting:opacity-0;
     transition:
       opacity var(--sora-duration-fast) var(--sora-ease-out),
       translate var(--sora-duration-overlay) var(--sora-ease-bounce),
       scale var(--sora-duration-overlay) var(--sora-ease-bounce);
 
-    @starting-style {
-      opacity: 0;
-      translate: 0 1rem;
-      scale: 0.96;
-    }
-
     .sora-toast-region[data-placement^='top'] & {
-      @starting-style {
-        translate: 0 -1rem;
-      }
+      @apply starting:-translate-y-4;
     }
   }
 
   /* Loading decoration. */
   .sora-button__spinner,
   .sora-spinner__ring {
-    animation: sora-spin 0.7s linear infinite;
+    @apply animate-sora-spin;
   }
 
   .sora-progress__bar:indeterminate {
-    animation: sora-progress 1.4s var(--sora-ease-in-out) infinite;
+    @apply animate-sora-progress;
   }
 
   .sora-skeleton__block {
-    animation: sora-shimmer 1.6s linear infinite;
+    @apply animate-sora-shimmer;
   }
 
   /*
    * Reduced motion: decoration stops. The static ring/segment, `aria-busy`
    * and the status text still convey that something is in progress.
    */
-  @media (prefers-reduced-motion: reduce) {
+  @variant motion-reduce {
     .sora-button__spinner,
     .sora-spinner__ring,
     .sora-progress__bar:indeterminate,
     .sora-skeleton__block {
-      animation: none;
+      @apply animate-none;
     }
 
     .sora-toast {
-      @starting-style {
-        translate: none;
-        scale: 1;
-      }
+      @apply starting:translate-none starting:scale-100;
 
       .sora-toast-region[data-placement^='top'] & {
-        @starting-style {
-          translate: none;
-        }
+        @apply starting:translate-none;
       }
     }
 
     /* Overlays keep their fade only if the duration tokens allow it; never the scale. */
     .sora-dialog,
     .sora-popover {
-      scale: 1;
+      @apply scale-100;
 
-      &:where([open], :popover-open) {
-        @starting-style {
-          scale: 1;
-        }
+      &:where(:open, :popover-open) {
+        @apply starting:scale-100;
       }
-    }
-
-    .sora-accordion__chevron {
-      transition: none;
     }
   }
 }

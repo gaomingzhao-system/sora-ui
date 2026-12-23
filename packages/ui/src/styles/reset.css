@@ -4,17 +4,14 @@
  */
 @layer base.sora {
   :where([class^='sora-'], [class*=' sora-']) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+    /* A full border reset (width, style and colour), as Preflight's. */
     border: 0 solid;
-    font-family: var(--sora-font-sans);
+    @apply m-0 box-border min-inline-0 p-0 font-sora-sans;
     -webkit-tap-highlight-color: transparent;
-    min-inline-size: 0;
 
     &::before,
     &::after {
-      box-sizing: border-box;
+      @apply box-border;
     }
   }
 
@@ -27,37 +24,27 @@
   ) {
     font: inherit;
     letter-spacing: inherit;
-    color: inherit;
-    background: none;
-    text-decoration: none;
-    accent-color: var(--sora-primary);
+    @apply bg-transparent bg-none text-inherit no-underline accent-sora-primary;
   }
 
   :where(button[class*='sora-']) {
-    cursor: pointer;
-    touch-action: manipulation;
-
-    &:disabled {
-      cursor: not-allowed;
-    }
+    @apply cursor-pointer touch-manipulation disabled:cursor-not-allowed;
   }
 
-  :where(ul[class*='sora-'], ol[class*='sora-']) {
-    list-style: none;
+  :where(ul[class*='sora-'], ol[class*='sora-'], menu[class*='sora-']) {
+    @apply list-none;
   }
 
   :where(fieldset[class*='sora-']) {
-    min-inline-size: 0;
+    @apply min-inline-0;
   }
 
   :where(table[class*='sora-']) {
-    border-collapse: collapse;
-    border-spacing: 0;
+    @apply border-collapse border-spacing-0;
   }
 
   :where(svg[class*='sora-']) {
-    display: block;
-    flex: none;
+    @apply block flex-none;
   }
 
   /* Visually hidden but available to assistive technology. */

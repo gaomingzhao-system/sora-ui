@@ -62,6 +62,12 @@ Formisch therefore registers the real `<input>`, `<select>` or `<textarea>` (nev
 instance), which is what makes focusing the first invalid field work. Radio and checkbox groups
 register every native option under the one field name.
 
+The dropdown-mode pickers (`SoraSelect` and `SoraDateInput` without `native`) work the same way:
+Formisch registers the visible `<button>` that takes focus, `name` goes to a hidden native control
+that submits the value (and validates `required`, `min` and `max`), and that hidden control points
+at the button with `data-sora-control`, which `SoraFormErrorSummary` follows to label and focus the
+field.
+
 The path may be a getter, so a row of an array field follows its item when earlier rows are removed:
 
 ```ts

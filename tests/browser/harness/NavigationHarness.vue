@@ -111,6 +111,5 @@ const trail: SoraBreadcrumbItem[] = [
       :total="95"
       :page-size="10"
     />
-    <SoraBreadcrumbs data-testid="breadcrumbs-localized" :items="trail" />
   </SoraProvider>
 </template>

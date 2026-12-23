@@ -31,8 +31,7 @@ export const isItemDisabled = (item: HTMLElement): boolean =>
  * Arrow-key navigation over the items of a composite widget.
  *
  * Items are read from the DOM when a key is pressed, so there is no
- * registration to keep in sync and nothing to clean up. Horizontal lists
- * follow the writing direction of the container.
+ * registration to keep in sync and nothing to clean up.
  */
 export const useRovingFocus = (options: RovingFocusOptions): RovingFocus => {
   const skipDisabled = options.skipDisabled ?? true
@@ -52,8 +51,7 @@ export const useRovingFocus = (options: RovingFocusOptions): RovingFocus => {
     items,
     focusIndex,
     onKeydown: (event) => {
-      const container = options.container()
-      const intent = navigationIntent(event, options.orientation(), container)
+      const intent = navigationIntent(event, options.orientation())
       if (!intent) return undefined
       const list = items()
       const current = list.indexOf(activeElement() as HTMLElement)

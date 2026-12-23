@@ -23,7 +23,7 @@ const entry = computed(() => componentManifest.find((candidate) => candidate.nam
       <SoraBadge v-if="entry" size="sm" variant="outline">{{ t(`category.${entry.category}`) }}</SoraBadge>
     </header>
     <!-- Reference text comes from the manifest and is English: marked as such for assistive technology. -->
-    <p v-if="entry" class="g-reference max-w-prose" lang="en" dir="ltr">{{ entry.summary }}</p>
+    <p v-if="entry" class="g-reference max-w-prose" lang="en">{{ entry.summary }}</p>
     <div class="min-w-0"><slot /></div>
   </section>
 </template>

@@ -8,7 +8,7 @@ export type GalleryPage = (typeof PAGES)[number]
 
 export interface GalleryOptions {
   theme?: 'light' | 'dark' | 'system'
-  locale?: 'en' | 'ja' | 'ar' | 'en-XA'
+  locale?: 'en' | 'ja' | 'en-XA'
   density?: 'compact' | 'comfortable'
 }
 

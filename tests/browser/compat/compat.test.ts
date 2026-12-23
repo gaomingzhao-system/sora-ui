@@ -55,7 +55,7 @@ const setup = (overrides: Partial<CompatState> = {}) => {
 
 describe('toolchain', () => {
   it('runs the exact Vue RC with the Vapor runtime from the browser bundler entry', () => {
-    expect(version).toBe('3.6.0-rc.15')
+    expect(version).toBe('3.6.0-rc.17')
     expect(typeof createVaporApp).toBe('function')
     expect(typeof defineVaporComponent).toBe('function')
   })

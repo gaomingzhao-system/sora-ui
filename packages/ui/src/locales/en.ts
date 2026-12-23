@@ -25,6 +25,12 @@ const en = {
   'combobox.loading': 'Loading options',
   'combobox.toggle': 'Show options',
 
+  'date.choose': 'Choose a date',
+  'date.clear': 'Clear date',
+  'date.nextMonth': 'Next month',
+  'date.placeholder': 'Select a date',
+  'date.previousMonth': 'Previous month',
+
   'dialog.close': 'Close',
 
   'drawer.handle': 'Resize panel',

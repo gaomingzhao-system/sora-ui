@@ -4,11 +4,9 @@ import { compileMessages } from '../../scripts/compiled-messages-plugin.ts'
 import { pseudoLocalize } from '../../packages/ui/src/internal/pseudo.ts'
 import {
   createSoraTranslator,
-  directionOf,
   englishTranslator,
   formatMessage,
 } from '../../packages/ui/src/internal/translator.ts'
-import ar from '../../packages/ui/src/locales/ar.ts'
 import en from '../../packages/ui/src/locales/en.ts'
 import ja from '../../packages/ui/src/locales/ja.ts'
 import pseudo from '../../packages/ui/src/locales/pseudo.ts'
@@ -45,21 +43,10 @@ describe('createSoraTranslator', () => {
 
   it('sees dictionaries added later to a reactive messages object', () => {
     const messages = reactive<Record<string, Record<string, string>>>({ en: { ...en } })
-    const translator = createSoraTranslator({ locale: 'ar', messages })
+    const translator = createSoraTranslator({ locale: 'ja', messages })
     expect(translator.translate('dialog.close')).toBeUndefined()
-    messages['ar'] = { ...ar }
-    expect(translator.translate('dialog.close')).toBe('إغلاق')
-  })
-})
-
-describe('direction', () => {
-  it('derives the writing direction from the locale', () => {
-    expect(directionOf('ar')).toBe('rtl')
-    expect(directionOf('he-IL')).toBe('rtl')
-    expect(directionOf('fa')).toBe('rtl')
-    expect(directionOf('en')).toBe('ltr')
-    expect(directionOf('ja-JP')).toBe('ltr')
-    expect(directionOf('not a locale')).toBe('ltr')
+    messages['ja'] = { ...ja }
+    expect(translator.translate('dialog.close')).toBe('閉じる')
   })
 })
 
@@ -68,7 +55,6 @@ describe('locale dictionaries', () => {
 
   it.each([
     ['ja', ja],
-    ['ar', ar],
     ['pseudo', pseudo],
   ] as const)('%s has exactly the English keys and placeholders', (_name, dictionary) => {
     expect(Object.keys(dictionary).toSorted()).toEqual(keys)
@@ -80,7 +66,7 @@ describe('locale dictionaries', () => {
   })
 
   it('uses flat keys with plain strings only (no linked messages, pipes or markup)', () => {
-    for (const dictionary of [en, ja, ar]) {
+    for (const dictionary of [en, ja]) {
       for (const [key, message] of Object.entries(dictionary)) {
         expect(typeof message, key).toBe('string')
         expect(message, key).not.toMatch(/[@|<>]/)
@@ -108,7 +94,7 @@ describe('message precompilation', () => {
   })
 
   it('compiles every shipped dictionary', () => {
-    for (const dictionary of [en, ja, ar, pseudo]) {
+    for (const dictionary of [en, ja, pseudo]) {
       expect(Object.keys(compileMessages(dictionary))).toHaveLength(Object.keys(en).length)
     }
   })

@@ -8,8 +8,7 @@ import type {
   SoraRadius,
 } from '@your-scope/theme'
 import { soraContextKey, useSoraContext } from '../../composables/use-sora-config.ts'
-import { directionOf } from '../../internal/translator.ts'
-import type { SoraColorModeSetting, SoraDirection } from '../../types/common.ts'
+import type { SoraColorModeSetting } from '../../types/common.ts'
 import type { SoraTranslator } from '../../types/config.ts'
 
 export interface SoraProviderProps extends /* @vue-ignore */ HTMLAttributes {
@@ -18,8 +17,6 @@ export interface SoraProviderProps extends /* @vue-ignore */ HTMLAttributes {
   density?: SoraDensity | undefined
   radius?: SoraRadius | undefined
   motion?: SoraMotion | undefined
-  /** Writing direction. Defaults to the direction of `locale` when that is set. */
-  dir?: SoraDirection | undefined
   /** BCP 47 tag used for `lang` and `Intl` formatting. */
   locale?: string | undefined
   /** Translator for built-in text (see `@your-scope/ui/i18n`). English is used when omitted. */
@@ -41,7 +38,6 @@ const {
   density,
   radius,
   motion,
-  dir,
   locale,
   translator,
   defaults,
@@ -64,15 +60,10 @@ const mergedDefaults = computed<SoraComponentDefaults>(() => {
   return merged
 })
 
-const resolvedDir = computed<SoraDirection | undefined>(
-  () => dir ?? (locale === undefined ? undefined : directionOf(locale)),
-)
-
 provide(soraContextKey, {
   defaults: mergedDefaults,
   translator: computed(() => translator ?? parent.translator.value),
   locale: computed(() => locale ?? parent.locale.value),
-  dir: computed(() => resolvedDir.value ?? parent.dir.value),
 })
 
 const scope = computed(() => ({
@@ -80,7 +71,6 @@ const scope = computed(() => ({
   'data-sora-density': density,
   'data-sora-radius': radius,
   'data-sora-motion': motion,
-  dir: resolvedDir.value,
   lang: locale,
 }))
 

@@ -16,6 +16,15 @@
  *     styles no matter which stylesheet is imported first, and the host's
  *     Preflight (`base`) can never override a component.
  *   - Tokens sit in the lowest layer, so they can be overridden from anywhere.
+ *
+ * Authoring
+ * ---------
+ * Component rules keep semantic `.sora-*` selectors (templates never carry
+ * utility classes, so the compiled file works without Tailwind), and are
+ * written with Tailwind: `@apply` utilities and variants, `@utility` and
+ * `@custom-variant` for shared patterns, theme functions for derived values.
+ * Plain declarations remain where CSS has no utility (anchor positioning,
+ * vendor pseudo-elements) or the value is real arithmetic.
  */
 @layer theme, base, components, utilities;
 
@@ -27,10 +36,69 @@
  */
 @import 'tailwindcss/theme.css' theme(inline reference);
 @import './tailwind.css' source(none);
+@import './utilities.css';
 
-/* Library-build-only theme keys (never shipped in tailwind.css, so a host's own scale is untouched). */
+/*
+ * Library-build-only theme keys: inlined into the component rules, never
+ * emitted and never shipped in tailwind.css, so a host's theme is untouched.
+ */
 @theme inline {
+  /* The spacing scale follows the density tokens. */
   --spacing: var(--sora-space-unit);
+
+  /*
+   * The component's own intent. theme.generated.css points these at one of
+   * the seven colour roles per `[data-color]`: `bg-intent`, `text-on-intent`,
+   * `hover:bg-intent-hover`, `border-intent-border`, `bg-intent-soft`, ...
+   */
+  --color-intent: var(--sora-c);
+  --color-intent-hover: var(--sora-c-hover);
+  --color-intent-active: var(--sora-c-active);
+  --color-on-intent: var(--sora-c-on);
+  --color-intent-text: var(--sora-c-text);
+  --color-intent-border: var(--sora-c-border);
+  --color-intent-soft: var(--sora-c-soft);
+  --color-intent-soft-hover: var(--sora-c-soft-hover);
+  --color-sora-neutral-soft-hover: var(--sora-neutral-soft-hover);
+  /* The surface underneath, set by surfaces (cards, overlays) for parts that must match it. */
+  --color-on-surface: var(--sora-on-surface, var(--sora-surface));
+
+  /* Fixed materials: native-style knobs, translucent menus, the raised segment. */
+  --color-knob: oklch(100% 0 0);
+  --shadow-sora-knob: 0 0.1875rem 0.5rem oklch(0% 0 0 / 0.15), 0 0.0625rem 0.0625rem oklch(0% 0 0 / 0.16);
+  /* The slider's knob has no track around it, so a hairline keeps it visible on a white surface. */
+  --shadow-sora-knob-edge:
+    0 0.1875rem 0.5rem oklch(0% 0 0 / 0.15), 0 0.0625rem 0.0625rem oklch(0% 0 0 / 0.16),
+    0 0 0 0.03125rem oklch(0% 0 0 / 0.04);
+  --shadow-sora-material: 0 0.5rem 2rem -0.5rem oklch(0% 0 0 / 0.25), 0 0.125rem 0.5rem oklch(0% 0 0 / 0.08);
+  --shadow-sora-segment: 0 0.1875rem 0.5rem oklch(0% 0 0 / 0.12), 0 0.1875rem 0.0625rem oklch(0% 0 0 / 0.04);
+
+  /* Loading decoration (stopped under reduced motion, see motion.css). */
+  --animate-sora-spin: sora-spin 0.7s linear infinite;
+  --animate-sora-progress: sora-progress 1.4s var(--sora-ease-in-out) infinite;
+  --animate-sora-shimmer: sora-shimmer 1.6s linear infinite;
+
+  @keyframes sora-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes sora-progress {
+    from {
+      background-position: 125% 0;
+    }
+
+    to {
+      background-position: -25% 0;
+    }
+  }
+
+  @keyframes sora-shimmer {
+    to {
+      background-position: -100% 0;
+    }
+  }
 }
 
 @import './theme.generated.css';

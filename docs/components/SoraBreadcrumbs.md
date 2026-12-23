@@ -37,7 +37,7 @@ The `<nav>` element.
 
 - A labelled `<nav>` with an ordered list of links: navigation, not a menu.
 - The last item is `aria-current="page"` and is not a link.
-- Separators are decorative and mirror in right-to-left text.
+- Separators are decorative and hidden from assistive technology.
 
 ## Styling
 

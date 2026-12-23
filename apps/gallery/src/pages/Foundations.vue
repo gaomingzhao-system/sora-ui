@@ -54,7 +54,7 @@ const on = ref(true)
             color: name === 'inverted' ? 'var(--sora-text-inverted)' : 'var(--sora-text)',
           }"
         >
-          <code dir="ltr">--sora-{{ name }}</code>
+          <code>--sora-{{ name }}</code>
         </div>
       </div>
       <div class="grid gap-2 sm:grid-cols-3">
@@ -65,7 +65,7 @@ const on = ref(true)
           :style="{ color: `var(--sora-${name})` }"
         >
           <span class="text-sora-md">{{ t('foundations.type.sample') }}</span>
-          <code dir="ltr">--sora-{{ name }}</code>
+          <code>--sora-{{ name }}</code>
         </p>
       </div>
     </section>
@@ -78,19 +78,19 @@ const on = ref(true)
             class="g-swatch border-transparent"
             :style="{ backgroundColor: `var(--sora-${name})`, color: `var(--sora-on-${name})` }"
           >
-            <code dir="ltr">{{ name }}</code>
+            <code>{{ name }}</code>
           </div>
           <div
             class="g-swatch min-h-9 border-transparent"
             :style="{ backgroundColor: `var(--sora-${name}-soft)`, color: `var(--sora-${name}-text)` }"
           >
-            <code dir="ltr">soft</code>
+            <code>soft</code>
           </div>
           <div
             class="g-swatch min-h-9 bg-sora-surface"
             :style="{ borderColor: `var(--sora-${name}-border)`, color: `var(--sora-${name}-text)` }"
           >
-            <code dir="ltr">border</code>
+            <code>border</code>
           </div>
         </div>
       </div>
@@ -105,7 +105,7 @@ const on = ref(true)
           class="flex flex-wrap items-baseline gap-x-3"
           :style="{ fontSize: `var(--sora-text-${size})` }"
         >
-          <code class="w-24 shrink-0 text-sora-xs text-sora-muted" dir="ltr">text-{{ size }}</code>
+          <code class="w-24 shrink-0 text-sora-xs text-sora-muted">text-{{ size }}</code>
           <span>{{ t('foundations.type.sample') }}</span>
         </p>
       </SoraCard>
@@ -120,7 +120,7 @@ const on = ref(true)
           class="g-swatch bg-sora-surface"
           :style="{ borderRadius: `var(--sora-radius-${radius})`, boxShadow: `var(--sora-shadow-${radius})` }"
         >
-          <code dir="ltr">radius-{{ radius }} / shadow-{{ radius }}</code>
+          <code>radius-{{ radius }} / shadow-{{ radius }}</code>
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@ import { nextTick, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
+import FormsDropdownHarness from './harness/FormsDropdownHarness.vue'
 import FormsHarness, { type FormsState } from './harness/FormsHarness.vue'
 import { $, all, description, flush, maybe, press, q, referenced, until } from './support.ts'
 
@@ -476,5 +477,45 @@ describe('SoraFormErrorSummary', () => {
     ])
     await userEvent.click(all('[data-testid="summary-entry"]', outside)[1] as HTMLElement)
     expect(document.activeElement).toBe(q('plan'))
+  })
+})
+
+describe('useSoraFormField with the dropdown pickers', () => {
+  it('validates, focuses and fills SoraSelect and SoraDateInput dropdowns like native controls', async () => {
+    const outputs: unknown[] = []
+    mountVapor(FormsDropdownHarness, { props: { outputs } })
+    const plan = q<HTMLButtonElement>('dropdown-plan')
+    const start = q<HTMLButtonElement>('dropdown-start')
+    expect(plan.getAttribute('role')).toBe('combobox')
+    expect(start.getAttribute('aria-haspopup')).toBe('dialog')
+
+    await userEvent.click(q('dropdown-submit'))
+    await until(() => all('li', q('dropdown-summary')).length === 2)
+    expect(outputs).toEqual([])
+    expect(description(plan)).toContain('Choose a plan.')
+    expect(description(start)).toContain('Choose a start date.')
+    expect(plan.getAttribute('aria-invalid')).toBe('true')
+    // The summary links reach the dropdown buttons Formisch registered through `controlAttrs`.
+    await userEvent.click($('a', all('li', q('dropdown-summary'))[1] as HTMLElement))
+    await flush()
+    expect(document.activeElement).toBe(start)
+
+    plan.focus()
+    await press('{ArrowDown}')
+    await press('{ArrowDown}')
+    await press('{Enter}')
+    await until(() => !description(plan).includes('Choose a plan.'))
+    expect(plan.textContent?.trim()).toBe('Pro')
+
+    start.focus()
+    await press('{ArrowDown}')
+    await until(() => (document.activeElement as HTMLElement).dataset['date'] !== undefined)
+    const picked = (document.activeElement as HTMLElement).dataset['date']
+    await press('{Enter}')
+    await until(() => !description(start).includes('Choose a start date.'))
+
+    await userEvent.click(q('dropdown-submit'))
+    await until(() => outputs.length === 1)
+    expect(outputs[0]).toEqual({ plan: 'pro', start: picked })
   })
 })

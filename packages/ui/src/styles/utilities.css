@@ -1,0 +1,71 @@
+/*
+ * Library-private Tailwind vocabulary used by the component styles.
+ *
+ * Defined in the library build only (index.css imports it, tailwind.css does
+ * not), so these names never appear in a host's utility set. The public
+ * vocabulary for hosts is in tailwind.css.
+ */
+
+/* ------------------------------------------------------------------ variants */
+
+/* Can be operated right now: not disabled (natively or through ARIA) and not busy. */
+@custom-variant interactive (&:where(:not(:disabled, [aria-disabled='true'], [data-disabled], [data-loading])));
+
+/* The user asked for an opaque interface. */
+@custom-variant transparency-reduce (@media (prefers-reduced-transparency: reduce));
+
+/* ----------------------------------------------------------------- utilities */
+
+/* Display headings of cards, overlays and empty states. */
+@utility sora-title {
+  @apply font-sora-display text-sora-lg leading-sora-tight font-sora-semibold text-balance wrap-anywhere;
+}
+
+/* Secondary text under a title. */
+@utility sora-description {
+  @apply text-sora-sm text-pretty wrap-anywhere text-sora-muted;
+}
+
+/* Helper text under a control. */
+@utility sora-hint {
+  @apply text-sora-sm wrap-anywhere text-sora-muted;
+}
+
+/* The boundary every text-like control shares (input, textarea, file button). */
+@utility sora-control-surface {
+  @apply rounded-sora border-(length:--sora-border-width) border-sora-border-strong bg-sora-surface text-sora-text;
+}
+
+/* An invalid control: colour plus a heavier boundary (and, elsewhere, the message with its icon). */
+@utility sora-control-invalid {
+  @apply border-sora-error-border inset-ring inset-ring-sora-error-border;
+}
+
+/* A disabled control keeps its shape but recedes. */
+@utility sora-control-disabled {
+  @apply cursor-not-allowed border-sora-border bg-sora-subtle text-sora-faint;
+}
+
+/* Focus drawn on the control's own edge (for boxes whose ring must not grow outwards). */
+@utility sora-focus-ring-flush {
+  @apply sora-focus-ring outline-offset-0;
+}
+
+/* Focus drawn inside the element (rows and tabs inside a clipped container). */
+@utility sora-focus-ring-inset {
+  @apply sora-focus-ring outline-offset-[calc(var(--sora-focus-width)*-1)];
+}
+
+/*
+ * A translucent material, as native menus and notifications have: opaque
+ * enough to keep text contrast, solid when the user asks for less transparency.
+ */
+@utility sora-material {
+  @apply border-(length:--sora-border-width) border-sora-border/70 bg-sora-elevated/92 shadow-sora-material backdrop-blur-[1.25rem] backdrop-saturate-180;
+  @apply transparency-reduce:bg-sora-elevated transparency-reduce:backdrop-filter-none forced-colors:border-[CanvasText];
+}
+
+/* The white knob of switches and sliders, with its soft shadow. */
+@utility sora-knob {
+  @apply rounded-full bg-knob shadow-sora-knob;
+}

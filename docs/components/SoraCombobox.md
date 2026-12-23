@@ -2,7 +2,7 @@
 
 # SoraCombobox
 
-A searchable single-select with local filtering or an asynchronous source.
+A searchable single-select with local filtering or an asynchronous source; with `native` the browser suggests through a `<datalist>`.
 
 |  |  |
 | --- | --- |
@@ -33,6 +33,7 @@ A searchable single-select with local filtering or an asynchronous source.
 | `filter` | `((option: SoraOption<TValue>, query: string) => boolean)` |  | Custom local filter. Default: case- and accent-insensitive "contains" on the label. |
 | `displayValue` | `((value: TValue) => string)` |  | Text for a selected value that is not among the current options (async sources). |
 | `debounce` | `number` | `200` | Milliseconds to wait after typing before calling `search`. |
+| `native` | `boolean` |  | Use the browser's own suggestion list (`<datalist>`) instead of the Sora dropdown. Typing a label exactly selects that option; anything else is put back to the selected label when the field is left. Defaults to the provider's `defaults.control.native`. |
 | `controlAttrs` | `SoraControlAttrs` |  | Attributes, listeners and a `ref` callback for the native control, for example Formisch's `field.props`. |
 
 ## Models
@@ -83,6 +84,7 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 - DOM focus stays in the input. The popup is a manual popover in the top layer, anchored to the field.
 - Result counts, loading and errors are announced through a polite live region.
 - Superseded asynchronous requests are aborted and stale results are discarded.
+- With `native`: an `<input list>`; typing a label in full selects that option, and other text is put back to the selected label on leaving.
 
 ## Styling
 
@@ -108,6 +110,13 @@ From the gallery ([`apps/gallery/src/demos/InputsDemos.vue`](../../apps/gallery/
     :label="t('demo.fruit.async')"
     :placeholder="t('demo.search')"
     data-testid="combobox-async"
+  />
+  <SoraCombobox
+    v-model="fruit"
+    :options="fruitOptions"
+    :label="t('demo.fruit.native')"
+    :placeholder="t('demo.search')"
+    native
   />
 </div>
 <p class="mt-2 text-sora-sm text-sora-muted" data-testid="combobox-value">

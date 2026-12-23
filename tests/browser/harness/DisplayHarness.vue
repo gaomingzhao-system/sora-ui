@@ -10,7 +10,6 @@ import {
   SoraKbd,
   SoraSeparator,
   iconCheck,
-  iconChevronRight,
   iconSearch,
 } from '@your-scope/ui'
 
@@ -75,6 +74,4 @@ const { state } = defineProps<{ state: DisplayState }>()
 
   <SoraIcon data-testid="icon-decorative" :icon="iconSearch" />
   <SoraIcon data-testid="icon-named" :icon="iconSearch" label="Search" size="lg" />
-  <span dir="rtl"><SoraIcon data-testid="icon-rtl" :icon="iconChevronRight" /></span>
-  <span dir="rtl"><SoraIcon data-testid="icon-rtl-plain" :icon="iconSearch" /></span>
 </template>

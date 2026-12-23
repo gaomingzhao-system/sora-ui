@@ -62,7 +62,7 @@ class/style go to the root; every other attribute and listener (and `controlAttr
 
 ## Accessibility
 
-- Native `<input type="range">` with `min`, `max` and `step`; mirrors in right-to-left text.
+- Native `<input type="range">` with `min`, `max` and `step`.
 - `formatValue` also supplies `aria-valuetext`; the visible value is an `<output>` tied to the input.
 
 ## Styling

@@ -66,7 +66,7 @@ const scrollToDemo = (name: string): void => {
           {{ t(`category.${category}`) }}
         </h2>
         <!-- In-page links to each component of the category (component names are identifiers, not prose). -->
-        <ul class="flex flex-wrap gap-x-3 gap-y-1 font-sora-mono text-sora-xs" dir="ltr">
+        <ul class="flex flex-wrap gap-x-3 gap-y-1 font-sora-mono text-sora-xs">
           <li v-for="name in namesIn(category)" :key="name">
             <a
               class="underline decoration-sora-border-strong underline-offset-4"

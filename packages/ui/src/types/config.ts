@@ -1,6 +1,5 @@
 import type { ComputedRef } from 'vue'
 import type { SoraComponentDefaults } from '@your-scope/theme'
-import type { SoraDirection } from './common.ts'
 
 /** Values interpolated into `{name}` placeholders. */
 export type SoraMessageParams = Readonly<Record<string, string | number>>
@@ -13,7 +12,7 @@ export type SoraMessageParams = Readonly<Record<string, string | number>>
  * (`@your-scope/ui/i18n`) implements this; hosts can wrap any translator.
  */
 export interface SoraTranslator {
-  /** BCP 47 language tag, e.g. `en`, `ja`, `ar`. */
+  /** BCP 47 language tag, e.g. `en`, `ja`. */
   readonly locale: string
   /** Returns the translated message, or `undefined` when the key is unknown. */
   translate(key: string, params?: SoraMessageParams): string | undefined
@@ -25,5 +24,4 @@ export interface SoraContext {
   readonly translator: ComputedRef<SoraTranslator | undefined>
   /** Explicit locale for `Intl` formatting; falls back to the translator's. */
   readonly locale: ComputedRef<string | undefined>
-  readonly dir: ComputedRef<SoraDirection | undefined>
 }

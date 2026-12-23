@@ -116,6 +116,10 @@ void useExposed
   <SoraNumberInput v-model="amount" label="Amount" :min="0" :step="0.5" />
   <SoraCheckbox v-model="accepted" label="Accept" />
   <SoraSelect :model-value="role" :options="roles" label="Role" @update:model-value="onRole" />
+  <!-- Every picker has a native mode; the default comes from the provider. -->
+  <SoraSelect :model-value="role" :options="roles" label="Role" native @update:model-value="onRole" />
+  <SoraCombobox v-model="role" :options="roles" label="Role" :native="false" />
+  <SoraInput v-model="text" label="City" :suggestions="['Kyoto', 'Osaka']" native />
   <SoraCombobox
     v-model="role"
     :options="roles"
@@ -178,6 +182,10 @@ void useExposed
   <SoraNumberInput v-model="text" label="Amount" />
   <!-- @vue-expect-error a checkbox model is a boolean -->
   <SoraCheckbox :model-value="'yes'" label="Accept" />
+  <!-- @vue-expect-error suggestions are text: SoraInput's value is free text -->
+  <SoraInput v-model="text" label="City" :suggestions="[1, 2]" />
+  <!-- @vue-expect-error native is a boolean -->
+  <SoraSelect :model-value="role" :options="roles" label="Role" native="yes" />
   <!-- @vue-expect-error the handler receives the option type (or null), not a number -->
   <SoraSelect :model-value="role" :options="roles" @update:model-value="(value: number) => value" />
   <!-- @vue-expect-error rowKey must be a property of the row type -->

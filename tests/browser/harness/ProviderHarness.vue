@@ -15,7 +15,6 @@ export interface ProviderState {
   radius: 'none' | 'sm' | 'md' | 'lg' | undefined
   motion: 'none' | 'subtle' | 'standard' | undefined
   locale: string | undefined
-  dir: 'ltr' | 'rtl' | undefined
   translator: SoraTranslator | undefined
   /** Mount the `target="document"` provider. */
   documentProvider: boolean
@@ -42,7 +41,6 @@ const violet = createProviderTheme({
     :radius="state.radius"
     :motion="state.motion"
     :locale="state.locale"
-    :dir="state.dir"
     :translator="state.translator"
     :defaults="{ button: { size: 'lg', variant: 'outline' }, badge: { color: 'success' } }"
   >

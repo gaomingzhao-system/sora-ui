@@ -17,7 +17,7 @@ const density = ref<SoraDensity>(params.get('density') === 'comfortable' ? 'comf
 
 <template>
   <!--
-    The root provider applies scheme, density, direction and language to
+    The root provider applies scheme, density and language to
     <html> and hands the petite-vue-i18n translator to every component.
   -->
   <SoraProvider

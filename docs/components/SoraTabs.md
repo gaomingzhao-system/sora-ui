@@ -43,7 +43,7 @@ The root `<div>`.
 
 ## Keyboard
 
-- Arrow keys move between tabs along the orientation (mirrored in right-to-left text); Home/End jump.
+- Arrow keys move between tabs along the orientation; Home/End jump.
 - `activation="automatic"` selects on focus; `"manual"` selects on Enter or Space.
 - Tab moves from the selected tab into the panel.
 

@@ -19,7 +19,7 @@ no script runner dependency. The sources use only erasable syntax (`erasableSynt
 
 | Package             | Kind               | Version       | Why                                                                                                                            |
 | ------------------- | ------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `vue`               | peer of `ui`       | `3.6.0-rc.15` | The Vapor runtime. Exact, because Vapor is a release candidate and its compiled output is tied to the runtime that executes it |
+| `vue`               | peer of `ui`       | `3.6.0-rc.17` | The Vapor runtime. Exact, because Vapor is a release candidate and its compiled output is tied to the runtime that executes it |
 | `@your-scope/theme` | dependency of `ui` | workspace     | Only reached from `@your-scope/ui/theme`                                                                                       |
 | `@formisch/vue`     | optional peer      | `^1.2.0`      | Form state, used only by `@your-scope/ui/forms`                                                                                |
 | `valibot`           | optional peer      | `^1.5.0`      | Schemas for Formisch                                                                                                           |
@@ -33,31 +33,32 @@ the exact versions below.
 
 | Package                      | Version                                               | Role                                                                           |
 | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `vue`                        | 3.6.0-rc.15                                           | Runtime under test                                                             |
-| `@vue/compiler-sfc`          | 3.6.0-rc.15                                           | Same line as `vue`; also used directly by `check:vapor` and the docs generator |
+| `vue`                        | 3.6.0-rc.17                                           | Runtime under test                                                             |
+| `@vue/compiler-sfc`          | 3.6.0-rc.17                                           | Same line as `vue`; also used directly by `check:vapor` and the docs generator |
 | `typescript`                 | `typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2` | TypeScript 7.0.2 engine behind the classic compiler API (see below)            |
 | `vue-tsc`                    | 3.3.14                                                | Type-checks SFCs and templates                                                 |
-| `vite`                       | 8.3.8                                                 | Gallery, consumers, Vitest                                                     |
+| `vite`                       | 8.4.0                                                 | Gallery, consumers, Vitest                                                     |
 | `@vitejs/plugin-vue`         | 6.0.11                                                | Compiles Vapor SFCs in Vite                                                    |
 | `tsdown`                     | 0.23.7                                                | Library bundler (Rolldown) and declaration build                               |
 | `unplugin-vue`               | 8.0.1                                                 | Compiles Vapor SFCs in tsdown                                                  |
 | `tailwindcss`                | 4.3.5                                                 | CSS compiler for the library; host framework in the gallery                    |
-| `@tailwindcss/cli`           | 4.3.5                                                 | Builds `dist/styles.css`                                                       |
+| `@tailwindcss/node`          | 4.3.5                                                 | Compiles `dist/styles.css` (polyfills off)                                     |
+| `lightningcss`               | 1.33.0                                                | Minifies `dist/styles.css` for current engines                                 |
 | `@tailwindcss/vite`          | 4.3.5                                                 | Tailwind in the gallery and the browser tests                                  |
-| `vitest`                     | 5.1.0                                                 | Unit tests and Browser Mode                                                    |
-| `@vitest/browser-playwright` | 5.1.0                                                 | Browser Mode provider                                                          |
+| `vitest`                     | 5.1.2                                                 | Unit tests and Browser Mode                                                    |
+| `@vitest/browser-playwright` | 5.1.2                                                 | Browser Mode provider                                                          |
 | `playwright`                 | 1.65.1                                                | Browser automation for Browser Mode                                            |
 | `@playwright/test`           | 1.65.1                                                | End-to-end tests                                                               |
-| `@axe-core/playwright`       | 4.14.0                                                | Automated accessibility checks in the E2E tests                                |
+| `@axe-core/playwright`       | 4.14.1                                                | Automated accessibility checks in the E2E tests                                |
 | `@formisch/vue`              | 1.2.0                                                 | Forms integration and its tests                                                |
 | `valibot`                    | 1.5.0                                                 | Schemas in the gallery and tests                                               |
-| `petite-vue-i18n`            | 11.4.20                                               | i18n adapter, gallery, consumer                                                |
-| `@intlify/message-compiler`  | 11.4.20                                               | Build-time precompilation of locale messages (same line as petite-vue-i18n)    |
-| `oxlint`                     | 1.93.0                                                | Linter (`.oxlintrc.json`)                                                      |
-| `oxfmt`                      | 0.78.0                                                | Formatter (`.oxfmtrc.json`)                                                    |
+| `petite-vue-i18n`            | 11.4.24                                               | i18n adapter, gallery, consumer                                                |
+| `@intlify/message-compiler`  | 11.4.24                                               | Build-time precompilation of locale messages (same line as petite-vue-i18n)    |
+| `oxlint`                     | 1.95.0                                                | Linter (`.oxlintrc.json`)                                                      |
+| `oxfmt`                      | 0.80.0                                                | Formatter (`.oxfmtrc.json`)                                                    |
 | `publint`                    | 0.3.25                                                | Package-metadata lint in `check:package`                                       |
-| `@changesets/cli`            | 3.0.3                                                 | Versioning and changelogs                                                      |
-| `@types/node`                | 26.6.6                                                | Types for the scripts                                                          |
+| `@changesets/cli`            | 3.1.0                                                 | Versioning and changelogs                                                      |
+| `@types/node`                | 26.6.11                                               | Types for the scripts                                                          |
 
 The consumer applications (`apps/consumer`, `tests/fixtures/consumer-basic`) pin the same versions in
 their own manifests, because they are installed outside the workspace.
@@ -103,16 +104,15 @@ pnpm 12 reads its settings from `pnpm-workspace.yaml`:
 - `packages`: `packages/*` and `apps/gallery`. The consumers are deliberately not members.
 - `catalog`: the versions above.
 - `overrides`: `typescript` → the bridge.
-- `allowBuilds`: dependency build scripts are denied by default. `@parcel/watcher` (pulled in by the
-  Tailwind CLI for watch mode) is listed as `false`: it ships prebuilt binaries and its from-source
-  fallback is not needed.
+- Dependency build scripts are denied by default, and none is needed: every native dependency
+  (Tailwind's Oxide scanner, Lightning CSS, Rolldown) ships prebuilt binaries.
 
 ## Notable transitive packages
 
 - `@vue/compiler-core`, `@vue/compiler-dom`, `@vue/shared` and `@vue/reactivity` **3.5.45** are also
   in the tree. They are internal dependencies of `vue-tsc` (`@vue/language-core`) and `unplugin-vue`
   and run at build time only; `check:vapor` verifies that a production bundle contains exactly one
-  copy of each runtime package, all from 3.6.0-rc.15.
+  copy of each runtime package, all from 3.6.0-rc.17.
 - Formisch's own `Form` and `Field` components (virtual-DOM SFCs) are part of `@formisch/vue` but are
   never imported; `check:vapor` verifies that they are tree-shaken out of the gallery bundle.
 

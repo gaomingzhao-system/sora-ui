@@ -111,6 +111,7 @@ const setLocale = async (value: GalleryLocale | null): Promise<void> => {
               :options="LOCALES"
               :label="t('app.locale')"
               size="sm"
+              native
               data-testid="locale-select"
               @update:model-value="setLocale"
             />
@@ -119,6 +120,7 @@ const setLocale = async (value: GalleryLocale | null): Promise<void> => {
               :options="densities"
               :label="t('app.density')"
               size="sm"
+              native
               data-testid="density-select"
               @update:model-value="(value) => value && (density = value)"
             />

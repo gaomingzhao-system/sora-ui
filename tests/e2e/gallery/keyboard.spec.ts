@@ -59,7 +59,7 @@ test('alert dialog: focuses the safe action and ignores backdrop clicks', async 
   await expect(page.getByTestId('confirm-open')).toBeFocused()
 })
 
-test('side sheet: a modal dialog on the logical end edge, mirrored in right-to-left', async ({ page }) => {
+test('side sheet: a modal dialog on the right edge', async ({ page }) => {
   // No slide-in animation, so the resting position can be measured right away.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openGallery(page, 'components')
@@ -81,14 +81,6 @@ test('side sheet: a modal dialog on the logical end edge, mirrored in right-to-l
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
   await expect(page.getByTestId('drawer-open')).toBeFocused()
-
-  await openGallery(page, 'components', { locale: 'ar' })
-  await page.getByTestId('drawer-open').click()
-  const mirrored = page.locator('.sora-drawer__panel').filter({ visible: true })
-  await expect(mirrored).toBeVisible()
-  const start = (await mirrored.boundingBox())?.x ?? -1
-  expect(start).toBeGreaterThanOrEqual(0)
-  expect(start).toBeLessThanOrEqual(gutter)
 })
 
 test('bottom sheet: the grabber steps through the snap points and Escape closes it', async ({ page }) => {
@@ -222,7 +214,7 @@ test('async combobox: announces loading, then offers the results', async ({ page
   await expect(input).not.toHaveValue('pe')
 })
 
-test('tabs follow the writing direction', async ({ page }) => {
+test('tabs move with the arrow keys', async ({ page }) => {
   await openGallery(page, 'overview')
   const panel = page.getByTestId('settings-panel')
   const tabs = panel.getByRole('tab')
@@ -231,12 +223,9 @@ test('tabs follow the writing direction', async ({ page }) => {
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
   await expect(tabs.nth(1)).toBeFocused()
   await expect(panel.getByRole('switch').first()).toBeVisible()
-
-  await openGallery(page, 'overview', { locale: 'ar' })
-  const mirrored = page.getByTestId('settings-panel').getByRole('tab')
-  await mirrored.first().focus()
   await page.keyboard.press('ArrowLeft')
-  await expect(mirrored.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.first()).toBeFocused()
 })
 
 test('overlays nested in a modal dialog: Escape peels one layer at a time', async ({ page }) => {

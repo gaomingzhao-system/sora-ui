@@ -15,6 +15,8 @@ export interface ComboboxState {
     signal: AbortSignal
   }[]
   disabled: boolean
+  /** The native (datalist) combobox. */
+  nativeValue: string | null
 }
 
 const { state } = defineProps<{ state: ComboboxState }>()
@@ -52,6 +54,13 @@ defineExpose({ combobox: () => combobox.value })
     />
     <button type="submit" data-testid="submit">submit</button>
   </form>
+  <SoraCombobox
+    v-model="state.nativeValue"
+    data-testid="combobox-native"
+    :options="fruits"
+    label="Fruit (native)"
+    native
+  />
   <SoraCombobox
     v-model="state.asyncValue"
     data-testid="combobox-async"

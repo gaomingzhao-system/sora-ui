@@ -422,7 +422,7 @@ describe('SoraDrawer: layout', () => {
     expect(visibleShare()).toBeCloseTo(1, 2)
   })
 
-  it('slides in from the inline end, and from the other side in right-to-left', async () => {
+  it('slides in from the right edge with end, and from the left edge with start', async () => {
     const state = setup()
     const element = await open(state, { side: 'end' })
     expect(Math.round(element.getBoundingClientRect().right)).toBe(window.innerWidth)
@@ -430,16 +430,11 @@ describe('SoraDrawer: layout', () => {
     await drag(element, 200, 0, { ...slowly, from: { x: 100, y: 200 } })
     await closed(state)
 
-    document.documentElement.dir = 'rtl'
-    try {
-      state.events = []
-      const mirrored = await open(state, { side: 'end' })
-      expect(Math.round(mirrored.getBoundingClientRect().left)).toBe(0)
-      await drag(mirrored, -200, 0, { ...slowly, from: { x: 100, y: 200 } })
-      await closed(state)
-    } finally {
-      document.documentElement.removeAttribute('dir')
-    }
+    state.events = []
+    const start = await open(state, { side: 'start' })
+    expect(Math.round(start.getBoundingClientRect().left)).toBe(0)
+    await drag(start, -200, 0, { ...slowly, from: { x: 100, y: 200 } })
+    await closed(state)
   })
 
   it('comes from the top', async () => {

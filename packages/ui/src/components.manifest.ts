@@ -55,14 +55,14 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     source: 'components/foundation/SoraProvider.vue',
     entry: 'core',
     summary:
-      'Scopes colour scheme, density, radius, motion, direction, locale, translator, token overrides and component defaults for a subtree.',
+      'Scopes colour scheme, density, radius, motion, locale, translator, token overrides and component defaults for a subtree.',
     attrs:
       'The wrapper element (`target="self"`). With `target="document"` nothing is rendered and attributes are ignored.',
     keyboard: [],
     a11y: [
-      'Sets `dir` and `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.',
+      'Sets `lang` on its wrapper (or on `<html>`), so native controls, hyphenation and assistive technology follow the locale.',
       'The wrapper is `display: contents`: it adds no box and no landmark.',
-      'Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and direction.',
+      'Overlays stay inside the provider in the DOM (native top layer), so they inherit its tokens and language.',
     ],
     styling: [
       '`.sora-provider`',
@@ -80,7 +80,6 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     keyboard: [],
     a11y: [
       'Without `label` the icon is `aria-hidden`; with `label` it is `role="img"` with that name.',
-      'Only glyphs marked `directional` mirror in right-to-left text.',
       'Path data comes from static definitions; nothing is injected with `v-html`.',
     ],
     styling: [
@@ -164,8 +163,8 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     attrs: 'The root element (`as`, default `<div>`).',
     keyboard: [],
     a11y: [
-      '`title` renders a real heading (`headingLevel`).',
-      'With `as="section"`/`"article"` the root is labelled by the title.',
+      '`title` renders a real heading (`headingLevel`); with a description the two form an `<hgroup>`.',
+      'With `as="section"`/`"article"` the root is labelled by the title, and its header and footer are real `<header>`/`<footer>` elements scoped to the card (a plain `div` card uses divs, so it never adds page landmarks).',
       'The card is an inline-size container: narrow cards stack their footer buttons.',
     ],
     styling: [
@@ -367,15 +366,23 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraInput.vue',
     entry: 'core',
-    summary: 'A single-line text field (text, email, url, tel, search).',
+    summary:
+      'A single-line text field (text, email, url, tel, search), with optional suggestions in the Sora dropdown or, with `native`, the browser list.',
     attrs: CONTROL_ATTRS,
-    keyboard: ['Native text editing.'],
+    keyboard: [
+      'Native text editing.',
+      'With suggestions: typing opens the matching ones; Arrow Down/Up move through them, Enter takes the active one, Escape closes the list.',
+    ],
     a11y: [
       'Native `<input>` with a real `<label>`; `aria-invalid` and `aria-describedby` are kept in sync.',
       'Caller-supplied `aria-describedby` ids are merged with the generated ones.',
+      'With suggestions it is an APG combobox with list autocomplete (`aria-activedescendant`, a polite count); the text stays free. With `native` it is an `<input list>` and the browser owns the list.',
       'On coarse pointers the text is at least 16px, so focusing does not zoom the page.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input`, `.sora-input__control`, `.sora-input__affix`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input`, `.sora-input__control`, `.sora-input__affix`, `.sora-input__suggestions`, `.sora-listbox__option`',
+    ],
   }),
   component({
     name: 'SoraTextarea',
@@ -425,14 +432,24 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraDateInput.vue',
     entry: 'core',
-    summary: 'A native date field whose value is a date-only `YYYY-MM-DD` string.',
-    attrs: CONTROL_ATTRS,
-    keyboard: ['Native date editing and picker.'],
+    summary:
+      'A date field whose value is a date-only `YYYY-MM-DD` string: a calendar in the Sora dropdown, or the browser date field with `native`.',
+    attrs: `${CONTROL_ATTRS} In the dropdown mode \`name\`, \`form\` and \`autocomplete\` go to a hidden date input that takes part in the form.`,
+    keyboard: [
+      'Enter, Space, Arrow Down or Arrow Up on the field open the calendar; Delete or Backspace clear an optional date.',
+      'In the calendar: arrows move by day and week, Home/End to the start/end of the week, Page Up/Down by month (with Shift, by year); Enter or Space choose; Escape closes.',
+      'With `native`: the browser date editing and picker.',
+    ],
     a11y: [
-      'Native `<input type="date">`: the platform picker and its accessibility.',
+      'The APG date picker combobox: a `<button role="combobox" aria-haspopup="dialog">` named by its `<label>`, whose value is the date it shows; it opens a named, non-modal dialog (Popover API) and focus returns to it on close.',
+      'The calendar is an APG date picker grid: one tab stop, `aria-selected` for the chosen day, `aria-current="date"` for today, and days outside `min`/`max` `aria-disabled`.',
+      'A hidden date input carries `name`, `required`, `min` and `max`, so the field submits and validates like a native one.',
       'The value never becomes a `Date`, so there is no time-zone conversion.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input`, `.sora-input__control`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input.sora-date`, `.sora-date__trigger`, `.sora-calendar`, `.sora-calendar__day`',
+    ],
   }),
   component({
     name: 'SoraCheckbox',
@@ -505,21 +522,32 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     category: 'inputs',
     source: 'components/inputs/SoraSelect.vue',
     entry: 'core',
-    summary: 'A native select with typed options and option groups.',
-    attrs: CONTROL_ATTRS,
-    keyboard: ['Native select behaviour (arrows, typeahead, platform picker).'],
+    summary:
+      'A single-select with typed options and option groups: the Sora dropdown, or with `native` the platform select with its picker drawn as a Sora dropdown.',
+    attrs: `${CONTROL_ATTRS} In the dropdown mode \`name\`, \`form\` and \`autocomplete\` go to a hidden select that takes part in the form.`,
+    keyboard: [
+      'Enter, Space or Arrow Down/Up open the list on the selected option; Home/End open it on the first/last.',
+      'In the list: arrows move, Home/End and Page Up/Down jump, typing selects by prefix; Enter or Space choose; Tab chooses and moves on; Escape closes.',
+      'With `native`: the platform select (arrows, typeahead, platform picker).',
+    ],
     a11y: [
-      'Native `<select>`/`<optgroup>`: platform semantics and pickers on every device.',
+      'The APG select-only combobox: a `<button role="combobox">` named by its `<label>`, controlling a labelled `role="listbox"` with `role="group"` per option group; focus stays on the button (`aria-activedescendant`).',
+      'A hidden `<select>` carries `name`, `required` and autofill, so the field submits, validates and autofills like a native one.',
+      'With `native`: a customizable `<select>` (`appearance: base-select`) keeps the platform semantics and pickers.',
       'The empty option represents `null`; with `required` it cannot be chosen again.',
     ],
-    styling: [FIELD_PARTS, '`.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`'],
+    styling: [
+      FIELD_PARTS,
+      '`.sora-input.sora-select`, `.sora-select__control`, `.sora-select__chevron`, `.sora-select__popup`, `::picker(select)` (native)',
+    ],
   }),
   component({
     name: 'SoraCombobox',
     category: 'inputs',
     source: 'components/inputs/SoraCombobox.vue',
     entry: 'core',
-    summary: 'A searchable single-select with local filtering or an asynchronous source.',
+    summary:
+      'A searchable single-select with local filtering or an asynchronous source; with `native` the browser suggests through a `<datalist>`.',
     attrs: CONTROL_ATTRS,
     keyboard: [
       'Arrow Down/Up open the popup and move the active option; Alt+Down opens without moving, Alt+Up closes.',
@@ -532,6 +560,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'DOM focus stays in the input. The popup is a manual popover in the top layer, anchored to the field.',
       'Result counts, loading and errors are announced through a polite live region.',
       'Superseded asynchronous requests are aborted and stale results are discarded.',
+      'With `native`: an `<input list>`; typing a label in full selects that option, and other text is put back to the selected label on leaving.',
     ],
     styling: [
       FIELD_PARTS,
@@ -549,7 +578,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'Arrow keys change by `step`; Home/End jump to `min`/`max`; Page Up/Down by a larger step (native).',
     ],
     a11y: [
-      'Native `<input type="range">` with `min`, `max` and `step`; mirrors in right-to-left text.',
+      'Native `<input type="range">` with `min`, `max` and `step`.',
       '`formatValue` also supplies `aria-valuetext`; the visible value is an `<output>` tied to the input.',
     ],
     styling: [FIELD_PARTS, '`.sora-slider`, `.sora-slider__input`, `.sora-slider__value`', '`data-color`'],
@@ -566,6 +595,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'The real `<input type="file">` covers the picker, so native semantics, keyboard and file drop are intact.',
       'Removing a file or a form reset updates both the model and the native input.',
       'Preview object URLs are revoked when their file leaves the selection and on unmount.',
+      'Each size is a `<data>` element: readable text for people, the byte count as its `value`.',
     ],
     styling: [FIELD_PARTS, '`.sora-file`, `.sora-file__button`, `.sora-file__list`, `.sora-file__item`'],
   }),
@@ -616,7 +646,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
       'On close, focus returns to the element that opened it (or to `returnFocus`).',
     ],
     a11y: [
-      'Native modal dialog: top layer, inert page, labelled by its title and described by its description.',
+      'Native modal dialog: top layer, inert page, labelled by its title and described by its description; the two form an `<hgroup>`.',
       '`role="alertdialog"` is available for confirmations.',
       '`v-model:open` stays in sync with native `cancel`/`close`, however the dialog was closed.',
       'Height is bounded with `dvh` and safe-area insets; the body scrolls.',
@@ -721,7 +751,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     summary: 'Switches between panels from a typed array of tabs.',
     attrs: 'The root `<div>`.',
     keyboard: [
-      'Arrow keys move between tabs along the orientation (mirrored in right-to-left text); Home/End jump.',
+      'Arrow keys move between tabs along the orientation; Home/End jump.',
       '`activation="automatic"` selects on focus; `"manual"` selects on Enter or Space.',
       'Tab moves from the selected tab into the panel.',
     ],
@@ -768,7 +798,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     a11y: [
       'A labelled `<nav>` with an ordered list of links: navigation, not a menu.',
       'The last item is `aria-current="page"` and is not a link.',
-      'Separators are decorative and mirror in right-to-left text.',
+      'Separators are decorative and hidden from assistive technology.',
     ],
     styling: ['`.sora-breadcrumbs`, `.sora-breadcrumbs__link`, `.sora-breadcrumbs__separator`'],
   }),
@@ -782,7 +812,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     keyboard: ['Every page control is a button in the tab order (Enter/Space).'],
     a11y: [
       'A labelled `<nav>`; the current page has `aria-current="page"` and a translated name.',
-      'Previous/next have translated names and mirror in right-to-left text.',
+      'Previous/next have translated names.',
       'Narrow containers collapse the page buttons to "Page x of y".',
     ],
     styling: ['`.sora-pagination`, `.sora-pagination__button`, `.sora-pagination__status`', '`data-size`'],

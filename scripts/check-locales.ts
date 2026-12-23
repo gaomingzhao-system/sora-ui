@@ -1,7 +1,7 @@
 /**
  * Locale checks for the library and the gallery.
  *
- *   - key parity: en, ja, ar (and the pseudo-locale) have exactly the same keys
+ *   - key parity: en, ja (and the pseudo-locale) have exactly the same keys
  *   - placeholder parity: every translation uses the same `{name}` set as English
  *   - syntax: flat string values only, no linked messages (`@`), plural pipes
  *     (`|`) or HTML, and every message compiles with the message compiler
@@ -66,13 +66,11 @@ const checkSet = (name: string, base: Dictionary, others: Readonly<Record<string
 const ui = {
   en: await load('packages/ui/src/locales/en.ts'),
   ja: await load('packages/ui/src/locales/ja.ts'),
-  ar: await load('packages/ui/src/locales/ar.ts'),
   pseudo: await load('packages/ui/src/locales/pseudo.ts'),
 }
 const gallery = {
   en: await load('apps/gallery/src/locales/en.ts'),
   ja: await load('apps/gallery/src/locales/ja.ts'),
-  ar: await load('apps/gallery/src/locales/ar.ts'),
   pseudo: await load('apps/gallery/src/locales/pseudo.ts'),
 }
 
@@ -83,17 +81,15 @@ for (const key of Object.keys(gallery.en)) {
   if (key in ui.en) problems.push(`gallery en: "${key}" shadows a library key`)
 }
 
-// Arabic and Japanese must actually be translated, not copies of English
+// Japanese must actually be translated, not a copy of English
 // (identical strings are fine for names and symbols, so only flag a majority).
 for (const [name, set] of [
   ['ui', ui],
   ['gallery', gallery],
 ] as const) {
-  for (const locale of ['ja', 'ar'] as const) {
-    const same = Object.keys(set.en).filter((key) => set[locale][key] === set.en[key]).length
-    if (same > Object.keys(set.en).length * 0.1) {
-      problems.push(`${name} ${locale}: ${same} messages are identical to English`)
-    }
+  const same = Object.keys(set.en).filter((key) => set.ja[key] === set.en[key]).length
+  if (same > Object.keys(set.en).length * 0.1) {
+    problems.push(`${name} ja: ${same} messages are identical to English`)
   }
 }
 

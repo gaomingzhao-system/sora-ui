@@ -13,9 +13,9 @@ for (const width of WIDTHS) {
 }
 
 for (const width of [320, 390] as const) {
-  test(`right-to-left and long pseudo-localised text also fit ${width}px`, async ({ page }) => {
+  test(`Japanese and long pseudo-localised text also fit ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const locale of ['ar', 'en-XA'] as const) {
+    for (const locale of ['ja', 'en-XA'] as const) {
       for (const name of PAGES) {
         await openGallery(page, name, { locale })
         expect(await hasHorizontalScroll(page), `${name} (${locale}) at ${width}px`).toBe(false)
@@ -30,7 +30,8 @@ test('the workspace example adapts to its container, not the viewport', async ({
   const workspace = page.getByTestId('workspace')
   const sidebar = workspace.locator('aside')
   const content = workspace.locator('aside + div')
-  const filter = workspace.getByLabel('Status', { exact: true })
+  // The filter is a select: located by role, since its listbox carries the same label.
+  const filter = workspace.getByRole('combobox', { name: 'Status', exact: true })
 
   // Wide container: sidebar beside the content, the duplicate filter select hidden.
   const wide = { sidebar: await sidebar.boundingBox(), content: await content.boundingBox() }
