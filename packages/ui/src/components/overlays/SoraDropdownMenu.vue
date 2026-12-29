@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor generic="T extends SoraMenuItem">
-import { computed, useTemplateRef, watch, type ButtonHTMLAttributes } from 'vue'
+import { computed, nextTick, useTemplateRef, watch, type ButtonHTMLAttributes } from 'vue'
 import { usePopover } from '../../composables/use-overlay.ts'
 import { isItemDisabled, useRovingFocus } from '../../composables/use-roving-focus.ts'
 import { useTypeahead } from '../../composables/use-typeahead.ts'
@@ -195,7 +195,7 @@ const bindings = computed<SoraTriggerBindings>(() => ({
     'aria-haspopup': 'menu',
     'aria-expanded': open.value ? 'true' : 'false',
     'aria-controls': menuId,
-    popovertarget: menuId,
+    popovertarget: disabled ? undefined : menuId,
     style: { 'anchor-name': anchor },
   },
   on: {
@@ -211,13 +211,20 @@ const bindings = computed<SoraTriggerBindings>(() => ({
   open: open.value,
 }))
 
-defineExpose({ open: () => show(), close })
+defineExpose({
+  /** Open the menu. Resolves once its first item has the focus. */
+  open: async (): Promise<void> => {
+    show()
+    await nextTick()
+  },
+  close,
+})
 </script>
 
 <template>
   <slot name="custom-trigger" v-bind="bindings">
     <SoraButton
-      v-bind="{ ...$attrs, ...bindings.attrs }"
+      v-bind="{ ...$attrs, ...bindings.attrs, style: [$attrs.style, bindings.attrs.style] }"
       :variant="variant"
       :color="color"
       :size="size"

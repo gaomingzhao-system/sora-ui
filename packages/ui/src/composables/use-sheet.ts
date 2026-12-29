@@ -23,6 +23,7 @@ import {
   type SheetSpring,
   type SoraSnapPoint,
 } from '../internal/sheet.ts'
+import { leavePopovers } from '../internal/focus.ts'
 import type { SoraCloseReason } from './use-overlay.ts'
 
 export type SoraDrawerSide = 'bottom' | 'top' | 'start' | 'end'
@@ -369,7 +370,10 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
       if (dialog instanceof HTMLDialogElement) {
         // `showModal()` focuses the panel (it carries `autofocus`), so the
         // sheet is announced by its name; a marked element in the content wins.
-        if (!dialog.open) dialog.showModal()
+        if (!dialog.open) {
+          leavePopovers(dialog)
+          dialog.showModal()
+        }
         options.panel()?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
       } else {
         // A non-modal sheet leaves focus where it is, like any panel on the page.
@@ -469,7 +473,9 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     void nextTick(() => {
       closeSpeed = 0
       // The owner kept the sheet open by not updating `v-model:open`.
-      if (open.value) resume()
+      if (!open.value) return
+      reason = 'programmatic'
+      resume()
     })
   }
 
@@ -791,17 +797,24 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
       if (options.dismissible()) close('escape')
     },
     onNativeClose: () => {
-      // Closed behind our back (`dialog.close()`, a `method="dialog"` form).
-      if (phase === 'closed') return
+      // Closed behind our back (`dialog.close()`, a `method="dialog"` form, Escape several times in a row).
+      // The event comes a task late: after a normal close, the sheet may be open again.
+      if (phase === 'closed' || options.dialog()?.hasAttribute('open')) return
       abandon()
       endGesture()
       reason = reason === 'programmatic' ? 'action' : reason
       finishClose()
       if (open.value) open.value = false
+      // Its owner may keep it open all the same.
+      void nextTick(() => {
+        if (open.value) show()
+      })
     },
     onKeydown: (event) => {
       // A non-modal sheet has no native close request; give it Escape while focus is inside.
       if (event.key !== 'Escape' || options.modal() || event.defaultPrevented) return
+      // One layer at a time: the browser closes a popover inside first, unless that is `manual`.
+      if (options.dialog()?.querySelector(':popover-open:not([popover="manual"])')) return
       if (options.dismissible()) {
         event.preventDefault()
         close('escape')

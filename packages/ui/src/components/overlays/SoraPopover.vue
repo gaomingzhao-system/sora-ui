@@ -63,6 +63,10 @@ const named = computed(() => Boolean(title) || Boolean(label))
 const toggle = (): void => {
   if (!disabled) open.value = !open.value
 }
+/** For a click: a press outside the panel has closed it already, and must not open it again. */
+const toggleByClick = (): void => {
+  if (!popover.isClosing()) toggle()
+}
 const close = (): void => {
   open.value = false
 }
@@ -73,15 +77,19 @@ const bindings = computed<SoraTriggerBindings>(() => ({
     'aria-expanded': open.value ? 'true' : 'false',
     'aria-controls': panelId,
     'aria-haspopup': named.value ? 'dialog' : undefined,
-    popovertarget: panelId,
+    popovertarget: disabled ? undefined : panelId,
     style: { 'anchor-name': anchor },
   },
   on: {
     // A native invoker toggles by itself; anything else is toggled here.
     click: (event) => {
-      if (!isNativeInvoker(event.currentTarget) && !popover.isClosing()) toggle()
+      if (!isNativeInvoker(event.currentTarget)) toggleByClick()
     },
-    keydown: () => {},
+    keydown: (event) => {
+      if (isNativeInvoker(event.currentTarget) || (event.key !== 'Enter' && event.key !== ' ')) return
+      event.preventDefault()
+      if (!event.repeat) toggle()
+    },
   },
   ref: () => {},
   open: open.value,
@@ -92,14 +100,14 @@ defineExpose({
     if (!disabled) open.value = true
   },
   close,
-  toggle,
+  toggle: toggleByClick,
 })
 </script>
 
 <template>
   <slot name="custom-trigger" v-bind="bindings">
     <SoraButton
-      v-bind="{ ...$attrs, ...bindings.attrs }"
+      v-bind="{ ...$attrs, ...bindings.attrs, style: [$attrs.style, bindings.attrs.style] }"
       :variant="variant"
       :color="color"
       :size="size"

@@ -36,3 +36,18 @@ export const activeElement = (): Element | null => {
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
   return active
 }
+
+/**
+ * Close the menus and popovers the focus is in, before `dialog` opens as a modal one.
+ *
+ * The browser closes them then too, but leaves the focus on what is hidden now,
+ * and there the dialog would return it. Closed before, they give it back to
+ * their own button, which is where it belongs when the dialog closes.
+ */
+export const leavePopovers = (dialog: Element): void => {
+  for (;;) {
+    const popover = activeElement()?.closest<HTMLElement>(':popover-open:not([popover="manual"])')
+    if (!popover || popover.contains(dialog)) return
+    popover.hidePopover()
+  }
+}

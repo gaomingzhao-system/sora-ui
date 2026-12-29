@@ -1,4 +1,4 @@
-import { SoraPopover } from '@your-scope/ui'
+import { SoraDialog, SoraDropdownMenu, SoraPopover } from '@your-scope/ui'
 import { nextTick, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -12,6 +12,7 @@ const setup = (overrides: Partial<OverlaysState> = {}) => {
     closeOnEscape: true,
     closeOnBackdrop: true,
     closes: [],
+    reopen: false,
     showTrigger: true,
     showDialog: true,
     useReturnFocus: false,
@@ -19,8 +20,10 @@ const setup = (overrides: Partial<OverlaysState> = {}) => {
     manualOpen: false,
     customOpen: false,
     customTag: 'button',
+    customDisabled: false,
     customMenuOpen: false,
     menuOpen: false,
+    editInDialog: false,
     selected: [],
     ran: [],
     tooltipDisabled: false,
@@ -215,6 +218,60 @@ describe('SoraDialog', () => {
     expect(state.dialogOpen).toBe(false)
   })
 
+  // The browser reports that a dialog has closed one task later.
+  it('stays open when it is opened again right after it was closed', async () => {
+    const { state } = setup({ dialogOpen: true })
+    const dialog = q<HTMLDialogElement>('dialog')
+    await flush()
+    state.dialogOpen = false
+    await nextTick()
+    expect(dialog.open).toBe(false)
+    // A second question, as soon as the first one is answered.
+    state.dialogOpen = true
+    await flush()
+    await wait(50)
+    expect(state.dialogOpen).toBe(true)
+    expect(dialog.open).toBe(true)
+    expect(state.closes).toEqual([])
+  })
+
+  it('can be opened again right after its own close()', async () => {
+    const { state, exposed } = setup({ dialogOpen: true })
+    const dialog = q<HTMLDialogElement>('dialog')
+    await flush()
+    // At once, after a promise has settled, or once the page was updated.
+    for (const pause of [() => {}, () => Promise.resolve(), () => nextTick()]) {
+      exposed.dialog()?.close()
+      // The owner knows already: opening it is a change.
+      expect(state.dialogOpen).toBe(false)
+      await pause()
+      state.dialogOpen = true
+      await flush()
+      await wait(50)
+      expect([state.dialogOpen, dialog.open]).toEqual([true, true])
+    }
+    expect(state.closes).toEqual([])
+    await press('{Escape}')
+    await until(() => state.closes.length > 0)
+    expect(state.closes).toEqual(['escape'])
+  })
+
+  it('opens again when its owner asks for that while it closes', async () => {
+    const { state } = setup({ dialogOpen: true, reopen: true })
+    const dialog = q<HTMLDialogElement>('dialog')
+    await flush()
+    await press('{Escape}')
+    await until(() => state.closes.length === 1)
+    await flush()
+    expect(state.dialogOpen).toBe(true)
+    expect(dialog.open).toBe(true)
+    await press('{Escape}')
+    await until(() => !dialog.open)
+    await flush()
+    expect(state.dialogOpen).toBe(false)
+    expect(state.closes).toEqual(['escape', 'escape'])
+  })
+
   it('sends focus somewhere sensible when the opener no longer exists', async () => {
     const { state } = setup()
     const trigger = q('dialog-trigger')
@@ -227,6 +284,50 @@ describe('SoraDialog', () => {
     await flush()
     // The nearest focusable ancestor of the dialog, not <body>.
     expect(document.activeElement).toBe(q('focusable-ancestor'))
+  })
+
+  it.each(['menu-trigger', 'popover-trigger'])(
+    'opened from inside an overlay, it hands the focus to the button of that (%s)',
+    async (testId) => {
+      const { state } = setup({ editInDialog: true })
+      const trigger = q(testId)
+      trigger.focus()
+      await press('{Enter}')
+      // The first item of the menu, or the second button of the popover.
+      if (testId === 'popover-trigger') q('popover-settings').focus()
+      await press('{Enter}')
+      expect([state.dialogOpen, state.menuOpen, state.popoverOpen]).toEqual([true, false, false])
+      await press('{Escape}')
+      await flush()
+      expect(state.dialogOpen).toBe(false)
+      expect(document.activeElement).toBe(trigger)
+    },
+  )
+
+  it('stays open as long as its owner says so', async () => {
+    const asked: boolean[] = []
+    const reasons: string[] = []
+    const props = {
+      title: 'Unsaved changes',
+      open: true,
+      'onUpdate:open': (open: boolean) => asked.push(open),
+      onClose: (reason: string) => reasons.push(reason),
+    }
+    const { container } = mountVapor(SoraDialog, { props })
+    const dialog = $<HTMLDialogElement>('dialog', container)
+    const panel = $('.sora-dialog__panel', dialog)
+    panel.tabIndex = -1
+    panel.focus()
+    await press('{Escape}')
+    await wait(50)
+    // It never closed, so the focus is where it was.
+    expect([asked, reasons, document.activeElement]).toEqual([[false], [], panel])
+    // Soon the browser closes the dialog without asking.
+    for (let times = 0; times < 4; times++) {
+      await press('{Escape}')
+      await wait(50)
+      expect(dialog.matches(':modal')).toBe(true)
+    }
   })
 
   it('returnFocus overrides where focus goes on close', async () => {
@@ -272,6 +373,18 @@ describe('SoraPopover', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     // The panel follows the trigger in the DOM, so Tab moves into it.
     expect(trigger.nextElementSibling).toBe(panel)
+  })
+
+  it.each([
+    ['SoraPopover', SoraPopover, {}],
+    ['SoraDropdownMenu', SoraDropdownMenu, { items: [] }],
+  ])('passes class and style on to its trigger (%s)', (_name, component, own) => {
+    const props = { ...own, triggerLabel: 'Open', class: 'mine', style: 'margin-block: 33px' }
+    const { container } = mountVapor(component, { props })
+    const trigger = $('button', container)
+    expect(trigger.classList).toContain('mine')
+    expect(trigger.style.marginBlock).toBe('33px')
+    expect(trigger.style.getPropertyValue('anchor-name')).not.toBe('')
   })
 
   it('is anchored to its trigger with CSS anchor positioning', async () => {
@@ -329,6 +442,18 @@ describe('SoraPopover', () => {
     expect(heard).toEqual([true, false, true, false])
   })
 
+  it('is toggled by a button of the application, which also counts as a press outside', async () => {
+    const { state } = setup()
+    const seen: boolean[] = []
+    for (let click = 0; click < 4; click++) {
+      await userEvent.click(q('popover-toggle'))
+      await flush()
+      await wait(50)
+      seen.push(state.popoverOpen)
+    }
+    expect(seen).toEqual([true, false, true, false])
+  })
+
   it('dismiss="manual" only closes through the model', async () => {
     const { state } = setup()
     const trigger = q('manual-trigger')
@@ -381,6 +506,42 @@ describe('SoraPopover', () => {
       expect(seen, testId).toEqual([true, false, true, false])
     }
   })
+
+  it.each(['button', 'span'] as const)('opens from no custom <%s> while disabled', async (customTag) => {
+    const { state } = setup({ customTag, customDisabled: true })
+    for (const testId of ['custom-trigger', 'custom-menu-trigger']) {
+      await userEvent.click(q(testId))
+      for (const keys of ['{Enter}', ' ', '{ArrowDown}']) await press(keys)
+      await wait(50)
+      expect(all(':popover-open'), testId).toEqual([])
+    }
+    expect([state.customOpen, state.customMenuOpen]).toEqual([false, false])
+  })
+
+  it.each(['button', 'span'] as const)(
+    'opens with Enter and with Space on a custom <%s>',
+    async (customTag) => {
+      const { state } = setup({ customTag })
+      for (const [testId, key] of [
+        ['custom-trigger', 'customOpen'],
+        ['custom-menu-trigger', 'customMenuOpen'],
+      ] as const) {
+        for (const keys of ['{Enter}', ' ']) {
+          q(testId).focus()
+          await press(keys)
+          await until(() => state[key])
+          state[key] = false
+          await flush()
+        }
+      }
+      // The popover leaves focus on its trigger, where the same key closes it.
+      q('custom-trigger').focus()
+      await press('{Enter}')
+      await until(() => state.customOpen)
+      await press('{Enter}')
+      await until(() => !state.customOpen)
+    },
+  )
 })
 
 describe('SoraTooltip', () => {
@@ -497,6 +658,16 @@ describe('SoraDropdownMenu', () => {
     expect(all('hr', menu())).toHaveLength(1)
     // The trigger is a native invoker of the menu.
     expect(q('menu-trigger').getAttribute('popovertarget')).toBe(menu().id)
+  })
+
+  it('has an open() that resolves once the first item has the focus', async () => {
+    const props = { triggerLabel: 'Options', items: [{ id: 'edit', label: 'Edit' }] }
+    const { app, container } = mountVapor(SoraDropdownMenu, { props })
+    const exposed = app._instance?.exposed as { open(): Promise<void> }
+    const opened = exposed.open()
+    expect(opened).toBeInstanceOf(Promise)
+    await opened
+    expect(document.activeElement).toBe($('[role="menuitem"]', container))
   })
 
   it('opens on click with focus on the first item', async () => {
@@ -681,6 +852,22 @@ describe('overlays inside a modal dialog', () => {
     await userEvent.click(all('[role="option"]', popup)[1] as HTMLElement)
     expect(state.fruit).toBe('cherry')
     expect(dialog.open).toBe(true)
+  })
+
+  it('Escape clears a combobox inside the dialog before it closes the dialog', async () => {
+    const { state } = setup({ fruit: 'cherry' })
+    await userEvent.click(q('nested-trigger'))
+    await flush()
+    const dialog = q<HTMLDialogElement>('nested-dialog')
+    q('nested-combobox').focus()
+    await press('{Escape}')
+    await flush()
+    expect(state.fruit).toBeNull()
+    expect(dialog.open).toBe(true)
+
+    await press('{Escape}')
+    await flush()
+    expect(dialog.open).toBe(false)
   })
 
   it('a menu inside the dialog works and returns focus to its trigger, not to the page', async () => {

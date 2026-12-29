@@ -51,7 +51,7 @@ Available on a template ref of the component.
 
 | Member | Kind | Description |
 | --- | --- | --- |
-| `open` | method |  |
+| `open` | method | Open the menu. Resolves once its first item has the focus. |
 | `close` | method |  |
 
 ## Attributes

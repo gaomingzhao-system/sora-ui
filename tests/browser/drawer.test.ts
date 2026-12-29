@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import DrawerHarness, { type DrawerState } from './harness/DrawerHarness.vue'
-import { $, maybe, q, wait } from './support.ts'
+import { $, all, maybe, q, wait } from './support.ts'
 
 /** A phone: the sheet's home. */
 beforeAll(async () => {
@@ -22,12 +22,15 @@ const setup = (overrides: Partial<DrawerState> = {}) => {
     motion: 'none',
     events: [],
     closes: [],
+    reopen: false,
     progress: [],
     items: 0,
     footer: false,
     header: false,
     nested: false,
     nestedOpen: false,
+    overlays: false,
+    menuOpen: false,
     ...overrides,
   })
   mountVapor(DrawerHarness, { props: { state } })
@@ -198,6 +201,24 @@ describe('SoraDrawer: opening and closing', () => {
     expect(dialog().open).toBe(true)
     expect(visibleShare()).toBeCloseTo(1 / 3, 2)
     expect(state.events).not.toContain('closed')
+    // When the owner closes it later, that is no longer because of the Escape.
+    state.open = false
+    await closed(state)
+    expect(state.closes).toEqual(['programmatic'])
+  })
+
+  it('stays open for such an owner however often Escape is pressed', async () => {
+    const state = setup({ keepOpen: true })
+    await open(state, thirds)
+    // After a few times the browser closes the dialog without asking.
+    for (let times = 0; times < 5; times++) {
+      await userEvent.keyboard('{Escape}')
+      await wait(50)
+      await settle()
+      expect(dialog().matches(':modal')).toBe(true)
+      expect(visibleShare()).toBeCloseTo(1 / 3, 2)
+    }
+    expect(state.open).toBe(true)
   })
 
   it('ignores Escape, backdrop taps and drags when not dismissible', async () => {
@@ -234,6 +255,31 @@ describe('SoraDrawer: opening and closing', () => {
     state.open = false
     await closed(state)
     expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden')
+  })
+
+  // The browser reports that a dialog has closed one task later.
+  it('stays open when it is opened again right after it was closed', async () => {
+    const state = setup()
+    await open(state)
+    state.open = false
+    await expect.poll(() => dialog().open, { interval: 0 }).toBe(false)
+    state.open = true
+    await wait(50)
+    await settle()
+    expect(state.open).toBe(true)
+    expect(dialog().open).toBe(true)
+  })
+
+  it('opens again when its owner asks for that while it closes', async () => {
+    const state = setup({ reopen: true })
+    await open(state)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => state.closes).toHaveLength(1)
+    await wait(50)
+    await settle()
+    expect(state.open).toBe(true)
+    expect(dialog().open).toBe(true)
+    expect(state.closes).toEqual(['escape'])
   })
 })
 
@@ -471,6 +517,13 @@ describe('SoraDrawer: layout', () => {
     expect(dialog().getAttribute('aria-label')).toBe('Nearby')
   })
 
+  it('gives the header of a hidden title no room, whatever the slot puts there', async () => {
+    const state = setup({ header: true })
+    await open(state, { hideTitle: true, closable: false })
+    expect(q('custom-header').tagName).toBe('P')
+    expect(getComputedStyle($('.sora-drawer__header', dialog())).padding).toBe('0px')
+  })
+
   it('passes attributes through to the dialog', () => {
     setup()
     const sheet = dialog()
@@ -510,6 +563,39 @@ describe('SoraDrawer: the page around it', () => {
     panel().focus()
     await userEvent.keyboard('{Escape}')
     await closed(state)
+  })
+
+  it.each(['popover', 'date', 'select', 'tooltip'])(
+    'leaves Escape to what is open inside it, when not modal (%s)',
+    async (testId) => {
+      const state = setup({ overlays: true })
+      await open(state, { modal: false })
+      const trigger = q(testId)
+      trigger.focus()
+      if (testId === 'tooltip') await userEvent.keyboard('{Shift>}{/Shift}')
+      else await userEvent.keyboard('{Enter}')
+      // The sheet itself is a popover too.
+      const inside = (): Element[] => all(':popover-open', dialog())
+      await expect.poll(inside).toHaveLength(1)
+      await userEvent.keyboard('{Escape}')
+      await expect.poll(inside).toHaveLength(0)
+      expect([state.open, document.activeElement]).toEqual([true, trigger])
+      await userEvent.keyboard('{Escape}')
+      await closed(state)
+    },
+  )
+
+  it('hands the focus to the button of the menu it was opened from', async () => {
+    const state = setup({ overlays: true })
+    const menu = q('menu')
+    menu.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(() => state.events).toContain('opened')
+    expect(state.menuOpen).toBe(false)
+    await userEvent.keyboard('{Escape}')
+    await closed(state)
+    expect(document.activeElement).toBe(menu)
   })
 
   it('pushes the page back at the largest snap point with scaleBackground', async () => {

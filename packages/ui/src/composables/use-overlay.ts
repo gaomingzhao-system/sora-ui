@@ -1,5 +1,5 @@
-import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
-import { activeElement, canFocus, closestFocusable } from '../internal/focus.ts'
+import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
+import { activeElement, canFocus, closestFocusable, leavePopovers } from '../internal/focus.ts'
 
 /** Why an overlay closed (`drag`: a sheet that was swiped away). */
 export type SoraCloseReason = 'escape' | 'backdrop' | 'drag' | 'action' | 'programmatic'
@@ -41,6 +41,7 @@ export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindi
   const show = (): void => {
     const element = options.element()
     if (!element || element.open || !element.isConnected) return
+    leavePopovers(element)
     opener = activeElement()
     reason = 'programmatic'
     element.showModal()
@@ -48,11 +49,13 @@ export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindi
     target?.focus()
   }
 
+  /** By way of the model: its owner knows at once, may open the dialog again right after, or keep it open. */
   const close = (nextReason: SoraCloseReason = 'programmatic'): void => {
-    const element = options.element()
     reason = nextReason
-    if (element?.open) element.close()
-    else options.open.value = false
+    options.open.value = false
+    void nextTick(() => {
+      if (options.open.value) reason = 'programmatic'
+    })
   }
 
   const restoreFocus = (): void => {
@@ -73,7 +76,7 @@ export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindi
     options.open,
     (open) => {
       if (open) show()
-      else if (options.element()?.open) close('programmatic')
+      else options.element()?.close()
     },
     { flush: 'post' },
   )
@@ -91,12 +94,14 @@ export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindi
   return {
     close,
     onCancel: (event) => {
-      // `cancel` is the close request (Escape, Android back, ...).
-      if (options.closeOnEscape()) reason = 'escape'
-      else event.preventDefault()
+      // `cancel` is the close request (Escape, Android back, ...). The owner answers it, through the model.
+      event.preventDefault()
+      if (options.closeOnEscape()) close('escape')
     },
     onClose: () => {
-      // Fires for every way a dialog closes, including form[method=dialog].
+      // Fires for every way a dialog closes, including form[method=dialog], but
+      // a task late: the owner may have opened the dialog again by then.
+      if (options.element()?.open) return
       const closedBy = reason
       reason = 'programmatic'
       opener = canFocus(opener) ? opener : null
@@ -104,6 +109,11 @@ export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindi
       restoreFocus()
       opener = null
       options.onClose?.(closedBy)
+      // An owner that opens it again right here changes nothing the watcher could see, nor does one that
+      // keeps it open. (After a few times of Escape in a row, the browser closes a dialog without asking.)
+      void nextTick(() => {
+        if (options.open.value) show()
+      })
     },
     onPointerdown: (event) => {
       pressedOnBackdrop = event.target === options.element()
@@ -184,8 +194,12 @@ export const usePopover = (options: UsePopoverOptions): PopoverBindings => {
  * Turns `true` when an overlay opens for the first time, and stays so. Costly
  * content is created then rather than with the page, and kept from there on:
  * closing is animated, and opening again should be instant.
+ *
+ * `open` follows a native invoker (`popovertarget`) a task late, when the empty
+ * popover can be on screen already. Its button sets this ref in `click`, before
+ * the browser acts on that.
  */
-export const useOpened = (open: Readonly<Ref<boolean>>): Readonly<Ref<boolean>> => {
+export const useOpened = (open: Readonly<Ref<boolean>>): Ref<boolean> => {
   const opened = shallowRef(open.value)
   watch(
     open,
