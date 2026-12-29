@@ -2,6 +2,7 @@
 import { computed, onMounted, shallowRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
+import { notifyChange } from '../../internal/events.ts'
 import { iconMinus, iconPlus } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
@@ -102,12 +103,13 @@ onMounted(() => write(modelValue))
 const stepBy = (direction: 1 | -1): void => {
   const element = control.element.value
   if (!element || disabled) return
+  // Without a step of its own (`any`) the field throws; whole numbers are what the arrow keys use then.
+  if (step === 'any') element.step = '1'
   if (direction === 1) element.stepUp()
   else element.stepDown()
-  read()
-  // Native steppers fire `input` and `change`; mirror that for listeners and form libraries.
-  element.dispatchEvent(new Event('input', { bubbles: true }))
-  element.dispatchEvent(new Event('change', { bubbles: true }))
+  if (step === 'any') element.step = step
+  // `input` reads the new number, as it does for the native steppers.
+  notifyChange(element)
 }
 
 defineExpose({
@@ -152,7 +154,7 @@ defineExpose({
           :step="step"
           :disabled="disabled"
           :required="required"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="read"
         />

@@ -1,8 +1,8 @@
 <script setup lang="ts" vapor>
-import { computed, type InputHTMLAttributes } from 'vue'
+import type { InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useFieldState } from '../../composables/use-field-state.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
-import { useSoraId } from '../../internal/ids.ts'
 import type { SoraColor, SoraControlAttrs, SoraSize } from '../../types/common.ts'
 
 export interface SoraSwitchProps
@@ -51,13 +51,8 @@ const slots = defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('control')
-const resolvedSize = computed(() => size ?? defaults().size)
 const control = useControl<HTMLInputElement>(() => controlAttrs)
-
-const generated = useSoraId()
-const controlId = computed(() => id ?? `${generated}-control`)
-const hintId = `${generated}-hint`
-const hasHint = computed(() => Boolean(slots.hint) || Boolean(hint))
+const field = useFieldState({ id: () => id, hint: () => slots.hint ?? hint })
 
 const onChange = (event: Event): void => {
   const element = event.target as HTMLInputElement
@@ -78,7 +73,7 @@ defineExpose({
   <div
     v-bind="control.rootAttrs.value"
     class="sora-switch"
-    :data-size="resolvedSize"
+    :data-size="size ?? defaults().size"
     :data-color="color"
     :data-label-placement="labelPlacement"
     :data-disabled="disabled ? '' : undefined"
@@ -87,7 +82,7 @@ defineExpose({
       <span class="sora-switch__track">
         <input
           v-bind="control.nativeAttrs.value"
-          :id="controlId"
+          :id="field.controlId"
           :ref="control.setElement"
           class="sora-switch__input"
           type="checkbox"
@@ -96,7 +91,7 @@ defineExpose({
           :checked="modelValue === true"
           :disabled="disabled"
           :required="required"
-          :aria-describedby="control.describedBy(hasHint ? hintId : undefined)"
+          :aria-describedby="control.describedBy(field.describedBy)"
           @change="onChange"
         />
         <span class="sora-switch__thumb" aria-hidden="true" />
@@ -105,7 +100,7 @@ defineExpose({
         <slot>{{ label }}</slot>
       </span>
     </label>
-    <p v-if="hasHint" :id="hintId" class="sora-switch__hint">
+    <p v-if="field.hasHint" :id="field.hintId" class="sora-switch__hint">
       <slot name="hint">{{ hint }}</slot>
     </p>
   </div>

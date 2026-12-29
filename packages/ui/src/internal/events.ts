@@ -31,3 +31,16 @@ export const navigationIntent = (
 /** A single printable character typed without a command modifier. */
 export const isPrintableKey = (event: KeyboardEvent): boolean =>
   event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
+
+/**
+ * A key that belongs to an input method (Japanese, Chinese, Korean, ...): Enter
+ * confirms its text and the arrows walk its candidates. Safari sends the
+ * confirming Enter after the composition has ended, where only the legacy key
+ * code 229 tells it apart (https://webkit.org/b/165004).
+ */
+export const isComposing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
+
+/** Report a new value the way a native control does: `input`, then `change`. */
+export const notifyChange = (control: Element | null | undefined): void => {
+  for (const type of ['input', 'change']) control?.dispatchEvent(new Event(type, { bubbles: true }))
+}

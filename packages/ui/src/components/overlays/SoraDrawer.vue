@@ -206,7 +206,7 @@ defineExpose({
     :aria-labelledby="$slots.header ? undefined : titleId"
     :aria-label="$slots.header ? title : undefined"
     :aria-describedby="!$slots.header && described ? descriptionId : undefined"
-    @cancel="sheet.onCancel"
+    @cancel.self="sheet.onCancel"
     @close="sheet.onNativeClose"
     @keydown="sheet.onKeydown"
   >

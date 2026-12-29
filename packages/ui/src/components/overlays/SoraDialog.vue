@@ -102,7 +102,7 @@ defineExpose({
     :closedby="closeOnEscape ? 'closerequest' : 'none'"
     :aria-labelledby="titleId"
     :aria-describedby="$slots.description || description ? descriptionId : undefined"
-    @cancel="modal.onCancel"
+    @cancel.self="modal.onCancel"
     @close="modal.onClose"
     @pointerdown="modal.onPointerdown"
     @click="modal.onClick"

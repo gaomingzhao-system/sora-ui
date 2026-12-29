@@ -4,6 +4,8 @@ import { SoraCombobox, type SoraOption } from '@your-scope/ui'
 
 export interface ComboboxState {
   value: string | null
+  /** Replaces the default fruits, e.g. while they are still being loaded. */
+  options?: SoraOption[] | undefined
   asyncValue: string | null
   selected: (string | null)[]
   submits: number
@@ -44,7 +46,7 @@ defineExpose({ combobox: () => combobox.value })
       ref="combobox"
       v-model="state.value"
       data-testid="combobox"
-      :options="fruits"
+      :options="state.options ?? fruits"
       label="Fruit"
       hint="Pick one"
       placeholder="Search"
@@ -57,7 +59,7 @@ defineExpose({ combobox: () => combobox.value })
   <SoraCombobox
     v-model="state.nativeValue"
     data-testid="combobox-native"
-    :options="fruits"
+    :options="state.options ?? fruits"
     label="Fruit (native)"
     native
   />

@@ -1,15 +1,16 @@
 <script setup lang="ts" vapor generic="T extends string | number">
-import { computed, shallowRef, type SelectHTMLAttributes } from 'vue'
+import { computed, nextTick, watch, type SelectHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useListbox } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { useTypeahead } from '../../composables/use-typeahead.ts'
-import { moveIndex } from '../../internal/collections.ts'
+import { splitFormAttrs } from '../../internal/attributes.ts'
+import { notifyChange } from '../../internal/events.ts'
 import { iconChevronDown } from '../../internal/icons.ts'
-import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type { SoraControlAttrs, SoraOption, SoraOptionGroup, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
-import SoraListbox, { type SoraListboxSection } from './internal/SoraListbox.vue'
+import SoraListbox from './internal/SoraListbox.vue'
 import SoraField from './SoraField.vue'
 
 export interface SoraSelectProps<TValue extends string | number = string>
@@ -79,64 +80,25 @@ const { t, locale } = useSoraLocale()
 const defaults = useSoraDefaults('control')
 const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLElement>(() => controlAttrs)
-const baseId = useSoraId()
-const listId = `${baseId}-listbox`
-const anchor = anchorName(`${baseId}-anchor`)
-const optionId = (index: number): string => `${baseId}-option-${index}`
+const attrs = computed(() => splitFormAttrs(control.nativeAttrs.value, required))
 
 const isGroup = (entry: SoraOption<T> | SoraOptionGroup<T>): entry is SoraOptionGroup<T> => 'options' in entry
 
-/** Every option in order; an option of a disabled group is disabled itself. */
-const flat = computed<readonly SoraOption<T>[]>(() =>
-  options.flatMap((entry) =>
-    isGroup(entry)
-      ? entry.options.map((option) => (entry.disabled ? { ...option, disabled: true } : option))
-      : [entry],
-  ),
-)
+const listbox = useListbox<T>({ entries: () => options, selected: () => modelValue, loop: false })
+const { open, activeIndex, activeOption } = listbox
+
 // Native values are strings: one map from that string back to the typed option.
-const byValue = computed(() => new Map(flat.value.map((option) => [String(option.value), option])))
-const selected = computed(() => (modelValue == null ? undefined : byValue.value.get(String(modelValue))))
+const byValue = computed(
+  () => new Map(listbox.options.value.map((option) => [String(option.value), option] as const)),
+)
+/** Not `''` for "nothing": that can be the value of an option. */
+const selectedValue = computed(() => (modelValue == null ? undefined : String(modelValue)))
+const selected = computed(() =>
+  selectedValue.value === undefined ? undefined : byValue.value.get(selectedValue.value),
+)
 // The empty option exists whenever "nothing" is a possible or current state.
 const showEmpty = computed(() => placeholder !== undefined || modelValue == null)
 const placeholderText = computed(() => placeholder ?? t('select.placeholder'))
-
-/** Consecutive plain options form an unnamed run; groups keep their label. */
-const sections = computed<SoraListboxSection<T>[]>(() => {
-  const result: SoraListboxSection<T>[] = []
-  let index = 0
-  let loose: { option: SoraOption<T>; index: number }[] | undefined
-  options.forEach((entry, position) => {
-    if (isGroup(entry)) {
-      loose = undefined
-      result.push({
-        key: `group-${position}`,
-        label: entry.label,
-        items: entry.options.map((option) => ({
-          option: entry.disabled ? { ...option, disabled: true } : option,
-          index: index++,
-        })),
-      })
-    } else {
-      if (!loose) {
-        loose = []
-        result.push({ key: `run-${position}`, items: loose })
-      }
-      loose.push({ option: entry, index: index++ })
-    }
-  })
-  return result
-})
-
-// ------------------------------------------------------------------ attributes
-/** Form participation belongs to the native `<select>`; everything else to the visible control. */
-const FORM_KEYS = new Set(['name', 'form', 'autocomplete'])
-const triggerAttrs = computed(() =>
-  Object.fromEntries(Object.entries(control.nativeAttrs.value).filter(([key]) => !FORM_KEYS.has(key))),
-)
-const formAttrs = computed(() =>
-  Object.fromEntries(Object.entries(control.nativeAttrs.value).filter(([key]) => FORM_KEYS.has(key))),
-)
 
 // --------------------------------------------------------------- native select
 const onNativeChange = (event: Event): void => {
@@ -145,135 +107,104 @@ const onNativeChange = (event: Event): void => {
 }
 
 // ------------------------------------------------------------------- dropdown
-const open = shallowRef(false)
-const activeIndex = shallowRef(-1)
-
-const isDisabledAt = (index: number): boolean => flat.value[index]?.disabled === true
-const selectedIndex = (): number => flat.value.findIndex((option) => option.value === modelValue)
-
 const typeahead = useTypeahead({
-  labels: () => flat.value.map((option) => option.label),
+  labels: () => listbox.options.value.map((option) => option.label),
   current: () => activeIndex.value,
-  isDisabled: isDisabledAt,
+  isDisabled: (index) => listbox.options.value[index]?.disabled === true,
   locale: () => locale.value,
   onMatch: (index) => {
-    if (!open.value) show('none')
+    open.value = true
     activeIndex.value = index
   },
 })
 
-const show = (active: 'selected' | 'first' | 'last' | 'none' = 'selected'): void => {
-  if (disabled || open.value) return
-  open.value = true
-  const count = flat.value.length
-  if (active === 'first') activeIndex.value = moveIndex(count, -1, 'first', isDisabledAt)
-  else if (active === 'last') activeIndex.value = moveIndex(count, -1, 'last', isDisabledAt)
-  else if (active === 'none') activeIndex.value = -1
-  else {
-    const current = selectedIndex()
-    activeIndex.value = current >= 0 ? current : moveIndex(count, -1, 'first', isDisabledAt)
-  }
-}
-
 const hide = (): void => {
-  if (!open.value) return
-  open.value = false
-  activeIndex.value = -1
+  listbox.hide()
   typeahead.reset()
 }
+
+// The browser takes the focus from a disabled control only with its next frame.
+watch(() => disabled, hide)
 
 /** Commit a choice, as a native `<select>` does: value, then `input` and `change` events. */
 const choose = (option: SoraOption<T> | undefined): void => {
   hide()
   if (!option || option.disabled || option.value === modelValue) return
   emit('update:modelValue', option.value)
-  const element = control.element.value
-  element?.dispatchEvent(new Event('input', { bubbles: true }))
-  element?.dispatchEvent(new Event('change', { bubbles: true }))
-}
-
-const move = (intent: 'next' | 'previous' | 'first' | 'last', by = 1): void => {
-  let index = activeIndex.value
-  for (let step = 0; step < by; step++) {
-    const next = moveIndex(flat.value.length, index, intent, isDisabledAt, false)
-    if (next < 0) break
-    index = next
-    if (intent === 'first' || intent === 'last') break
-  }
-  activeIndex.value = index
+  // Once the form holds the new value: it may send itself on `change`.
+  void nextTick(() => notifyChange(control.element.value))
 }
 
 /** Keyboard model of the APG select-only combobox. */
 const onKeydown = (event: KeyboardEvent): void => {
   if (disabled) return
-  if (!open.value) {
-    switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowUp':
-      case 'Enter':
-      case ' ':
-        event.preventDefault()
-        show()
-        return
-      case 'Home':
-        event.preventDefault()
-        show('first')
-        return
-      case 'End':
-        event.preventDefault()
-        show('last')
-        return
-    }
-    typeahead.onKeydown(event)
-    return
-  }
+  if (open.value) onOpenKeydown(event)
+  else onClosedKeydown(event)
+}
+
+const onClosedKeydown = (event: KeyboardEvent): void => {
   switch (event.key) {
     case 'ArrowDown':
-      event.preventDefault()
-      move('next')
-      return
     case 'ArrowUp':
-      event.preventDefault()
-      if (event.altKey) choose(flat.value[activeIndex.value])
-      else move('previous')
-      return
+    case 'Enter':
+    case ' ':
+      listbox.show()
+      break
     case 'Home':
-      event.preventDefault()
-      move('first')
-      return
+      listbox.show('first')
+      break
     case 'End':
-      event.preventDefault()
-      move('last')
+      listbox.show('last')
+      break
+    default:
+      typeahead.onKeydown(event)
       return
+  }
+  event.preventDefault()
+}
+
+const onOpenKeydown = (event: KeyboardEvent): void => {
+  switch (event.key) {
+    case 'ArrowDown':
+      listbox.move('next')
+      break
+    case 'ArrowUp':
+      if (event.altKey) choose(activeOption.value)
+      else listbox.move('previous')
+      break
+    case 'Home':
+      listbox.move('first')
+      break
+    case 'End':
+      listbox.move('last')
+      break
     case 'PageDown':
-      event.preventDefault()
-      move('next', 10)
-      return
+      listbox.move('next', 10)
+      break
     case 'PageUp':
-      event.preventDefault()
-      move('previous', 10)
-      return
+      listbox.move('previous', 10)
+      break
     case 'Escape':
       // Close only the list, not a surrounding dialog.
-      event.preventDefault()
       event.stopPropagation()
       hide()
-      return
+      break
     case 'Tab':
       // The active option is taken, then focus moves on as usual.
-      choose(flat.value[activeIndex.value])
+      choose(activeOption.value)
       return
+    default:
+      // A space can be part of what is being typed ("New Y…").
+      if (typeahead.onKeydown(event)) return
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      choose(activeOption.value)
   }
-  if (typeahead.onKeydown(event)) return
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    choose(flat.value[activeIndex.value])
-  }
+  event.preventDefault()
 }
 
 const toggle = (): void => {
   if (open.value) hide()
-  else show()
+  else listbox.show()
 }
 
 defineExpose({
@@ -301,7 +232,7 @@ defineExpose({
     <template #default="field">
       <div
         class="sora-input sora-select"
-        :style="isNative ? undefined : { 'anchor-name': anchor }"
+        :style="isNative ? undefined : { 'anchor-name': listbox.anchor }"
         :data-native="isNative ? '' : undefined"
         :data-open="open ? '' : undefined"
         :data-invalid="field.invalid ? '' : undefined"
@@ -317,7 +248,7 @@ defineExpose({
           :disabled="disabled"
           :required="required"
           :data-placeholder="modelValue == null ? '' : undefined"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @change="onNativeChange"
         >
@@ -353,19 +284,15 @@ defineExpose({
             aria-labelledby back to that same label crashes Firefox's name computation.
           -->
           <button
-            v-bind="triggerAttrs"
+            v-bind="{ ...attrs.visible, ...listbox.attrs.value }"
             :id="field.id"
             :ref="control.setElement"
             type="button"
-            role="combobox"
             class="sora-input__control sora-select__control sora-select__trigger"
             aria-haspopup="listbox"
             :disabled="disabled"
-            :aria-expanded="open ? 'true' : 'false'"
-            :aria-controls="listId"
-            :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-            :aria-required="required ? 'true' : undefined"
-            :aria-invalid="field.invalid ? 'true' : undefined"
+            :aria-required="required || undefined"
+            :aria-invalid="field.invalid || undefined"
             :aria-describedby="control.describedBy(field.describedBy)"
             @click="toggle"
             @keydown="onKeydown"
@@ -378,7 +305,8 @@ defineExpose({
           </button>
           <!-- Form participation (submission, `required`, autofill): never seen, never tabbed to. -->
           <select
-            v-bind="formAttrs"
+            v-if="attrs.form"
+            v-bind="attrs.form"
             class="sora-select__form-control"
             aria-hidden="true"
             tabindex="-1"
@@ -390,10 +318,10 @@ defineExpose({
           >
             <option value="" :selected="modelValue == null" />
             <option
-              v-for="option in flat"
-              :key="option.value"
-              :value="String(option.value)"
-              :selected="option.value === modelValue"
+              v-for="[value, option] in byValue"
+              :key="value"
+              :value="value"
+              :selected="value === selectedValue"
             >
               {{ option.label }}
             </option>
@@ -403,17 +331,10 @@ defineExpose({
       </div>
       <SoraListbox
         v-if="!isNative"
-        v-model:open="open"
         class="sora-select__popup"
-        :id="listId"
+        :listbox="listbox"
         :labelledby="label || slots.label ? field.labelId : undefined"
-        :anchor="anchor"
-        :sections="sections"
-        :active-index="activeIndex"
-        :is-selected="(option) => option.value === modelValue"
-        :option-id="optionId"
         @choose="choose"
-        @activate="activeIndex = $event"
       >
         <template v-if="slots.option" #option="slotProps">
           <slot name="option" v-bind="slotProps" />

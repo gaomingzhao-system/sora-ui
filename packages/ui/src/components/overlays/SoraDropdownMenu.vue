@@ -4,6 +4,7 @@ import { usePopover } from '../../composables/use-overlay.ts'
 import { isItemDisabled, useRovingFocus } from '../../composables/use-roving-focus.ts'
 import { useTypeahead } from '../../composables/use-typeahead.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
+import { toGroups } from '../../internal/collections.ts'
 import { activeElement } from '../../internal/focus.ts'
 import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type {
@@ -93,24 +94,10 @@ const anchor = anchorName(`${id}-anchor`)
 const isGroup = (entry: T | SoraMenuGroup<T>): entry is SoraMenuGroup<T> => 'items' in entry
 
 // Consecutive plain items form an unnamed group; explicit groups keep their label.
-const groups = computed<SoraMenuGroup<T>[]>(() => {
-  const result: SoraMenuGroup<T>[] = []
-  let loose: T[] | undefined
-  for (const entry of items) {
-    if (isGroup(entry)) {
-      loose = undefined
-      result.push(entry)
-    } else {
-      if (!loose) {
-        loose = []
-        result.push({ items: loose })
-      }
-      loose.push(entry)
-    }
-  }
-  return result
-})
+const groups = computed(() => toGroups<T, SoraMenuGroup<T>>(items, isGroup, (run) => ({ items: run })))
 const flat = computed(() => groups.value.flatMap((group) => group.items))
+/** Where a link item leads; `undefined` for an action and for a disabled item, which are buttons. */
+const hrefOf = (item: T): string | undefined => (item.disabled ? undefined : item.href || undefined)
 
 const menu = useTemplateRef<HTMLElement>('menu')
 const popover = usePopover({ element: () => menu.value, open })
@@ -132,7 +119,7 @@ const typeahead = useTypeahead({
 /** Which item receives focus when the menu opens. */
 let focusOnOpen: 'first' | 'last' = 'first'
 
-const show = async (target: 'first' | 'last' = 'first'): Promise<void> => {
+const show = (target: 'first' | 'last' = 'first'): void => {
   if (disabled) return
   focusOnOpen = target
   open.value = true
@@ -165,14 +152,14 @@ const onToggle = (event: Event): void => {
 const onTriggerKeydown = (event: KeyboardEvent): void => {
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    void show(event.key === 'ArrowUp' ? 'last' : 'first')
+    show(event.key === 'ArrowUp' ? 'last' : 'first')
   } else if (event.key === 'Enter' || event.key === ' ') {
     // From the keyboard the menu opens in this task, with focus on its first
     // item, so the next key already acts inside it. (A click goes through the
     // native invoker; its `toggle` event arrives one task later.)
     event.preventDefault()
     if (open.value) close()
-    else void show('first')
+    else show()
   }
 }
 
@@ -216,7 +203,7 @@ const bindings = computed<SoraTriggerBindings>(() => ({
       // A native invoker toggles the menu itself; focus then moves in when it opens.
       if (isNativeInvoker(event.currentTarget)) focusOnOpen = 'first'
       else if (open.value) close()
-      else void show('first')
+      else if (!popover.isClosing()) show()
     },
     keydown: onTriggerKeydown,
   },
@@ -224,7 +211,7 @@ const bindings = computed<SoraTriggerBindings>(() => ({
   open: open.value,
 }))
 
-defineExpose({ open: () => show('first'), close })
+defineExpose({ open: () => show(), close })
 </script>
 
 <template>
@@ -267,16 +254,16 @@ defineExpose({ open: () => show('first'), close })
       <div class="sora-menu__group" role="group" :aria-label="group.label">
         <div v-if="group.label" class="sora-menu__label" aria-hidden="true">{{ group.label }}</div>
         <component
-          :is="item.href && !item.disabled ? 'a' : 'button'"
+          :is="hrefOf(item) ? 'a' : 'button'"
           v-for="item in group.items"
           :key="item.id"
           class="sora-menu__item"
           role="menuitem"
           tabindex="-1"
-          :type="item.href && !item.disabled ? undefined : 'button'"
-          :href="item.href && !item.disabled ? item.href : undefined"
+          :type="hrefOf(item) ? undefined : 'button'"
+          :href="hrefOf(item)"
           :data-color="item.color ?? 'neutral'"
-          :aria-disabled="item.disabled ? 'true' : undefined"
+          :aria-disabled="item.disabled || undefined"
           :aria-keyshortcuts="item.shortcut?.join('+')"
           @click="activate(item, $event)"
         >

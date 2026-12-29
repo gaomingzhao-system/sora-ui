@@ -1,5 +1,12 @@
 <script setup lang="ts" vapor>
-import { computed, onBeforeUnmount, shallowReactive, watch, type InputHTMLAttributes } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  shallowReactive,
+  watch,
+  watchPostEffect,
+  type InputHTMLAttributes,
+} from 'vue'
 import { useControl } from '../../composables/use-control.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconClose, iconFile, iconUpload } from '../../internal/icons.ts'
@@ -85,7 +92,7 @@ const writeFiles = (files: readonly File[]): void => {
   element.files = transfer.files
 }
 const files = computed<readonly File[]>(() => modelValue ?? [])
-watch(files, writeFiles, { flush: 'post' })
+watchPostEffect(() => writeFiles(files.value))
 
 // A native form reset empties the input without firing `change`.
 watch(
@@ -190,7 +197,7 @@ defineExpose({
             :accept="accept"
             :disabled="disabled"
             :required="required"
-            :aria-invalid="field.invalid ? 'true' : undefined"
+            :aria-invalid="field.invalid || undefined"
             :aria-describedby="control.describedBy(field.describedBy)"
             @change="onChange"
           />

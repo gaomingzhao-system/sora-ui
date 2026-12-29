@@ -140,7 +140,7 @@ defineExpose({
     ref="element"
     class="sora-form"
     novalidate
-    :aria-busy="of.isSubmitting ? 'true' : undefined"
+    :aria-busy="of.isSubmitting || undefined"
     @submit="onSubmit"
     @reset="onReset"
   >

@@ -96,7 +96,7 @@ defineExpose({
         class="sora-input__button"
         :disabled="disabled"
         :aria-label="t('password.show')"
-        :aria-pressed="revealed ? 'true' : 'false'"
+        :aria-pressed="revealed"
         @click="revealed = !revealed"
       >
         <SoraIcon :icon="revealed ? iconEyeOff : iconEye" />

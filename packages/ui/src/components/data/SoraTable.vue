@@ -1,5 +1,12 @@
 <script setup lang="ts" vapor generic="Row extends object">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, type HTMLAttributes } from 'vue'
+import {
+  computed,
+  onWatcherCleanup,
+  shallowRef,
+  useTemplateRef,
+  watchPostEffect,
+  type HTMLAttributes,
+} from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconSort, iconSortAscending, iconSortDescending } from '../../internal/icons.ts'
@@ -89,7 +96,6 @@ defineSlots<
 >()
 
 const defaults = useSoraDefaults('table')
-const resolvedSize = computed(() => size ?? defaults().size)
 const { t, formatNumber } = useSoraLocale()
 const captionId = `${useSoraId()}-caption`
 
@@ -105,6 +111,8 @@ const display = (value: unknown): string => {
 }
 
 // ------------------------------------------------------------------- sorting
+const SORT_ICONS = { ascending: iconSortAscending, descending: iconSortDescending, none: iconSort } as const
+
 const ariaSort = (column: SoraTableColumn<Row>): 'ascending' | 'descending' | 'none' | undefined => {
   if (!column.sortable) return undefined
   return sort.value?.key === column.key ? sort.value.direction : 'none'
@@ -150,23 +158,21 @@ const columnCount = computed(() => columns.length + (selectable ? 1 : 0))
 // Whether the table overflows cannot be known from CSS, so a ResizeObserver
 // decides when the wrapper must become a focusable, labelled scroll region.
 const wrap = useTemplateRef<HTMLElement>('wrap')
+const table = useTemplateRef<HTMLElement>('table')
 const scrollable = shallowRef(false)
-let observer: ResizeObserver | undefined
 
-const measure = (): void => {
-  const element = wrap.value
-  if (element) scrollable.value = element.scrollWidth > element.clientWidth + 1
-}
-
-onMounted(() => {
-  const element = wrap.value
-  if (!element) return
-  observer = new ResizeObserver(measure)
-  observer.observe(element)
-  if (element.firstElementChild) observer.observe(element.firstElementChild)
-  measure()
+watchPostEffect(() => {
+  const outer = wrap.value
+  const inner = table.value
+  if (!outer || !inner) return
+  // It reports once at the start too, after layout and before the first paint.
+  const observer = new ResizeObserver(() => {
+    scrollable.value = outer.scrollWidth > outer.clientWidth + 1
+  })
+  observer.observe(outer)
+  observer.observe(inner)
+  onWatcherCleanup(() => observer.disconnect())
 })
-onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -180,10 +186,11 @@ onBeforeUnmount(() => observer?.disconnect())
   >
     <!-- A real table: no grid role, because cells are not an interactive grid. -->
     <table
+      ref="table"
       class="sora-table"
-      :data-size="resolvedSize"
+      :data-size="size ?? defaults().size"
       :data-striped="striped ? '' : undefined"
-      :aria-busy="loading ? 'true' : undefined"
+      :aria-busy="loading || undefined"
     >
       <caption
         v-if="caption"
@@ -221,16 +228,7 @@ onBeforeUnmount(() => observer?.disconnect())
               @click="cycleSort(column)"
             >
               <span><slot name="header" :column="column">{{ column.header }}</slot></span>
-              <SoraIcon
-                :icon="
-                  ariaSort(column) === 'ascending'
-                    ? iconSortAscending
-                    : ariaSort(column) === 'descending'
-                      ? iconSortDescending
-                      : iconSort
-                "
-                class="sora-table__sort-icon"
-              />
+              <SoraIcon :icon="SORT_ICONS[ariaSort(column) ?? 'none']" class="sora-table__sort-icon" />
             </button>
             <slot v-else name="header" :column="column">{{ column.header }}</slot>
           </th>
@@ -261,26 +259,40 @@ onBeforeUnmount(() => observer?.disconnect())
               @update:model-value="toggleRow(keys[index] ?? index, $event)"
             />
           </td>
-          <component
-            :is="column.rowHeader ? 'th' : 'td'"
-            v-for="column in columns"
-            :key="column.key"
-            class="sora-table__cell"
-            :scope="column.rowHeader ? 'row' : undefined"
-            :data-align="column.align ?? 'start'"
-          >
-            <slot
-              :name="`cell-${column.key}`"
-              :row="row"
-              :column="column"
-              :value="valueOf(row, column)"
-              :index="index"
+          <!-- Two plain elements: `<component :is>` costs a sixth of the time a table takes to mount. -->
+          <template v-for="column in columns" :key="column.key">
+            <th
+              v-if="column.rowHeader"
+              scope="row"
+              class="sora-table__cell"
+              :data-align="column.align ?? 'start'"
             >
-              <slot name="cell" :row="row" :column="column" :value="valueOf(row, column)" :index="index">
-                {{ display(valueOf(row, column)) }}
+              <slot
+                :name="`cell-${column.key}`"
+                :row="row"
+                :column="column"
+                :value="valueOf(row, column)"
+                :index="index"
+              >
+                <slot name="cell" :row="row" :column="column" :value="valueOf(row, column)" :index="index">
+                  {{ display(valueOf(row, column)) }}
+                </slot>
               </slot>
-            </slot>
-          </component>
+            </th>
+            <td v-else class="sora-table__cell" :data-align="column.align ?? 'start'">
+              <slot
+                :name="`cell-${column.key}`"
+                :row="row"
+                :column="column"
+                :value="valueOf(row, column)"
+                :index="index"
+              >
+                <slot name="cell" :row="row" :column="column" :value="valueOf(row, column)" :index="index">
+                  {{ display(valueOf(row, column)) }}
+                </slot>
+              </slot>
+            </td>
+          </template>
         </tr>
       </tbody>
     </table>

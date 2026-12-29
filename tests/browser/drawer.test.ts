@@ -134,6 +134,17 @@ describe('SoraDrawer: opening and closing', () => {
     expect(getComputedStyle(document.documentElement).overflow).toBe('hidden')
   })
 
+  it('is not closed by a file picker inside it that is cancelled', async () => {
+    const state = setup()
+    const element = await open(state)
+    // `cancel` bubbles from `<input type="file">`, unlike the one of the dialog itself.
+    element.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(dialog().open).toBe(true)
+    expect(state.open).toBe(true)
+    expect(state.closes).toEqual([])
+  })
+
   it('opens fully by default, like a large detent', async () => {
     const state = setup()
     await open(state)

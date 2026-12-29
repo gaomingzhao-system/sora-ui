@@ -26,12 +26,15 @@ export interface InputsState {
   disabled: boolean
   describedBy: string | undefined
   controlAttrs: SoraControlAttrs | undefined
+  /** `controlAttrs` of the dropdown-mode date input. */
+  pickerAttrs: SoraControlAttrs | undefined
   events: string[]
   showInput: boolean
   textarea: string
   password: string
   revealed: boolean
   amount: number | null | undefined
+  step: number | 'any'
   date: string | null
   checked: boolean | null
   mixed: boolean
@@ -45,6 +48,7 @@ export interface InputsState {
   pickedDate: string | null
   /** The inputs with suggestions (dropdown and native). */
   city: string
+  cities: readonly string[]
   volume: number
   files: File[]
   previews: boolean
@@ -69,7 +73,6 @@ const plans: SoraOption<number>[] = [
   { value: 2, label: 'Team' },
   { value: 3, label: 'Enterprise', disabled: true },
 ]
-const cities = ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse']
 const countries: (SoraOption<number> | SoraOptionGroup<number>)[] = [
   { value: 81, label: 'Japan' },
   { value: 33, label: 'France' },
@@ -155,25 +158,23 @@ defineExpose({
     label="Seats"
     :min="0"
     :max="10"
-    :step="0.5"
+    :step="state.step"
     controls
     name="seats"
   />
   <SoraDateInput v-model="state.date" data-testid="date" label="Start" min="2026-01-01" name="start" native />
-  <SoraDateInput
-    v-model="state.pickedDate"
-    data-testid="date-picker"
-    label="Arrival"
-    min="2026-11-03"
-    max="2027-01-20"
-    name="arrival"
+  <SoraInput
+    v-model="state.city"
+    data-testid="suggest"
+    label="City"
+    :suggestions="state.cities"
+    :disabled="state.disabled"
   />
-  <SoraInput v-model="state.city" data-testid="suggest" label="City" :suggestions="cities" />
   <SoraInput
     v-model="state.city"
     data-testid="suggest-native"
     label="City (native)"
-    :suggestions="cities"
+    :suggestions="state.cities"
     native
   />
 
@@ -220,7 +221,7 @@ defineExpose({
     name="country"
     native
   />
-  <form data-testid="select-form" @submit.prevent>
+  <form data-testid="picker-form" @submit.prevent>
     <SoraSelect
       v-model="state.countryPick"
       data-testid="select-dropdown"
@@ -229,7 +230,18 @@ defineExpose({
       hint="Where to ship"
       placeholder="Choose"
       name="destination"
+      :disabled="state.disabled"
       @change="state.events.push('select:change')"
+    />
+    <SoraDateInput
+      v-model="state.pickedDate"
+      data-testid="date-picker"
+      label="Arrival"
+      min="2026-11-03"
+      max="2027-01-20"
+      name="arrival"
+      :disabled="state.disabled"
+      :control-attrs="state.pickerAttrs"
     />
   </form>
   <SoraSlider

@@ -1,10 +1,14 @@
 <script setup lang="ts" vapor>
-import { computed, shallowRef, useTemplateRef, watch, type InputHTMLAttributes } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useOpened } from '../../composables/use-overlay.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
+import { splitFormAttrs } from '../../internal/attributes.ts'
 import { parseDate, toUtc } from '../../internal/dates.ts'
+import { notifyChange } from '../../internal/events.ts'
 import { iconCalendar, iconClose } from '../../internal/icons.ts'
+import { dateFormat } from '../../internal/intl.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
 import SoraPopover from '../overlays/SoraPopover.vue'
@@ -85,36 +89,27 @@ const read = (event: Event): void => {
 }
 
 // ------------------------------------------------------------------- dropdown
+const attrs = computed(() =>
+  splitFormAttrs(control.nativeAttrs.value, required || min !== undefined || max !== undefined),
+)
 const open = shallowRef(false)
+const opened = useOpened(open)
 const calendar = useTemplateRef<{ focus(): void }>('calendar')
 
 const selected = computed(() => parseDate(modelValue))
 const display = computed(() =>
   selected.value
-    ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        toUtc(selected.value),
-      )
+    ? dateFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(toUtc(selected.value))
     : (placeholder ?? t('date.placeholder')),
 )
 const clearable = computed(() => !required && !disabled && modelValue != null)
 
-/** Form participation belongs to the hidden date input; everything else to the visible button. */
-const FORM_KEYS = new Set(['name', 'form', 'autocomplete'])
-const triggerAttrs = computed(() =>
-  Object.fromEntries(Object.entries(control.nativeAttrs.value).filter(([key]) => !FORM_KEYS.has(key))),
-)
-const formAttrs = computed(() =>
-  Object.fromEntries(Object.entries(control.nativeAttrs.value).filter(([key]) => FORM_KEYS.has(key))),
-)
-
 /** Commit a date, as the native field does: value, then `input` and `change` events. */
 const commit = (value: string | null): void => {
-  if (value !== (modelValue ?? null)) {
-    emit('update:modelValue', value)
-    const element = control.element.value
-    element?.dispatchEvent(new Event('input', { bubbles: true }))
-    element?.dispatchEvent(new Event('change', { bubbles: true }))
-  }
+  if (value === (modelValue ?? null)) return
+  emit('update:modelValue', value)
+  // Once the form holds the new value: it may send itself on `change`.
+  void nextTick(() => notifyChange(control.element.value))
 }
 
 const choose = (value: string): void => {
@@ -136,6 +131,13 @@ watch(
   },
   { flush: 'post' },
 )
+// The calendar has the focus then, so disabling the field does not take it away.
+watch(
+  () => disabled,
+  () => {
+    open.value = false
+  },
+)
 
 const onTriggerKeydown = (event: KeyboardEvent): void => {
   if (disabled) return
@@ -151,11 +153,6 @@ const onTriggerKeydown = (event: KeyboardEvent): void => {
 /** Tabbing (or clicking) out of the calendar closes it, as leaving a native picker does. */
 const onCalendarLeave = (next: Element): void => {
   if (next !== control.element.value) open.value = false
-}
-
-const setTrigger = (bind: (element: unknown) => void) => (element: unknown) => {
-  bind(element)
-  control.setElement(element)
 }
 
 defineExpose({
@@ -205,7 +202,7 @@ defineExpose({
           :max="max"
           :disabled="disabled"
           :required="required"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="read"
         />
@@ -223,7 +220,8 @@ defineExpose({
           >
             <!-- Form participation (submission, `required`, `min`/`max`): never seen, never tabbed to. -->
             <input
-              v-bind="formAttrs"
+              v-if="attrs.form"
+              v-bind="attrs.form"
               class="sora-date__form-control"
               type="date"
               aria-hidden="true"
@@ -237,17 +235,16 @@ defineExpose({
               @focus="control.element.value?.focus()"
             />
             <button
-              v-bind="{ ...triggerAttrs, ...trigger.attrs }"
+              v-bind="{ ...attrs.visible, ...trigger.attrs }"
               :id="field.id"
-              :ref="setTrigger(trigger.ref)"
+              :ref="control.setElement"
               type="button"
               role="combobox"
               class="sora-input__control sora-date__trigger"
               :disabled="disabled"
-              :aria-required="required ? 'true' : undefined"
-              :aria-invalid="field.invalid ? 'true' : undefined"
+              :aria-required="required || undefined"
+              :aria-invalid="field.invalid || undefined"
               :aria-describedby="control.describedBy(field.describedBy)"
-              @click="trigger.on.click"
               @keydown="onTriggerKeydown"
             >
               <time v-if="selected" class="sora-date__value" :datetime="modelValue ?? undefined">
@@ -272,6 +269,7 @@ defineExpose({
           </div>
         </template>
         <SoraCalendar
+          v-if="opened"
           ref="calendar"
           :model-value="modelValue"
           :min="min"

@@ -50,15 +50,16 @@ const current = computed(() => Math.min(Math.max(1, Math.floor(page.value)), cou
 const entries = computed<(number | null)[]>(() => {
   const last = count.value
   const wanted = new Set<number>()
-  for (let index = 1; index <= Math.min(boundaries, last); index++) wanted.add(index)
-  for (let index = Math.max(1, last - boundaries + 1); index <= last; index++) wanted.add(index)
-  for (let index = current.value - siblings; index <= current.value + siblings; index++) {
-    if (index >= 1 && index <= last) wanted.add(index)
+  const want = (from: number, to: number): void => {
+    for (let index = Math.max(1, from); index <= Math.min(to, last); index++) wanted.add(index)
   }
-  const sorted = [...wanted].toSorted((a, b) => a - b)
+  want(1, boundaries)
+  want(current.value - siblings, current.value + siblings)
+  want(last - boundaries + 1, last)
+
   const result: (number | null)[] = []
   let previous = 0
-  for (const value of sorted) {
+  for (const value of [...wanted].toSorted((a, b) => a - b)) {
     // A gap of exactly one page is shown as that page, not as an ellipsis.
     if (value - previous === 2) result.push(previous + 1)
     else if (value - previous > 2) result.push(null)

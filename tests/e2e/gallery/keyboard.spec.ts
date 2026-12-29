@@ -274,3 +274,18 @@ test('toasts are announced politely or assertively and can be dismissed', async 
   await expect(region.getByText('Changes saved')).toHaveCount(0)
   await expect(region.getByRole('alert')).toContainText('Connection lost')
 })
+
+test('dropdown pickers: a form that stops at the hidden native control focuses the visible one', async ({
+  page,
+}) => {
+  await openGallery(page, 'components')
+  for (const picker of ['select', 'date']) {
+    const hidden = page.locator(`.sora-${picker}__form-control`).first()
+    const visible = page.locator(`[id="${await hidden.getAttribute('data-sora-control')}"]`)
+    await hidden.evaluate((control: HTMLInputElement | HTMLSelectElement) => {
+      control.setCustomValidity('Invalid')
+      control.reportValidity()
+    })
+    await expect(visible, picker).toBeFocused()
+  }
+})

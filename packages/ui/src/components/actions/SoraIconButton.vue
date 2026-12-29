@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
+import { useTemplateRef, type ButtonHTMLAttributes } from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import type { SoraColor, SoraIconDefinition, SoraSize, SoraVariant } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
@@ -38,9 +38,6 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('iconButton')
-const resolvedVariant = computed(() => variant ?? defaults().variant)
-const resolvedColor = computed(() => color ?? defaults().color)
-const resolvedSize = computed(() => size ?? defaults().size)
 
 const button = useTemplateRef('button')
 
@@ -57,9 +54,9 @@ defineExpose({
     ref="button"
     class="sora-icon-button"
     :aria-label="label"
-    :variant="resolvedVariant"
-    :color="resolvedColor"
-    :size="resolvedSize"
+    :variant="variant ?? defaults().variant"
+    :color="color ?? defaults().color"
+    :size="size ?? defaults().size"
     :type="type"
     :disabled="disabled"
     :loading="loading"

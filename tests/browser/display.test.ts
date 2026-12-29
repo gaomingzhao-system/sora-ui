@@ -155,7 +155,7 @@ describe('SoraSeparator', () => {
     expect(separator.hasAttribute('role')).toBe(false)
     expect(separator.getAttribute('aria-orientation')).toBe('vertical')
     // Drawn as a one-pixel rule without the UA border and margins.
-    expect(getComputedStyle(separator).borderTopStyle).toBe('none')
+    expect(getComputedStyle(separator).borderTopWidth).toBe('0px')
     expect(getComputedStyle(separator).marginTop).toBe('0px')
     const labelled = q('separator-label')
     expect(labelled.tagName).toBe('DIV')

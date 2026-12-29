@@ -219,9 +219,13 @@ describe('SoraToastProvider', () => {
 
   it('dismisses automatically after its duration, but keeps persistent toasts', async () => {
     const { toasts } = setup({ duration: 150 })
-    await userEvent.click(q('toast-add'))
-    await userEvent.click(q('toast-sticky'))
-    await flush()
+    // The pointer rests where no toast appears: over the region it would pause them.
+    await userEvent.hover(q('toast-add'))
+    // Short-lived toasts are raised and checked without leaving the task: a real
+    // click is a round trip to the browser driver and can outlast the toast.
+    q('toast-add').click()
+    q('toast-sticky').click()
+    await nextTick()
     expect(toasts()).toEqual(['Toast 1', 'Sticky'])
     await until(() => toasts().length === 1)
     await wait(250)
@@ -230,8 +234,9 @@ describe('SoraToastProvider', () => {
 
   it('pauses auto-dismissal while the pointer or focus is inside the region', async () => {
     const { toasts, region } = setup({ duration: 200 })
-    await userEvent.click(q('toast-add'))
-    await flush()
+    await userEvent.hover(q('toast-add'))
+    q('toast-add').click()
+    await nextTick()
     region().dispatchEvent(new PointerEvent('pointerenter'))
     await wait(450)
     expect(toasts()).toEqual(['Toast 1'])
@@ -239,12 +244,57 @@ describe('SoraToastProvider', () => {
     await until(() => toasts().length === 0)
 
     // Keyboard focus pauses it too.
-    await userEvent.click(q('toast-add'))
-    await flush()
+    q('toast-add').click()
+    await nextTick()
     $<HTMLButtonElement>('.sora-toast button').focus()
     await wait(450)
     expect(toasts()).toEqual(['Toast 2'])
     ;(document.activeElement as HTMLElement).blur()
+    await until(() => toasts().length === 0)
+  })
+
+  it('keeps a toast while it has the focus, also when the pointer leaves', async () => {
+    const { toasts, region } = setup({ duration: 200 })
+    await userEvent.hover(q('toast-add'))
+    q('toast-add').click()
+    await nextTick()
+    $<HTMLButtonElement>('.sora-toast button').focus()
+    region().dispatchEvent(new PointerEvent('pointerenter'))
+    region().dispatchEvent(new PointerEvent('pointerleave'))
+    await wait(450)
+    expect(toasts()).toEqual(['Toast 1'])
+    ;(document.activeElement as HTMLElement).blur()
+    await until(() => toasts().length === 0)
+  })
+
+  it('goes on after a toast that had the focus is dismissed, in browsers that do not report it as well', async () => {
+    const { toasts, region } = setup({ duration: 200 })
+    await userEvent.hover(q('toast-add'))
+    // Chromium sends `focusout` for a removed element; other browsers do not.
+    region().addEventListener('focusout', (event) => event.stopImmediatePropagation(), { capture: true })
+    q('toast-sticky').click()
+    q('toast-add').click()
+    await nextTick()
+    const dismiss = $<HTMLButtonElement>('.sora-toast button[aria-label="Dismiss notification"]')
+    dismiss.focus()
+    await wait(300)
+    expect(toasts()).toEqual(['Sticky', 'Toast 1'])
+    dismiss.click()
+    await until(() => toasts().length === 0)
+  })
+
+  it('dismisses a toast whose time was up when it was paused', async () => {
+    const { toasts, region } = setup({ duration: 50 })
+    await userEvent.hover(q('toast-add'))
+    q('toast-add').click()
+    await nextTick()
+    // The page is busy beyond the deadline; the pointer enters before the timer runs.
+    const busyUntil = performance.now() + 100
+    while (performance.now() < busyUntil);
+    region().dispatchEvent(new PointerEvent('pointerenter'))
+    await wait(50)
+    expect(toasts()).toEqual(['Toast 1'])
+    region().dispatchEvent(new PointerEvent('pointerleave'))
     await until(() => toasts().length === 0)
   })
 
@@ -296,7 +346,7 @@ describe('SoraToastProvider', () => {
 
   it('useToast() outside a provider fails with a clear message', () => {
     let message = ''
-    mountVapor(ToastOrphan, { props: { report: () => (text: string) => (message = text) } })
+    mountVapor(ToastOrphan, { props: { report: (text: string) => (message = text) } })
     expect(message).toMatch(/SoraToastProvider/)
   })
 })

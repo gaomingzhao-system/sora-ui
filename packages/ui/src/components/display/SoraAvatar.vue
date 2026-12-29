@@ -26,7 +26,6 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('avatar')
-const resolvedSize = computed(() => size ?? defaults().size)
 
 const failed = shallowRef(false)
 watch(
@@ -50,7 +49,7 @@ const derivedInitials = computed(() => {
 <template>
   <span
     class="sora-avatar"
-    :data-size="resolvedSize"
+    :data-size="size ?? defaults().size"
     :data-shape="shape"
     :role="!showImage && name ? 'img' : undefined"
     :aria-label="!showImage && name ? name : undefined"

@@ -200,6 +200,30 @@ describe('serialisation', () => {
     )
   })
 
+  it('includes token overrides, with one value for both schemes', () => {
+    const overridden = resolveTheme({
+      tokens: { both: { '--sora-focus-width': '3px' }, dark: { '--sora-canvas': 'black' } },
+    })
+    const vars = themeToVars(overridden)
+    expect(vars['--sora-focus-width']).toBe('3px')
+    expect(vars['--sora-canvas']).toMatch(/^light-dark\(.+, black\)$/)
+    expect(themeToCss(overridden)).toContain(`--sora-canvas: ${vars['--sora-canvas']};`)
+  })
+
+  it('refuses an override for one scheme that is not a colour: `light-dark()` would make it invalid', () => {
+    for (const name of [
+      '--sora-border-width',
+      '--sora-shadow-md',
+      '--sora-control-md',
+      '--sora-radius-md',
+    ] as const) {
+      expect(() => resolveTheme({ tokens: { dark: { [name]: '2px' } } }), name).toThrow(/not a colour/)
+    }
+    for (const name of ['--sora-hover', '--sora-primary', '--sora-of-the-application'] as const) {
+      expect(() => resolveTheme({ tokens: { light: { [name]: 'red' } } }), name).not.toThrow()
+    }
+  })
+
   it('matches the generated stylesheet committed in the ui package', async () => {
     const generated = await readFile(
       new URL('../../packages/ui/src/styles/theme.generated.css', import.meta.url),

@@ -1,4 +1,5 @@
 <script setup lang="ts" vapor>
+import { computed } from 'vue'
 import {
   SoraAccordion,
   SoraBreadcrumbs,
@@ -13,6 +14,10 @@ import {
 
 export interface NavigationState {
   tab: string
+  /** Label of the first tab. */
+  firstTab: string
+  /** The other tabs in the opposite order. */
+  tabsReversed: boolean
   activation: 'automatic' | 'manual'
   orientation: 'horizontal' | 'vertical'
   open: string[]
@@ -35,12 +40,15 @@ interface Question extends SoraAccordionItem {
   value: string
 }
 
-const tabs: Section[] = [
-  { value: 'profile', label: 'Profile', icon: iconUser },
+const others: Section[] = [
   { value: 'billing', label: 'Billing' },
   { value: 'team', label: 'Team', disabled: true },
   { value: 'security', label: 'Security' },
 ]
+const tabs = computed<Section[]>(() => [
+  { value: 'profile', label: state.firstTab, icon: iconUser },
+  ...(state.tabsReversed ? others.toReversed() : others),
+])
 
 const questions: Question[] = [
   { value: 'q1', label: 'What is included?', content: 'Everything in the catalogue.' },
@@ -83,6 +91,7 @@ const trail: SoraBreadcrumbItem[] = [
     <template #content="{ item, open }">
       <span v-if="item.value === 'q2'" :data-testid="`panel-${item.value}`" :data-open="open">
         <a href="#theme" data-testid="panel-link">Read the theming guide</a>
+        <input data-testid="panel-field" aria-label="Question" value="How?" />
       </span>
       <span v-else :data-testid="`panel-${item.value}`">{{ item.content }}</span>
     </template>

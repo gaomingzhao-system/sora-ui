@@ -1,12 +1,13 @@
 <script setup lang="ts" vapor>
-import { computed, shallowRef, type InputHTMLAttributes } from 'vue'
+import { computed, nextTick, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useListbox } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
-import { createMatcher, moveIndex } from '../../internal/collections.ts'
-import { anchorName, useSoraId } from '../../internal/ids.ts'
+import { createMatcher } from '../../internal/collections.ts'
+import { isComposing } from '../../internal/events.ts'
 import type { SoraControlAttrs, SoraOption, SoraSize } from '../../types/common.ts'
-import SoraListbox, { type SoraListboxSection } from './internal/SoraListbox.vue'
+import SoraListbox from './internal/SoraListbox.vue'
 import SoraField from './SoraField.vue'
 
 export interface SoraInputProps
@@ -71,9 +72,20 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
+/** True until the application has answered what was typed: it may accept, rewrite or refuse it. */
+let typing = false
+
 const model = computed({
   get: () => modelValue ?? '',
-  set: (value: string) => emit('update:modelValue', value),
+  set: (value: string) => {
+    emit('update:modelValue', value)
+    // Typing shows what matches, now or once suggestions arrive. Nothing is highlighted before an arrow key.
+    listbox.show('none')
+    typing = true
+    void nextTick(() => {
+      typing = false
+    })
+  },
 })
 
 defineSlots<{
@@ -88,10 +100,6 @@ defineSlots<{
 const { t, locale, formatNumber } = useSoraLocale()
 const defaults = useSoraDefaults('control')
 const control = useControl<HTMLInputElement>(() => controlAttrs)
-const baseId = useSoraId()
-const listId = `${baseId}-suggestions`
-const anchor = anchorName(`${baseId}-anchor`)
-const optionId = (index: number): string => `${baseId}-suggestion-${index}`
 
 /** Which suggestion UI applies: none, the browser's list, or the Sora dropdown. */
 const mode = computed<'none' | 'native' | 'dropdown'>(() => {
@@ -99,85 +107,84 @@ const mode = computed<'none' | 'native' | 'dropdown'>(() => {
   return (native ?? defaults().native) ? 'native' : 'dropdown'
 })
 
-// ------------------------------------------------------------------- dropdown
-const open = shallowRef(false)
-const activeIndex = shallowRef(-1)
 const matcher = computed(() => createMatcher(locale.value))
-/** Suggestions containing the text (all of them while the field is empty). */
-const matches = computed<readonly string[]>(() => {
-  const text = model.value
-  const contains = matcher.value
-  return (suggestions ?? []).filter((suggestion) => contains(suggestion, text))
-})
-const sections = computed<SoraListboxSection<string>[]>(() => [
-  {
-    key: 'suggestions',
-    items: matches.value.map((suggestion, index) => ({
-      option: { value: suggestion, label: suggestion },
-      index,
-    })),
+/** The suggestions that contain the text (all of them while the field is empty). */
+const listbox = useListbox<string>({
+  entries: () => {
+    if (mode.value !== 'dropdown') return []
+    const contains = matcher.value
+    const text = model.value
+    return (suggestions ?? [])
+      .filter((suggestion) => contains(suggestion, text))
+      .map((suggestion) => ({ value: suggestion, label: suggestion }))
   },
-])
+  selected: () => model.value,
+  hideEmpty: true,
+})
+const { open, activeOption } = listbox
+const datalistId = `${listbox.id}-native`
 
-const show = (): void => {
-  if (disabled || matches.value.length === 0) return
-  open.value = true
-}
+/**
+ * One `<input>` whatever the mode, because suggestions may arrive while
+ * someone is typing: a second element would take the focus and the caret away.
+ */
+const inputAttrs = computed(() => {
+  const attrs = control.nativeAttrs.value
+  if (mode.value === 'none') return attrs
+  if (mode.value === 'native') return { ...attrs, list: datalistId }
+  return { ...attrs, ...listbox.attrs.value, autocomplete: 'off', 'aria-autocomplete': 'list' as const }
+})
 
-const hide = (): void => {
-  open.value = false
-  activeIndex.value = -1
-}
+// The browser takes the focus from a disabled control only with its next frame.
+watch(() => disabled, listbox.hide)
 
-const pick = (option: SoraOption<string>): void => {
-  model.value = option.value
-  hide()
-}
+// The application can also set another text (it sent the form and cleared the field), which shows nothing.
+watch(model, (text) => {
+  if (!typing && text !== control.element.value?.value) listbox.hide()
+})
 
-const onInput = (): void => {
-  activeIndex.value = -1
-  // Typing shows what still matches; nothing matching closes the list.
-  if (matches.value.length > 0) show()
-  else hide()
+const choose = (option: SoraOption<string>): void => {
+  emit('update:modelValue', option.value)
+  listbox.hide()
 }
 
 const onKeydown = (event: KeyboardEvent): void => {
+  if (isComposing(event)) return
   switch (event.key) {
     case 'ArrowDown':
-      event.preventDefault()
-      if (!open.value) show()
-      else activeIndex.value = moveIndex(matches.value.length, activeIndex.value, 'next')
-      break
     case 'ArrowUp':
-      event.preventDefault()
-      if (!open.value) show()
-      else activeIndex.value = moveIndex(matches.value.length, activeIndex.value, 'previous')
+      if (mode.value !== 'dropdown') return
+      if (!open.value) listbox.show('none')
+      else listbox.move(event.key === 'ArrowDown' ? 'next' : 'previous')
       break
-    case 'Enter': {
-      const suggestion = open.value ? matches.value[activeIndex.value] : undefined
-      if (suggestion === undefined) break
-      // Enter takes the highlighted suggestion instead of submitting the form.
-      event.preventDefault()
-      pick({ value: suggestion, label: suggestion })
+    case 'Enter':
+      // Enter takes the highlighted suggestion. Without one the text stands, and the form may be submitted.
+      if (!activeOption.value) {
+        listbox.hide()
+        return
+      }
+      choose(activeOption.value)
+      break
+    case 'Escape': {
+      const wasOpen = open.value
+      listbox.hide()
+      if (!wasOpen) return
+      // Close only the list, not a surrounding dialog.
+      event.stopPropagation()
       break
     }
-    case 'Escape':
-      if (open.value) {
-        // Close only the list, not a surrounding dialog.
-        event.preventDefault()
-        event.stopPropagation()
-        hide()
-      }
-      break
     case 'Tab':
-      hide()
-      break
+      listbox.hide()
+      return
+    default:
+      return
   }
+  event.preventDefault()
 }
 
 // One polite announcement per open list.
 const announcement = computed(() =>
-  open.value ? t('combobox.count', { count: formatNumber(matches.value.length) }) : '',
+  open.value ? t('combobox.count', { count: formatNumber(listbox.options.value.length) }) : '',
 )
 
 defineExpose({
@@ -207,65 +214,36 @@ defineExpose({
     <template #default="field">
       <div
         class="sora-input"
-        :style="mode === 'dropdown' ? { 'anchor-name': anchor } : undefined"
+        :style="mode === 'dropdown' ? { 'anchor-name': listbox.anchor } : undefined"
         :data-invalid="field.invalid ? '' : undefined"
         :data-disabled="disabled ? '' : undefined"
       >
         <span v-if="$slots.leading" class="sora-input__affix"><slot name="leading" /></span>
         <input
-          v-if="mode === 'dropdown'"
-          v-bind="control.nativeAttrs.value"
+          v-bind="inputAttrs"
           :id="field.id"
           :ref="control.setElement"
           v-model="model"
           class="sora-input__control"
           :type="type"
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
           :disabled="disabled"
           :required="required"
-          :aria-expanded="open ? 'true' : 'false'"
-          :aria-controls="listId"
-          :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
-          @input="onInput"
           @keydown="onKeydown"
-          @blur="hide"
-        />
-        <input
-          v-else
-          v-bind="control.nativeAttrs.value"
-          :id="field.id"
-          :ref="control.setElement"
-          v-model="model"
-          class="sora-input__control"
-          :type="type"
-          :list="mode === 'native' ? listId : undefined"
-          :disabled="disabled"
-          :required="required"
-          :aria-invalid="field.invalid ? 'true' : undefined"
-          :aria-describedby="control.describedBy(field.describedBy)"
+          @blur="listbox.hide"
         />
         <span v-if="$slots.trailing" class="sora-input__affix"><slot name="trailing" /></span>
       </div>
-      <datalist v-if="mode === 'native'" :id="listId">
+      <datalist v-if="mode === 'native'" :id="datalistId">
         <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion" />
       </datalist>
       <template v-else-if="mode === 'dropdown'">
         <SoraListbox
-          v-model:open="open"
           class="sora-input__suggestions"
-          :id="listId"
-          :labelledby="field.labelId"
-          :anchor="anchor"
-          :sections="sections"
-          :active-index="activeIndex"
-          :is-selected="(option) => option.value === model"
-          :option-id="optionId"
-          @choose="pick"
-          @activate="activeIndex = $event"
+          :listbox="listbox"
+          :labelledby="label || $slots.label ? field.labelId : undefined"
+          @choose="choose"
         />
         <span class="sora-sr-only" role="status" aria-live="polite">{{ announcement }}</span>
       </template>

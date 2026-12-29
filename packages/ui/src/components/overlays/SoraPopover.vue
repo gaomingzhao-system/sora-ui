@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, shallowRef, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
+import { computed, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
 import { usePopover } from '../../composables/use-overlay.ts'
 import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type { SoraColor, SoraPlacement, SoraSize, SoraVariant } from '../../types/common.ts'
@@ -57,7 +57,6 @@ const anchor = anchorName(`${id}-anchor`)
 
 const panel = useTemplateRef<HTMLElement>('panel')
 const popover = usePopover({ element: () => panel.value, open })
-const triggerElement = shallowRef<HTMLElement | null>(null)
 
 const named = computed(() => Boolean(title) || Boolean(label))
 
@@ -80,13 +79,11 @@ const bindings = computed<SoraTriggerBindings>(() => ({
   on: {
     // A native invoker toggles by itself; anything else is toggled here.
     click: (event) => {
-      if (!isNativeInvoker(event.currentTarget)) toggle()
+      if (!isNativeInvoker(event.currentTarget) && !popover.isClosing()) toggle()
     },
     keydown: () => {},
   },
-  ref: (element) => {
-    triggerElement.value = element instanceof HTMLElement ? element : null
-  },
+  ref: () => {},
   open: open.value,
 }))
 

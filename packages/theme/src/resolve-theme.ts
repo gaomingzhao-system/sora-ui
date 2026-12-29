@@ -447,6 +447,17 @@ export const resolveTheme = (input: SoraConfigInput<string> = {}): SoraResolvedT
     '--sora-hit-min': '0px',
   }
 
+  // Both schemes share one value, and `light-dark()` only takes colours.
+  const known = { ...base, ...DENSITY.compact, ...RADIUS.md, ...MOTION.subtle }
+  for (const name of Object.keys({ ...config.tokens.light, ...config.tokens.dark }) as SoraTokenName[]) {
+    if (known[name]?.startsWith('color-mix(') === false) {
+      throw new Error(
+        `[@your-scope/theme] "${name}" is not a colour, so it cannot differ between light and dark. ` +
+          `Set it under tokens.both.`,
+      )
+    }
+  }
+
   return Object.freeze({
     config,
     colors: Object.freeze(colors),
@@ -465,9 +476,10 @@ const colorCss = (color: SoraColorToken): string => {
   return lightCss === darkCss ? lightCss : `light-dark(${lightCss}, ${darkCss})`
 }
 
-/** Every declaration of the resolved theme for the configured density/radius/motion. */
+/** Every declaration of the resolved theme for the configured density/radius/motion, with its token overrides. */
 export const themeToVars = (theme: SoraResolvedTheme): SoraDeclarations => {
   const { config } = theme
+  const { both, light, dark } = config.tokens
   const declarations: Record<SoraTokenName, string> = {}
   for (const color of theme.colors) declarations[color.name] = colorCss(color)
   Object.assign(
@@ -476,8 +488,15 @@ export const themeToVars = (theme: SoraResolvedTheme): SoraDeclarations => {
     theme.density[config.density],
     theme.radius[config.radius],
     theme.motion[config.motion],
-    config.tokens.both,
+    both,
   )
+  // An override for one scheme shares a single light-dark() value with whatever the other scheme has.
+  for (const name of new Set([...Object.keys(light), ...Object.keys(dark)]) as Set<SoraTokenName>) {
+    const lightValue = light[name] ?? declarations[name]
+    const darkValue = dark[name] ?? declarations[name]
+    if (lightValue !== undefined && darkValue !== undefined)
+      declarations[name] = `light-dark(${lightValue}, ${darkValue})`
+  }
   return Object.freeze(declarations)
 }
 
@@ -524,12 +543,12 @@ export const createThemeVars = (input: SoraConfigInput<string>): SoraDeclaration
     if (role === 'neutral') for (const name of NEUTRAL_DERIVED) names.add(name)
     if (role === 'info') names.add('--sora-focus')
   }
-  const pickScale = (scale: SoraDeclarations): void => {
-    for (const name of Object.keys(scale) as SoraTokenName[]) names.add(name)
+  const pick = (declarations: SoraDeclarations): void => {
+    for (const name of Object.keys(declarations) as SoraTokenName[]) names.add(name)
   }
-  if (input.density !== undefined) pickScale(theme.density[theme.config.density])
-  if (input.radius !== undefined) pickScale(theme.radius[theme.config.radius])
-  if (input.motion !== undefined) pickScale(theme.motion[theme.config.motion])
+  if (input.density !== undefined) pick(theme.density[theme.config.density])
+  if (input.radius !== undefined) pick(theme.radius[theme.config.radius])
+  if (input.motion !== undefined) pick(theme.motion[theme.config.motion])
   if (input.fonts !== undefined) {
     for (const name of [
       '--sora-font-sans',
@@ -541,19 +560,13 @@ export const createThemeVars = (input: SoraConfigInput<string>): SoraDeclaration
     }
   }
 
+  const { both, light, dark } = theme.config.tokens
+  for (const overrides of [both, light, dark]) pick(overrides)
+
   const result: Record<SoraTokenName, string> = {}
   for (const name of names) {
     const value = all[name]
     if (value !== undefined) result[name] = value
-  }
-  // Scheme-specific raw overrides collapse into one light-dark() value.
-  const { both, light, dark } = theme.config.tokens
-  Object.assign(result, both)
-  for (const name of new Set([...Object.keys(light), ...Object.keys(dark)]) as Set<SoraTokenName>) {
-    const lightValue = light[name] ?? both[name] ?? all[name]
-    const darkValue = dark[name] ?? both[name] ?? all[name]
-    if (lightValue !== undefined && darkValue !== undefined)
-      result[name] = `light-dark(${lightValue}, ${darkValue})`
   }
   return Object.freeze(result)
 }
@@ -566,6 +579,8 @@ const block = (
   const lines = Object.entries(declarations).map(([name, value]) => `${indent}  ${name}: ${value};`)
   return `${indent}${selector} {\n${lines.join('\n')}\n${indent}}`
 }
+
+const COLOR_SCHEMES = { light: 'light', dark: 'dark', system: 'light dark' } as const
 
 export interface ThemeCssOptions {
   /** Cascade layer that wraps the output. Default `theme.sora`. */
@@ -587,40 +602,19 @@ export const themeToCss = (theme: SoraResolvedTheme, options: ThemeCssOptions = 
   const layer = options.layer ?? 'theme.sora'
   const parts: string[] = []
 
-  const root: Record<string, string> = {}
-  if (config.colorMode === 'light') root['color-scheme'] = 'light'
-  else if (config.colorMode === 'dark') root['color-scheme'] = 'dark'
-  else if (config.colorMode === 'system') root['color-scheme'] = 'light dark'
-  Object.assign(root, themeToVars(theme))
-
-  // Scheme-specific raw overrides.
-  const schemeOverrides: Record<string, string> = {}
-  const { both, light, dark } = config.tokens
-  for (const name of new Set([...Object.keys(light), ...Object.keys(dark)]) as Set<SoraTokenName>) {
-    const lightValue = light[name] ?? both[name] ?? root[name]
-    const darkValue = dark[name] ?? both[name] ?? root[name]
-    if (lightValue !== undefined && darkValue !== undefined) {
-      schemeOverrides[name] = `light-dark(${lightValue}, ${darkValue})`
-    }
-  }
-  Object.assign(root, schemeOverrides)
-
-  parts.push(block(':where(:root, :host)', root))
-
   parts.push(
-    block(":where([data-sora-theme='light'])", { 'color-scheme': 'light' }),
-    block(":where([data-sora-theme='dark'])", { 'color-scheme': 'dark' }),
-    block(":where([data-sora-theme='system'])", { 'color-scheme': 'light dark' }),
+    block(':where(:root, :host)', {
+      ...(config.colorMode === 'inherit' ? {} : { 'color-scheme': COLOR_SCHEMES[config.colorMode] }),
+      ...themeToVars(theme),
+    }),
   )
-
-  for (const [name, declarations] of Object.entries(theme.density)) {
-    parts.push(block(`:where([data-sora-density='${name}'])`, declarations))
+  for (const [name, scheme] of Object.entries(COLOR_SCHEMES)) {
+    parts.push(block(`:where([data-sora-theme='${name}'])`, { 'color-scheme': scheme }))
   }
-  for (const [name, declarations] of Object.entries(theme.radius)) {
-    parts.push(block(`:where([data-sora-radius='${name}'])`, declarations))
-  }
-  for (const [name, declarations] of Object.entries(theme.motion)) {
-    parts.push(block(`:where([data-sora-motion='${name}'])`, declarations))
+  for (const setting of ['density', 'radius', 'motion'] as const) {
+    for (const [name, declarations] of Object.entries(theme[setting])) {
+      parts.push(block(`:where([data-sora-${setting}='${name}'])`, declarations))
+    }
   }
 
   // Explicit, complete variant map: `data-color` selects which intent a
@@ -649,11 +643,7 @@ export const themeToCss = (theme: SoraResolvedTheme, options: ThemeCssOptions = 
     ].join('\n'),
     [
       '  @media (prefers-reduced-motion: reduce) {',
-      block(
-        ':where(:root, :host, [data-sora-motion])',
-        { '--sora-duration-fast': '0ms', '--sora-duration-overlay': '0ms', '--sora-duration-sheet': '0ms' },
-        '    ',
-      ),
+      block(':where(:root, :host, [data-sora-motion])', theme.motion.none, '    '),
       '  }',
     ].join('\n'),
   )

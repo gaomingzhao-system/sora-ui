@@ -1,3 +1,4 @@
+import { SoraPopover } from '@your-scope/ui'
 import { nextTick, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -17,6 +18,8 @@ const setup = (overrides: Partial<OverlaysState> = {}) => {
     popoverOpen: false,
     manualOpen: false,
     customOpen: false,
+    customTag: 'button',
+    customMenuOpen: false,
     menuOpen: false,
     selected: [],
     ran: [],
@@ -101,6 +104,20 @@ describe('SoraDialog', () => {
     expect(state.dialogOpen).toBe(false)
     expect(state.closes).toEqual(['escape'])
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('is not closed by a file picker inside it that is cancelled', async () => {
+    const { state } = setup({ dialogOpen: true })
+    await flush()
+    // `cancel` bubbles from `<input type="file">`, unlike the one of the dialog itself.
+    q('dialog-first').dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }))
+    await flush()
+    expect(state.dialogOpen).toBe(true)
+    expect(q<HTMLDialogElement>('dialog').open).toBe(true)
+    // Nor is it taken for the reason when the browser closes the dialog later (`method="dialog"`).
+    q<HTMLDialogElement>('dialog').close()
+    await until(() => state.closes.length > 0)
+    expect(state.closes).toEqual(['programmatic'])
   })
 
   it('ignores Escape when closeOnEscape is false', async () => {
@@ -298,6 +315,20 @@ describe('SoraPopover', () => {
     expect(state.popoverOpen).toBe(false)
   })
 
+  it('tells its owner about every change, also an owner that does not follow', async () => {
+    const heard: boolean[] = []
+    mountVapor(SoraPopover, {
+      props: { triggerLabel: 'Open', open: false, 'onUpdate:open': (open: boolean) => heard.push(open) },
+    })
+    for (let round = 0; round < 2; round++) {
+      await userEvent.click($('[popovertarget]'))
+      await flush()
+      await press('{Escape}')
+      await flush()
+    }
+    expect(heard).toEqual([true, false, true, false])
+  })
+
   it('dismiss="manual" only closes through the model', async () => {
     const { state } = setup()
     const trigger = q('manual-trigger')
@@ -330,6 +361,25 @@ describe('SoraPopover', () => {
     expect(trigger.textContent).toBe('close')
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect(isPopoverOpen(panel)).toBe(true)
+  })
+
+  it.each(['button', 'span'] as const)('toggles with every click on a custom <%s>', async (customTag) => {
+    const { state } = setup({ customTag })
+    for (const [testId, key] of [
+      ['custom-trigger', 'customOpen'],
+      ['custom-menu-trigger', 'customMenuOpen'],
+    ] as const) {
+      const seen: boolean[] = []
+      for (let click = 0; click < 4; click++) {
+        await userEvent.click(q(testId))
+        await flush()
+        await wait(50)
+        const panel = referenced(q(testId), 'aria-controls')[0] as HTMLElement
+        expect(isPopoverOpen(panel), testId).toBe(state[key])
+        seen.push(state[key])
+      }
+      expect(seen, testId).toEqual([true, false, true, false])
+    }
   })
 })
 

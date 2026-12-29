@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import NavigationHarness, { type NavigationState } from './harness/NavigationHarness.vue'
-import { $, all, flush, press, q, referenced } from './support.ts'
+import { $, all, flush, press, q, referenced, until } from './support.ts'
 
 const setup = (overrides: Partial<NavigationState> = {}) => {
   const state = reactive<NavigationState>({
     tab: 'profile',
+    firstTab: 'Profile',
+    tabsReversed: false,
     activation: 'automatic',
     orientation: 'horizontal',
     open: ['q1'],
@@ -133,6 +135,29 @@ describe('SoraTabs', () => {
     expect(panel.left).toBeGreaterThanOrEqual(list.right)
   })
 
+  it('keeps the indicator on the selected tab when the other tabs change', async () => {
+    const { state } = setup({ tab: 'team' })
+    const centre = (element: Element): number => {
+      const box = element.getBoundingClientRect()
+      return box.left + box.width / 2
+    }
+    const follows = (): boolean =>
+      Math.abs(centre($('.sora-tabs__indicator', q('tabs'))) - centre(tab('Team'))) < 1
+    await until(follows)
+    // A longer label, as another language has it, moves the tab. The list keeps its size.
+    let before = centre(tab('Team'))
+    state.firstTab = 'Profile and personal settings'
+    await flush()
+    expect(centre(tab('Team'))).toBeGreaterThan(before + 10)
+    await until(follows)
+    // Another order moves it too, while every tab keeps its size.
+    before = centre(tab('Team'))
+    state.tabsReversed = true
+    await flush()
+    expect(Math.abs(centre(tab('Team')) - before)).toBeGreaterThan(2)
+    await until(follows)
+  })
+
   it('selects on click, ignores the disabled tab and follows the model', async () => {
     const { state } = setup()
     await userEvent.click(tab('Security'))
@@ -166,6 +191,21 @@ const openStates = (): boolean[] => items().map((element) => element.open)
 const toggled = (): Promise<void> => flush()
 
 describe('SoraAccordion', () => {
+  it('leaves arrow keys, Home and End to a field inside an item', async () => {
+    setup({ open: ['q2'] })
+    await toggled()
+    const field = q<HTMLInputElement>('panel-field')
+    field.focus()
+    for (const key of ['{ArrowDown}', '{ArrowUp}', '{Home}']) {
+      await press(key)
+      expect(document.activeElement, key).toBe(field)
+    }
+    // The key did what it does in a text field.
+    expect(field.selectionStart).toBe(0)
+    await press('{End}')
+    expect(field.selectionStart).toBe(field.value.length)
+  })
+
   it('is built from native details and summary elements', () => {
     setup()
     expect(items()).toHaveLength(4)

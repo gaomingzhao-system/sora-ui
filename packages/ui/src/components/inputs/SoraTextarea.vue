@@ -97,7 +97,7 @@ defineExpose({
         :data-autosize="autosize ? '' : undefined"
         :data-invalid="field.invalid ? '' : undefined"
         :style="{ '--_rows': rows, '--_max-rows': maxRows }"
-        :aria-invalid="field.invalid ? 'true' : undefined"
+        :aria-invalid="field.invalid || undefined"
         :aria-describedby="control.describedBy(field.describedBy)"
       />
     </template>

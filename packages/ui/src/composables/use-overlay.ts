@@ -1,8 +1,7 @@
-import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
 import { activeElement, canFocus, closestFocusable } from '../internal/focus.ts'
 
-/** Why an overlay closed. */
-/** `drag` is a sheet that was swiped away. */
+/** Why an overlay closed (`drag`: a sheet that was swiped away). */
 export type SoraCloseReason = 'escape' | 'backdrop' | 'drag' | 'action' | 'programmatic'
 
 export interface UseModalDialogOptions {
@@ -127,30 +126,39 @@ export interface UsePopoverOptions {
 export interface PopoverBindings {
   onBeforetoggle(event: Event): void
   onToggle(event: Event): void
-  /** Bring an already open popover to the front of the top layer. */
-  promote(): void
+  /** Whether it is closing right now. The click that dismissed it must not open it again. */
+  isClosing(): boolean
 }
 
 /** Keeps a boolean and a native `popover` element in sync (both directions). */
 export const usePopover = (options: UsePopoverOptions): PopoverBindings => {
   /** Set from a closing `beforetoggle` until the popover shows again or `toggle` arrives. */
   let closing = false
+  /** What the owner asked for, or was told, last. It may follow late, or not at all. */
+  let known = false
 
-  const isOpen = (element: HTMLElement): boolean => element.matches(':popover-open')
+  /** Does nothing when the popover already is what it should be. */
+  const toggle = (shown: boolean): void => {
+    const element = options.element()
+    if (element?.isConnected) element.togglePopover(shown)
+  }
 
   const sync = (): void => {
-    const element = options.element()
-    if (!element?.isConnected) return
-    if (options.open.value && !isOpen(element)) element.showPopover()
+    known = options.open.value
     // A popover that is already being hidden is not hidden a second time.
-    else if (!options.open.value && isOpen(element) && !closing) element.hidePopover()
+    if (known || !closing) toggle(known)
+  }
+
+  /** Only a change the browser made is written back; the owner already knows its own. */
+  const mirror = (shown: boolean): void => {
+    if (known !== shown) options.open.value = known = shown
   }
 
   watch(options.open, sync, { flush: 'post' })
   onMounted(sync)
   onBeforeUnmount(() => {
-    const element = options.element()
-    if (element?.isConnected && isOpen(element)) element.hidePopover()
+    known = options.open.value
+    toggle(false)
   })
 
   return {
@@ -161,17 +169,30 @@ export const usePopover = (options: UsePopoverOptions): PopoverBindings => {
       // here, synchronously. Opening is not: the popover is not shown yet at
       // this point, and whatever reacts to it (moving focus in) has to wait.
       closing = (event as ToggleEvent).newState === 'closed'
-      if (closing) options.open.value = false
+      if (closing) mirror(false)
     },
     onToggle: (event) => {
       closing = false
-      options.open.value = (event as ToggleEvent).newState === 'open'
+      // The event comes a task late: the element may be gone, and another one show the same state.
+      if (options.element()) mirror((event as ToggleEvent).newState === 'open')
     },
-    promote: () => {
-      const element = options.element()
-      if (!element?.isConnected || !isOpen(element)) return
-      element.hidePopover()
-      element.showPopover()
-    },
+    isClosing: () => closing,
   }
+}
+
+/**
+ * Turns `true` when an overlay opens for the first time, and stays so. Costly
+ * content is created then rather than with the page, and kept from there on:
+ * closing is animated, and opening again should be instant.
+ */
+export const useOpened = (open: Readonly<Ref<boolean>>): Readonly<Ref<boolean>> => {
+  const opened = shallowRef(open.value)
+  watch(
+    open,
+    () => {
+      opened.value = true
+    },
+    { once: true },
+  )
+  return opened
 }

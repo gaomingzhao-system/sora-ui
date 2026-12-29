@@ -1,4 +1,5 @@
 import type { NavigationIntent } from './events.ts'
+import { collator } from './intl.ts'
 
 /**
  * Index reached from `current` by `intent`, skipping entries for which
@@ -30,17 +31,26 @@ export const moveIndex = (
   return -1
 }
 
-/** One collator per locale: constructing one is far more expensive than comparing with it. */
-const collators = new Map<string, Intl.Collator>()
-
-const searchCollator = (locale: string | undefined): Intl.Collator => {
-  const key = locale ?? ''
-  let collator = collators.get(key)
-  if (!collator) {
-    collator = new Intl.Collator(locale, { sensitivity: 'base', usage: 'search' })
-    collators.set(key, collator)
+/** Every group as it is, and each run of single entries between groups made into one by `wrap`. */
+export const toGroups = <Entry extends object, Group extends object>(
+  entries: readonly (Entry | Group)[],
+  isGroup: (entry: Entry | Group) => entry is Group,
+  wrap: (run: Entry[]) => Group,
+): Group[] => {
+  const groups: Group[] = []
+  let run: Entry[] | undefined
+  for (const entry of entries) {
+    if (isGroup(entry)) {
+      run = undefined
+      groups.push(entry)
+    } else if (run) {
+      run.push(entry)
+    } else {
+      run = [entry]
+      groups.push(wrap(run))
+    }
   }
-  return collator
+  return groups
 }
 
 /**
@@ -55,12 +65,12 @@ export const findByPrefix = (
   isDisabled: (index: number) => boolean = () => false,
 ): number => {
   if (!query) return -1
-  const collator = searchCollator(locale)
+  const { compare } = collator(locale, { sensitivity: 'base', usage: 'search' })
   // Code points, so a typed emoji or astral character counts as one.
   const characters = [...query]
   const first = characters[0] ?? ''
   // Repeating one character cycles through entries starting with it.
-  const cycling = characters.every((character) => collator.compare(character, first) === 0)
+  const cycling = characters.every((character) => compare(character, first) === 0)
   const needle = cycling ? first : query
   const needleLength = cycling ? 1 : characters.length
   const start = cycling || characters.length === 1 ? current + 1 : Math.max(current, 0)
@@ -70,7 +80,7 @@ export const findByPrefix = (
     const label = labels[index]
     if (label === undefined || isDisabled(index)) continue
     const head = [...label.trimStart()].slice(0, needleLength).join('')
-    if (collator.compare(head, needle) === 0) return index
+    if (compare(head, needle) === 0) return index
   }
   return -1
 }

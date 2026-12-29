@@ -23,6 +23,9 @@ export interface OverlaysState {
   popoverOpen: boolean
   manualOpen: boolean
   customOpen: boolean
+  /** Element the custom triggers are made of. */
+  customTag: 'button' | 'span'
+  customMenuOpen: boolean
   menuOpen: boolean
   selected: string[]
   ran: string[]
@@ -109,12 +112,35 @@ defineExpose({ dialog: () => dialog.value })
   </SoraPopover>
   <SoraPopover v-model:open="state.customOpen" label="Custom panel">
     <template #custom-trigger="{ attrs, on, ref: setTrigger, open }">
-      <button :ref="setTrigger" type="button" data-testid="custom-trigger" v-bind="attrs" v-on="on">
-        {{ open ? 'close' : 'open' }}
-      </button>
+      <component
+        :is="state.customTag"
+        :ref="setTrigger"
+        type="button"
+        role="button"
+        tabindex="0"
+        data-testid="custom-trigger"
+        v-bind="attrs"
+        v-on="on"
+        >{{ open ? 'close' : 'open' }}</component
+      >
     </template>
     <p data-testid="custom-body">custom</p>
   </SoraPopover>
+  <SoraDropdownMenu v-model:open="state.customMenuOpen" :items="items" label="Custom menu">
+    <template #custom-trigger="{ attrs, on, ref: setTrigger }">
+      <component
+        :is="state.customTag"
+        :ref="setTrigger"
+        type="button"
+        role="button"
+        tabindex="0"
+        data-testid="custom-menu-trigger"
+        v-bind="attrs"
+        v-on="on"
+        >menu</component
+      >
+    </template>
+  </SoraDropdownMenu>
 
   <SoraTooltip
     text="Copies the link"

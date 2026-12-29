@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  ariaBool,
   composeHandlers,
   mergeIds,
   omitKeys,
-  splitAttrs,
+  splitFormAttrs,
 } from '../../packages/ui/src/internal/attributes.ts'
-import { createMatcher, findByPrefix, moveIndex } from '../../packages/ui/src/internal/collections.ts'
+import {
+  createMatcher,
+  findByPrefix,
+  moveIndex,
+  toGroups,
+} from '../../packages/ui/src/internal/collections.ts'
 import { anchorName } from '../../packages/ui/src/internal/ids.ts'
 
 describe('attributes', () => {
@@ -15,12 +19,15 @@ describe('attributes', () => {
     expect(mergeIds(undefined, '')).toBeUndefined()
   })
 
-  it('splits class/style from control attributes', () => {
-    const handler = (): void => {}
-    expect(splitAttrs({ class: 'x', style: 'y', name: 'n', onBlur: handler })).toEqual({
-      root: { class: 'x', style: 'y' },
-      control: { name: 'n', onBlur: handler },
+  it('gives the attributes that matter to a form to the hidden form control', () => {
+    const onBlur = (): void => {}
+    expect(splitFormAttrs({ name: 'n', autocomplete: 'country', title: 't', onBlur }, false)).toEqual({
+      visible: { title: 't', onBlur },
+      form: { name: 'n', form: undefined, autocomplete: 'country' },
     })
+    // Without any of them there is no form to take part in, unless the field is required.
+    expect(splitFormAttrs({ title: 't' }, false).form).toBeUndefined()
+    expect(splitFormAttrs({ title: 't' }, true).form).toBeDefined()
   })
 
   it('composes handlers in order and tolerates gaps', () => {
@@ -32,11 +39,8 @@ describe('attributes', () => {
     expect(first).toHaveBeenCalledWith(7)
   })
 
-  it('omits keys and formats ARIA booleans', () => {
+  it('omits keys', () => {
     expect(omitKeys({ a: 1, b: 2, c: 3 }, ['b'])).toEqual({ a: 1, c: 3 })
-    expect(ariaBool(true)).toBe('true')
-    expect(ariaBool(false)).toBeUndefined()
-    expect(ariaBool(false, false)).toBe('false')
   })
 
   it('derives a valid CSS dashed ident for anchors', () => {
@@ -72,6 +76,34 @@ describe('moveIndex', () => {
     expect(moveIndex(0, -1, 'next')).toBe(-1)
     expect(moveIndex(2, 0, 'next', () => true)).toBe(-1)
     expect(moveIndex(2, 0, 'first', () => true)).toBe(-1)
+  })
+})
+
+describe('toGroups', () => {
+  it('keeps groups and gathers the single entries between them', () => {
+    interface Entry {
+      id: string
+    }
+    interface Group {
+      label?: string
+      items: readonly Entry[]
+    }
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => ({ id })) as [Entry, Entry, Entry, Entry]
+    const group: Group = { label: 'G', items: [c] }
+    const groups = toGroups<Entry, Group>(
+      [a, b, group, d],
+      (entry) => 'items' in entry,
+      (items) => ({ items }),
+    )
+    expect(groups).toEqual([{ items: [a, b] }, group, { items: [d] }])
+    expect(groups[1]).toBe(group)
+    expect(
+      toGroups<Entry, Group>(
+        [],
+        (entry) => 'items' in entry,
+        (items) => ({ items }),
+      ),
+    ).toEqual([])
   })
 })
 

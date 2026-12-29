@@ -1,9 +1,8 @@
 import { defineConfig } from 'tsdown'
 import Vue from 'unplugin-vue/rolldown'
 import { compiledMessagesPlugin } from '../../scripts/compiled-messages-plugin.ts'
+import { LOCALES } from '../../scripts/sync-exports.ts'
 import { componentManifest } from './src/components.manifest.ts'
-
-const LOCALES = ['en', 'ja', 'pseudo'] as const
 
 /**
  * Entries

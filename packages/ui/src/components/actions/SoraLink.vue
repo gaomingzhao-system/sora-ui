@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, useTemplateRef, type AnchorHTMLAttributes } from 'vue'
+import { useTemplateRef, type AnchorHTMLAttributes } from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconExternal } from '../../internal/icons.ts'
@@ -24,7 +24,6 @@ const { href, color, underline = 'always', external = false, disabled = false } 
 defineSlots<{ default?(): unknown }>()
 
 const defaults = useSoraDefaults('link')
-const resolvedColor = computed(() => color ?? defaults().color)
 const { t } = useSoraLocale()
 const element = useTemplateRef<HTMLAnchorElement>('element')
 
@@ -42,10 +41,10 @@ defineExpose({
     class="sora-link"
     :href="disabled ? undefined : href"
     :role="disabled ? 'link' : undefined"
-    :aria-disabled="disabled ? 'true' : undefined"
+    :aria-disabled="disabled || undefined"
     :target="external && !disabled ? '_blank' : undefined"
     :rel="external && !disabled ? 'noopener noreferrer' : undefined"
-    :data-color="resolvedColor"
+    :data-color="color ?? defaults().color"
     :data-underline="underline"
   >
     <slot />

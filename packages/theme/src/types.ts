@@ -100,7 +100,7 @@ export interface SoraConfigInput<TPalette extends string = never> {
   readonly motion?: SoraMotion
   readonly fonts?: Partial<SoraFontConfig>
   readonly defaults?: SoraComponentDefaultsInput
-  /** Escape hatch: final token values per scheme (`both` applies to light and dark). */
+  /** Escape hatch: final token values, for `both` schemes or (colours only) for one of them. */
   readonly tokens?: {
     readonly both?: SoraTokenOverrides
     readonly light?: SoraTokenOverrides

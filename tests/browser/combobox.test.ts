@@ -1,3 +1,4 @@
+import { SoraCombobox, SoraInput, SoraSelect } from '@your-scope/ui'
 import { nextTick, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -36,6 +37,34 @@ const setup = (overrides: Partial<ComboboxState> = {}) => {
 }
 
 describe('SoraCombobox: semantics', () => {
+  it('shows the label of the selected value once its option has loaded', async () => {
+    const { state, input } = setup({ value: 'cherry', options: [] })
+    expect(input.value).toBe('cherry')
+    state.options = undefined
+    await nextTick()
+    expect(input.value).toBe('Cherry')
+  })
+
+  it('remembers the label of its value while the options are loaded again', async () => {
+    const { state, input } = setup({ value: 'cherry', nativeValue: 'cherry' })
+    const texts = (): string[] => [input.value, q<HTMLInputElement>('combobox-native').value]
+    state.options = []
+    await nextTick()
+    expect(texts()).toEqual(['Cherry', 'Cherry'])
+    state.value = 'apple'
+    state.nativeValue = 'apple'
+    await nextTick()
+    expect(texts()).toEqual(['apple', 'apple'])
+  })
+
+  it('refers to a label only if there is one, as every dropdown list does', () => {
+    const props = { 'aria-label': 'Fruit', modelValue: '', options: [], suggestions: ['Apple'] }
+    for (const component of [SoraSelect, SoraCombobox, SoraInput]) mountVapor(component, { props })
+    const lists = all('[role="listbox"]')
+    expect(lists).toHaveLength(3)
+    for (const list of lists) expect(list.hasAttribute('aria-labelledby')).toBe(false)
+  })
+
   it('follows the ARIA combobox pattern with a labelled listbox popup', async () => {
     const { input, listbox, popup, isOpen, options } = setup()
     expect(input.getAttribute('role')).toBe('combobox')
@@ -132,6 +161,22 @@ describe('SoraCombobox: keyboard', () => {
     expect(state.submits).toBe(1)
   })
 
+  it('leaves Enter and the arrows to an input method while it is composing', async () => {
+    const { state, input, active, isOpen } = setup()
+    await userEvent.fill(input, 'ap')
+    expect(active()).toBe('Apple')
+    for (const key of ['Enter', 'ArrowDown', 'Escape']) {
+      const event = new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })
+      input.dispatchEvent(event)
+      expect(event.defaultPrevented, key).toBe(false)
+    }
+    await flush()
+    expect(state.value).toBeNull()
+    expect(input.value).toBe('ap')
+    expect(active()).toBe('Apple')
+    expect(isOpen()).toBe(true)
+  })
+
   it('Escape closes the popup first and clears the selection second', async () => {
     const { state, input, isOpen } = setup({ value: 'cherry' })
     await nextTick()
@@ -145,6 +190,16 @@ describe('SoraCombobox: keyboard', () => {
     expect(state.value).toBeNull()
     expect(state.selected).toEqual([null])
     expect(input.value).toBe('')
+  })
+
+  it('closes and restores the text when it is disabled while open', async () => {
+    const { state, input, isOpen } = setup({ value: 'cherry' })
+    await userEvent.fill(input, 'ap')
+    expect(isOpen()).toBe(true)
+    state.disabled = true
+    await nextTick()
+    expect(isOpen()).toBe(false)
+    expect(input.value).toBe('Cherry')
   })
 
   it('Tab closes the popup without selecting and restores the text', async () => {
@@ -308,6 +363,21 @@ describe('SoraCombobox: asynchronous source', () => {
 })
 
 describe('SoraCombobox: native mode', () => {
+  it('leaves the text alone while it is being typed, whatever loads meanwhile', async () => {
+    const { state } = setup({ nativeValue: 'cherry', options: [] })
+    const input = q<HTMLInputElement>('combobox-native')
+    await userEvent.fill(input, 'Ap')
+    state.options = undefined
+    await nextTick()
+    expect(input.value).toBe('Ap')
+    // Enter ends that, as leaving the field does: the selected option is shown, by its label now.
+    await press('{Enter}')
+    expect(input.value).toBe('Cherry')
+    state.nativeValue = 'apple'
+    await nextTick()
+    expect(input.value).toBe('Apple')
+  })
+
   it('suggests through a datalist and only ever selects an option', async () => {
     const { state } = setup()
     const input = q<HTMLInputElement>('combobox-native')

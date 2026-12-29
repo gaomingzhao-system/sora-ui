@@ -30,6 +30,7 @@ export type SoraDrawerSide = 'bottom' | 'top' | 'start' | 'end'
 export interface UseSheetOptions {
   open: Ref<boolean>
   snapPoint: Ref<SoraSnapPoint | undefined>
+  /** From the smallest to the largest; at least one. */
   snapPoints: () => readonly SoraSnapPoint[]
   side: () => SoraDrawerSide
   dismissible: () => boolean
@@ -146,10 +147,7 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   const size = shallowRef(0)
 
   const vertical = computed(() => options.side() === 'top' || options.side() === 'bottom')
-  const points = computed(() => {
-    const list = options.snapPoints()
-    return list.length > 0 ? list : [1]
-  })
+  const points = computed(options.snapPoints)
   const offsets = computed(() => snapOffsets(points.value, size.value))
   const openOffset = computed(() => Math.min(...offsets.value))
   const lowestOffset = computed(() => Math.max(...offsets.value))
@@ -181,7 +179,8 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   let closeSpeed = 0
   let background: HTMLElement | null = null
   let backgroundInset = '0px'
-  const backgroundSaved = new Map<string, string>()
+  /** What the page's own inline style said before the sheet moved it. */
+  let backgroundStyle: Partial<CSSStyleDeclaration> = {}
   let observer: ResizeObserver | undefined
   let followers: Follower[] = []
 
@@ -298,6 +297,13 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     return speed
   }
 
+  /** Drop a flight without arriving. */
+  const abandon = (): void => {
+    const pending = flight
+    flight = null
+    if (pending) for (const animation of pending.animations) animation.cancel()
+  }
+
   /** Fly to `target`, starting at `speed`. */
   const animate = (target: number, speed = 0, done?: () => void): void => {
     // Continue from wherever a running flight has got to, with its momentum.
@@ -365,9 +371,9 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
         // sheet is announced by its name; a marked element in the content wins.
         if (!dialog.open) dialog.showModal()
         options.panel()?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
-      } else if (!dialog.matches(':popover-open')) {
+      } else {
         // A non-modal sheet leaves focus where it is, like any panel on the page.
-        dialog.showPopover()
+        dialog.togglePopover(true)
       }
       setup(dialog)
       measure()
@@ -391,17 +397,22 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     animate(size.value, speed, finishClose)
   }
 
+  /** Take the layer out of the top layer. A modal one hands focus back to whatever opened the sheet. */
+  const closeLayer = (): void => {
+    const layer = options.dialog()
+    if (!(layer instanceof HTMLDialogElement)) {
+      if (layer?.isConnected) layer.togglePopover(false)
+    } else if (layer.open) {
+      layer.close()
+    }
+  }
+
   const finishClose = (): void => {
     if (phase === 'closed') return
     phase = 'closed'
     visible.value = false
     teardown()
-    const dialog = options.dialog()
-    if (dialog?.isConnected) {
-      // Closing natively restores focus to whatever opened the sheet.
-      if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
-      else if (dialog.matches(':popover-open')) dialog.hidePopover()
-    }
+    closeLayer()
     activeIndex.value = 0
     if (snapPoint.value !== undefined && findSnapIndex(points.value, snapPoint.value) !== 0) {
       snapPoint.value = points.value[0]
@@ -695,9 +706,8 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     )
     if (!element) return
     background = element
-    for (const property of ['transform', 'transformOrigin', 'clipPath', 'willChange'] as const) {
-      backgroundSaved.set(property, element.style[property])
-    }
+    const { transform, transformOrigin, clipPath, willChange } = element.style
+    backgroundStyle = { transform, transformOrigin, clipPath, willChange }
     // Scale around the viewport edge facing away from the sheet and round only
     // the part of the page that is on screen, so a scrolled page stays in place.
     const rect = element.getBoundingClientRect()
@@ -717,8 +727,7 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
 
   const deactivateBackground = (): void => {
     if (!background) return
-    for (const [property, value] of backgroundSaved) background.style.setProperty(kebab(property), value)
-    backgroundSaved.clear()
+    Object.assign(background.style, backgroundStyle)
     background = null
     document.documentElement.removeAttribute('data-sora-drawer-scaled')
   }
@@ -758,17 +767,12 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   onBeforeUnmount(() => {
     endGesture()
     lifetime.abort()
-    const pending = flight
-    flight = null
-    if (pending) for (const animation of pending.animations) animation.cancel()
-    if (phase !== 'closed') {
-      phase = 'closed'
-      teardown()
-      // Leaving a modal dialog open would keep the page inert.
-      const dialog = options.dialog()
-      if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
-      else if (dialog?.matches(':popover-open')) dialog.hidePopover()
-    }
+    abandon()
+    if (phase === 'closed') return
+    phase = 'closed'
+    teardown()
+    // Leaving a modal dialog open would keep the page inert.
+    closeLayer()
   })
 
   return {
@@ -789,9 +793,7 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     onNativeClose: () => {
       // Closed behind our back (`dialog.close()`, a `method="dialog"` form).
       if (phase === 'closed') return
-      const pending = flight
-      flight = null
-      if (pending) for (const animation of pending.animations) animation.cancel()
+      abandon()
       endGesture()
       reason = reason === 'programmatic' ? 'action' : reason
       finishClose()
@@ -810,8 +812,6 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     },
   }
 }
-
-const kebab = (property: string): string => property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 /** Nearest ancestor of `target`, below `boundary`, that scrolls along the given axis. */
 const findScrollable = (target: Element, boundary: Element, vertical: boolean): HTMLElement | null => {

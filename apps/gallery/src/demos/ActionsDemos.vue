@@ -16,8 +16,6 @@ import { useT } from '../i18n.ts'
 const t = useT()
 const variants = ['solid', 'soft', 'outline', 'ghost', 'link'] as const
 const colors = ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'] as const
-// Kept in script: vue-tsc 3.3.14 mis-parses `//` inside a static component attribute (docs/compatibility.md).
-const docsUrl = 'https://vuejs.org'
 const saving = ref(false)
 const view = ref<'day' | 'week' | 'month'>('week')
 
@@ -77,7 +75,7 @@ const save = (): void => {
   <DemoSection name="SoraLink">
     <p class="flex flex-wrap items-center gap-4">
       <SoraLink href="#/foundations">{{ t('nav.foundations') }}</SoraLink>
-      <SoraLink :href="docsUrl" external>{{ t('demo.docs') }}</SoraLink>
+      <SoraLink href="https://vuejs.org" external>{{ t('demo.docs') }}</SoraLink>
       <SoraLink href="#/forms" color="neutral" underline="hover">{{ t('nav.forms') }}</SoraLink>
       <SoraLink href="#/forms" disabled>{{ t('demo.disabled') }}</SoraLink>
     </p>
