@@ -234,4 +234,4 @@ Import `@your-scope/ui/styles.css` and nothing else. The compiled file contains 
 no utility classes and no global reset; `pnpm verify:consumer` builds and tests two applications this
 way. The few `--tw-*` custom properties left in it (Tailwind composes transforms, filters and rings
 through them) are set only on the library's own elements and registered with `@property`, the same
-registrations a Tailwind host makes. Measured size: 89.44 KiB, 13.50 KiB gzip.
+registrations a Tailwind host makes. Measured size: 89.71 KiB, 13.55 KiB gzip.

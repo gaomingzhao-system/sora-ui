@@ -78,12 +78,16 @@ library; there is no legacy mode.
   `typescript-native-bridge` (see [dependencies.md](./dependencies.md)). The published declarations
   are ordinary `.d.ts` files; `pnpm check:package` type-checks every entry standalone and
   `pnpm test:types` runs the type tests against them.
+- Applications need **vue-tsc 3.4.2 or newer**. Older versions do not know how these declarations describe
+  a component, and find none of its exposed methods on a template ref (tested from 3.3.14 to 3.4.5).
 - Applications that use `vueCompilerOptions.strictTemplates` need
   `"dataAttributes": ["data-*"]` (so `data-*` attributes are accepted on components) and
   `"skipLibCheck": true` (Vue 3.6.0-rc.21's own declarations do not pass
   `exactOptionalPropertyTypes`).
-- Declarations of Vapor SFCs describe components with a functional signature whose return type
-  mentions `VNode`. That is how `vue-tsc` types every SFC; it says nothing about the runtime code.
+- `vue-tsc` declares a component as `DefineVaporComponent`, and one with a type parameter
+  (`SoraSelect`, `SoraTable`) as a function that returns a `VNode`, which says nothing about the runtime
+  code. For the props of a component use the type exported with it (`SoraButtonProps`), not
+  `Parameters<typeof SoraButton>[0]`.
 
 ## Known toolchain issues
 
@@ -121,8 +125,7 @@ versions and should be re-checked on every update.
    renders such a snapshot by itself while it retries on an element that does not exist yet, so a test
    that waited for the asynchronously rendered error summary with `expect(...).toBeVisible()` crashed.
    Narrowed down in CI (a separately launched browser, tracing on or off, with and without the test's
-   other steps); the cause inside Firefox is not known, since CI reports only "Page crashed" and no
-   Firefox could be run locally.
+   other steps); the cause inside Firefox is not known, since the browser reports only "Page crashed".
    Workaround: wait for content that appears asynchronously with `locator.waitFor()` before a scan,
    then assert as before (`tests/e2e/gallery/forms.spec.ts`, `expectNoAxeViolations`).
    The reverse order crashes too, and more narrowly: after an axe scan, computing the accessible name
@@ -139,10 +142,10 @@ Measured on the commit this document belongs to (`pnpm build` first):
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`            | Oxlint and Oxfmt clean                                                                                                                                                                                     |
 | `pnpm typecheck`       | theme, ui, gallery, tests, unit, e2e and tooling projects pass                                                                                                                                             |
-| `pnpm check:vapor`     | 104 SFCs carry the marker and compile to `defineVaporComponent`; 76 built modules import no VDOM helper; the gallery's production graph (98 modules) has one copy of each Vue package and no VDOM renderer |
+| `pnpm check:vapor`     | 107 SFCs carry the marker and compile to `defineVaporComponent`; 77 built modules import no VDOM helper; the gallery's production graph (99 modules) has one copy of each Vue package and no VDOM renderer |
 | `pnpm check:locales`   | library 65 keys × 3 locales, gallery 296 keys × 3 locales                                                                                                                                                  |
 | `pnpm test:unit`       | 84 tests pass                                                                                                                                                                                              |
-| `pnpm test:browser`    | 289 tests pass in Chromium (39 of them for the sheet)                                                                                                                                                      |
+| `pnpm test:browser`    | 358 tests pass in Chromium (48 of them for the sheet)                                                                                                                                                      |
 | `pnpm test:types`      | 43 negative cases hold against the sources and against the built declarations                                                                                                                              |
 | `pnpm test:e2e`        | locally (Chromium): 63 gallery and 13 consumer tests pass, 5 opt-in visual tests skipped. CI runs the gallery suite in Chromium, Firefox and WebKit and the consumers in Chromium                          |
 | `pnpm check:package`   | 57 export subpaths; 54 entries isolated; 55 declaration entries type-check standalone; publint clean                                                                                                       |
@@ -159,8 +162,8 @@ against the packed tarball, minified, gzip level 9.
 | Baseline: Vue Vapor runtime, empty app            | 43.64 KiB  | 16.51 KiB |              |
 | App with `SoraButton` and `SoraCard`              | 60.50 KiB  | 22.42 KiB |              |
 | **Incremental cost of `SoraButton` + `SoraCard`** | 16.86 KiB  | 5.90 KiB  | under 10 KiB |
-| Every core export, incremental                    | 154.20 KiB | 48.87 KiB |              |
-| **`styles.css`**                                  | 89.44 KiB  | 13.50 KiB | under 35 KiB |
+| Every core export, incremental                    | 155.94 KiB | 49.62 KiB |              |
+| **`styles.css`**                                  | 89.71 KiB  | 13.55 KiB | under 35 KiB |
 
 Both budgets are enforced by `pnpm measure:bundle`. `styles.css` targets current engines, so it
 carries no colour-mix or `@property` fallbacks. How the sizes changed, and why, is in

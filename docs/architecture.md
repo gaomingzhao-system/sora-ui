@@ -231,13 +231,16 @@ no focus-trap library and no positioning library. Popups are positioned with `po
   as a manual popover.
 - `SoraCalendar` is an APG date picker grid.
 
-Both are created when the picker opens for the first time and kept from then on, so a page pays for
-the lists that are used and not for every option of every field.
+Both are created when the picker opens for the first time and kept from then on, so a page pays only for
+the lists that are used.
 
 A dropdown picker keeps the guarantees of a native control: a hidden native control carries `name`,
 `required`, `min`/`max` and autofill, and points at the visible control with `data-sora-control` so
 error summaries can label and focus it; the visible control dispatches `input` and `change` once that
-hidden control holds the new value, so a form that submits itself on `change` sends it.
+hidden control holds the new value, so a form that submits itself on `change` sends it. For autofill, the
+hidden `<select>` has every option from the start; with `content-visibility: hidden` they are never laid out.
+(`SoraCombobox` and `SoraInput` are text fields themselves and need no second control. What they submit
+is their text; for the combobox that is the label of the option.)
 
 ### Relation to current headless libraries
 
@@ -286,6 +289,11 @@ State follows the element ([`use-overlay.ts`](../packages/ui/src/composables/use
 closed natively (light dismiss, Escape) reports `toggle` one task later, so closing is mirrored on
 `beforetoggle`, synchronously, and a key pressed in between (Escape, then Enter on the trigger) acts on
 the real state. Opening is mirrored on `toggle`, once the popover is shown and focus can move into it.
+
+A dialog closes by way of its model, Escape included, so an owner that does not take over `update:open`
+keeps it open (unsaved changes, for example). What closes it without asking, a `method="dialog"` form or
+Escape pressed several times in a row, is mirrored on `close`. That event comes one task later too: if
+the dialog is open again by then, it says nothing.
 
 ## Reactivity and data
 

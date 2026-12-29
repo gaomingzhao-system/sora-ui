@@ -32,14 +32,14 @@ What an import adds to an empty Vapor application, minified and gzipped:
 |                           |    Before |   Pull request 3 |             Now |
 | ------------------------- | --------: | ---------------: | --------------: |
 | `SoraButton`, `SoraCard`  |  6.35 KiB |   6.58 KiB (+4%) |  5.95 KiB (−9%) |
-| `SoraInput`               | 13.13 KiB | 17.43 KiB (+33%) | 17.27 KiB (−1%) |
-| `SoraSelect`              | 13.12 KiB | 17.50 KiB (+33%) | 17.25 KiB (−1%) |
-| `SoraCombobox`            | 15.82 KiB |  17.24 KiB (+9%) | 17.24 KiB (±0%) |
-| `SoraDateInput`           | 11.38 KiB | 17.65 KiB (+55%) | 17.92 KiB (+2%) |
-| All four of these pickers | 18.52 KiB | 25.95 KiB (+40%) | 25.36 KiB (−2%) |
-| Every core export         | 42.62 KiB | 48.79 KiB (+14%) | 48.87 KiB (±0%) |
-| `styles.css`              | 12.85 KiB |  13.99 KiB (+9%) | 13.50 KiB (−3%) |
-| `styles.css`, not gzipped | 81.39 KiB | 97.12 KiB (+19%) | 89.44 KiB (−8%) |
+| `SoraInput`               | 13.13 KiB | 17.43 KiB (+33%) | 17.49 KiB (±0%) |
+| `SoraSelect`              | 13.12 KiB | 17.50 KiB (+33%) | 17.38 KiB (−1%) |
+| `SoraCombobox`            | 15.82 KiB |  17.24 KiB (+9%) | 17.53 KiB (+2%) |
+| `SoraDateInput`           | 11.38 KiB | 17.65 KiB (+55%) | 18.09 KiB (+3%) |
+| All four of these pickers | 18.52 KiB | 25.95 KiB (+40%) | 25.76 KiB (−1%) |
+| Every core export         | 42.62 KiB | 48.79 KiB (+14%) | 49.62 KiB (+2%) |
+| `styles.css`              | 12.85 KiB |  13.99 KiB (+9%) | 13.55 KiB (−3%) |
+| `styles.css`, not gzipped | 81.39 KiB | 97.12 KiB (+19%) | 89.71 KiB (−8%) |
 | Vue's Vapor runtime       | 17.37 KiB |  18.07 KiB (+4%) | 16.51 KiB (−9%) |
 
 ### Speed
@@ -48,33 +48,33 @@ Milliseconds from an action to the end of the layout it causes:
 
 |                                                         | Before | Pull request 3 |         Now |
 | ------------------------------------------------------- | -----: | -------------: | ----------: |
-| Mount 100 `SoraButton`                                  |   4.89 |       4.89 (≈) | 3.99 (−18%) |
-| Mount `SoraTable`, 100 rows                             |   8.47 |       8.06 (≈) | 5.22 (−35%) |
-| Mount 20 `SoraInput`                                    |   4.71 |       5.10 (≈) |    5.12 (≈) |
-| Mount 20 `SoraInput`, 50 suggestions each               |      – |           30.2 | 7.47 (−75%) |
-| Mount 20 `SoraSelect`, 50 options each                  |   19.4 |   41.3 (+112%) | 17.3 (−58%) |
-| Mount 20 `SoraSelect` with `native`, 50 options each    |   20.1 |   43.1 (+114%) | 16.0 (−63%) |
-| Mount 20 `SoraCombobox`, 50 options each                |   21.4 |    30.5 (+42%) | 7.80 (−74%) |
-| Mount 20 `SoraDateInput`                                |   4.41 |   30.6 (+593%) | 11.9 (−61%) |
-| Mount 20 `SoraDateInput` with `native`                  |   4.36 |       4.18 (≈) |    3.92 (≈) |
-| Change the value of 20 `SoraSelect`                     |   2.02 |   5.08 (+152%) | 1.40 (−72%) |
-| `SoraSelect`, 1,000 options: open                       |      – |           21.7 | 29.2 (+35%) |
-| `SoraSelect`, 1,000 options: open again                 |      – |           19.6 |    20.3 (≈) |
-| `SoraSelect`, 1,000 options: 20 arrow keys              |      – |           21.8 | 12.5 (−43%) |
-| `SoraCombobox`, 1,000 options: open                     |   21.7 |    18.5 (−15%) | 26.7 (+44%) |
-| `SoraCombobox`, 1,000 options: type "123"               |   8.14 |    12.8 (+57%) |    12.6 (≈) |
-| `SoraDateInput`: open the calendar                      |      – |           2.79 | 3.82 (+37%) |
-| `SoraDateInput`: page through 12 months                 |      – |           30.2 |    30.3 (≈) |
-| Switch the colour scheme of 20 `SoraSelect` and a table |   8.25 |    12.5 (+52%) | 6.86 (−45%) |
+| Mount 100 `SoraButton`                                  |   5.03 |       4.97 (≈) | 3.75 (−25%) |
+| Mount `SoraTable`, 100 rows                             |   8.36 |       8.23 (≈) | 5.13 (−38%) |
+| Mount 20 `SoraInput`                                    |   4.97 |       5.68 (≈) |    5.37 (≈) |
+| Mount 20 `SoraInput`, 50 suggestions each               |      – |           30.7 | 7.51 (−76%) |
+| Mount 20 `SoraSelect`, 50 options each                  |   20.9 |   42.0 (+101%) | 17.9 (−57%) |
+| Mount 20 `SoraSelect` with `native`, 50 options each    |   20.5 |   42.4 (+107%) | 16.9 (−60%) |
+| Mount 20 `SoraCombobox`, 50 options each                |   20.9 |    31.4 (+50%) | 8.23 (−74%) |
+| Mount 20 `SoraDateInput`                                |   4.52 |   30.4 (+574%) | 11.8 (−61%) |
+| Mount 20 `SoraDateInput` with `native`                  |   4.27 |       4.18 (≈) |    3.98 (≈) |
+| Change the value of 20 `SoraSelect`                     |   2.07 |   4.95 (+139%) | 1.47 (−70%) |
+| `SoraSelect`, 1,000 options: open                       |      – |           20.6 |    21.3 (≈) |
+| `SoraSelect`, 1,000 options: open again                 |      – |           19.3 | 11.7 (−39%) |
+| `SoraSelect`, 1,000 options: 20 arrow keys              |      – |           22.1 | 12.5 (−43%) |
+| `SoraCombobox`, 1,000 options: open                     |   22.5 |    19.1 (−15%) |    19.5 (≈) |
+| `SoraCombobox`, 1,000 options: type "123"               |   8.51 |    13.0 (+53%) | 9.69 (−25%) |
+| `SoraDateInput`: open the calendar                      |      – |           2.73 | 3.93 (+44%) |
+| `SoraDateInput`: page through 12 months                 |      – |           31.6 |    30.7 (≈) |
+| Switch the colour scheme of 20 `SoraSelect` and a table |   7.82 |    12.4 (+58%) | 6.87 (−44%) |
 
 ### Memory
 
 |                                        |   Before |   Pull request 3 |             Now |
 | -------------------------------------- | -------: | ---------------: | --------------: |
-| 20 `SoraSelect`, 50 options each: heap | 2.28 MiB | 7.72 MiB (+239%) | 2.09 MiB (−73%) |
+| 20 `SoraSelect`, 50 options each: heap | 2.28 MiB | 7.72 MiB (+238%) | 2.11 MiB (−73%) |
 | … DOM nodes                            |    7,590 |    15,048 (+98%) |    6,820 (−55%) |
-| 20 `SoraDateInput`: heap               | 1.06 MiB | 3.12 MiB (+194%) | 1.49 MiB (−52%) |
-| … DOM nodes                            |      620 |    4,632 (+647%) |    1,029 (−78%) |
+| 20 `SoraDateInput`: heap               | 1.06 MiB | 3.12 MiB (+194%) | 1.51 MiB (−51%) |
+| … DOM nodes                            |      620 |    4,632 (+647%) |    1,049 (−77%) |
 
 ## What pull request 3 changed, and why
 
@@ -93,19 +93,22 @@ Milliseconds from an action to the end of the layout it causes:
 
 ## What the refactoring changed, and why
 
-- **Lists and calendars are created when they are first opened.** That opening therefore takes a few
-  milliseconds longer: 8 ms for a list of 1,000 options, 1 ms for a calendar. The next one does not.
+- **Lists and calendars are created when they are first opened.** The first opening of a calendar
+  therefore takes 1 ms longer. That of a list with 1,000 options takes as long as before, because the
+  browser lays out its rows faster: they are flex columns and no longer grids. Opening it again takes 39%
+  less time.
 - **The browser skips the options of the hidden `<select>`** (`content-visibility: hidden`). Without that,
   a new colour scheme takes as long as before.
 - **The pickers share one list** (`useListbox()`, `SoraListbox`) that updates only the rows whose state
   changed.
 - **Table cells are plain elements** rather than `<component :is>`, and formatters are cached per locale.
 - **`scripts/build-styles.ts` removes the variables nothing reads.**
-- **Vue 3.6.0-rc.21 has a smaller runtime.** It is not what makes the pickers faster: with rc.21 on both
-  sides, 20 `SoraSelect` mount 48% faster, 20 `SoraCombobox` 65% and 20 `SoraDateInput` 59%.
+- **Vue 3.6.0-rc.21 has a smaller and faster runtime.** It is the smaller part of what makes the pickers
+  faster, from a seventh for `SoraDateInput` to two fifths for `SoraCombobox`. With rc.21 on both sides,
+  20 `SoraSelect` still take 48% less time to mount, 20 `SoraCombobox` 64% and 20 `SoraDateInput` 58%.
 
-The packed tarball went from 231 to 258 to 268 KiB. The last step is source maps, which browsers only load
-with their developer tools open; the JavaScript in it got smaller.
+The packed tarball went from 231 to 258 to 274 KiB. Two thirds of the last step are source maps, which
+browsers only load with their developer tools open.
 
 ## How it is measured
 
