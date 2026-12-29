@@ -6,7 +6,7 @@
  *   node scripts/benchmark.ts 82964d9 03ba734 .    these commits and the working tree (`.`)
  *
  *   --vue <version>   rebuild every revision with this Vue version, so that only the library differs
- *   --rounds <n>      pages opened per revision for the timings (default 10)
+ *   --rounds <n>      pages opened per revision for the timings (default 10; fewer than 5 compare nothing)
  *   --only size|speed run one half
  *
  * Every revision is built from its own sources and lockfile, packed as it
@@ -36,6 +36,7 @@ const { values: flags, positionals } = parseArgs({
 })
 const rounds = Number(flags.rounds ?? 10)
 if (!(rounds > 0)) throw new Error(`--rounds ${flags.rounds} is not a number of pages`)
+if (!['size', 'speed', undefined].includes(flags.only)) throw new Error('--only is size or speed')
 
 const directory = `${artifacts}/benchmark`
 /** Every application is bundled with the settings of the documented minimal consumer. */
@@ -93,34 +94,43 @@ const prepare = async (argument: string): Promise<Revision> => {
       if (flags.vue) await pinVue(checkout, flags.vue)
       run('pnpm', ['install', flags.vue ? '--no-frozen-lockfile' : '--frozen-lockfile'], { cwd: checkout })
     }
+    // By path and with its own package names: a commit may be older than the scope of this one.
     for (const project of ['theme', 'ui']) {
-      run('pnpm', ['--filter', `@your-scope/${project}`, 'build'], { cwd: checkout })
+      run('pnpm', ['--filter', `./packages/${project}`, 'build'], { cwd: checkout })
     }
-    const tarballs = Object.fromEntries(
-      (await packPackages(checkout, packages)).map((entry) => [entry.name, basename(entry.tarball)]),
-    )
+    const [theme, ui] = (await packPackages(checkout, packages)).map((entry) => ({
+      name: entry.name,
+      file: basename(entry.tarball),
+    }))
     const manifest = await readFile(`${checkout}/packages/ui/node_modules/vue/package.json`, 'utf8')
     const { version } = JSON.parse(manifest) as { version: string }
-    await writeFile(`${packages}/packed.json`, JSON.stringify({ tarballs, vue: version }))
+    await writeFile(`${packages}/packed.json`, JSON.stringify({ theme, ui, vue: version }))
     if (isolated) await rm(checkout, { recursive: true, force: true })
   }
 
-  const { tarballs, vue } = JSON.parse(await readFile(`${packages}/packed.json`, 'utf8')) as {
-    tarballs: Record<string, string>
+  const { theme, ui, vue } = JSON.parse(await readFile(`${packages}/packed.json`, 'utf8')) as {
+    theme: { name: string; file: string }
+    ui: { name: string; file: string }
     vue: string
   }
-  const ui = `${packages}/${tarballs['@your-scope/ui']}`
-  const theme = `${packages}/${tarballs['@your-scope/theme']}`
+  const tarball = `${packages}/${ui.file}`
 
   await rm(app, { recursive: true, force: true })
   await cp(`${root}tests/benchmark`, app, { recursive: true })
   await writeFile(
     `${app}/package.json`,
-    JSON.stringify({ private: true, type: 'module', dependencies: { '@your-scope/ui': `file:${ui}`, vue } }),
+    JSON.stringify({
+      private: true,
+      type: 'module',
+      dependencies: { '@your-scope/ui': `file:${tarball}`, vue },
+    }),
   )
-  await writeFile(`${app}/pnpm-workspace.yaml`, `overrides:\n  '@your-scope/theme': file:${theme}\n`)
+  await writeFile(
+    `${app}/pnpm-workspace.yaml`,
+    `overrides:\n  '${theme.name}': file:${packages}/${theme.file}\n`,
+  )
   run('pnpm', ['install', '--no-frozen-lockfile'], { cwd: app })
-  return { label, app, vue, packed: (await stat(ui)).size }
+  return { label, app, vue, packed: (await stat(tarball)).size }
 }
 
 // ----------------------------------------------------------------------- size
@@ -164,11 +174,10 @@ const median = (values: readonly number[]): number => {
   return sorted.length % 2 === 1 ? upper : ((sorted[middle - 1] ?? upper) + upper) / 2
 }
 
-/**
- * Whether two sets of timings differ by more than chance: the rank-sum test of
- * Mann and Whitney, at the 1% level. It takes 5 rounds to give an answer at
- * all, and 10 to give it in spite of a slow page.
- */
+/** With fewer pages the test below cannot find a difference. With 10 it does so in spite of a slow page. */
+const comparable = rounds >= 5
+
+/** Whether two sets of timings differ by more than chance: the rank-sum test of Mann and Whitney, at the 1% level. */
 const differ = (before: readonly number[], after: readonly number[]): boolean => {
   const pairs = before.length * after.length
   const slower = after.flatMap((a) => before.map((b) => (a === b ? 0.5 : Number(a > b))))
@@ -300,7 +309,10 @@ const requested = positionals.length > 0 ? positionals : [git('merge-base', 'ori
 const revisions: Revision[] = []
 for (const argument of requested) revisions.push(await prepare(argument))
 
-console.log('Percentages compare each column with the one before it; ≈ means no difference beyond chance.')
+console.log(
+  'Percentages compare each column with the one before it; ≈ means no difference beyond chance.' +
+    (comparable ? '' : ' Times are not compared: that takes at least 5 rounds.'),
+)
 console.log(
   `\n${revisions.map((revision) => `${revision.label}: Vue ${revision.vue}`).join(', ')}. Node ${process.version}, ${cpus()[0]?.model.trim()}.`,
 )
@@ -337,7 +349,7 @@ if (flags.only !== 'size') {
       const value = median(pages)
       const shown = value.toFixed(value < 10 ? 2 : 1)
       const previous = timings[index - 1]?.get(name)
-      if (!previous) return shown
+      if (!previous || !comparable) return shown
       return `${shown}${differ(previous, pages) ? change(value, median(previous)) : ' (≈)'}`
     },
   )

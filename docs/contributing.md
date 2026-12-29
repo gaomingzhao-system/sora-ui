@@ -63,8 +63,8 @@ The files are in `packages/ui/src/styles` ([what each is for](./architecture.md#
 
 ## Before you push
 
-CI runs every command in the [README](../README.md#commands). This is the part that finds most
-problems, in under a minute:
+CI runs all the checks in the [README](../README.md#commands). This is the part that finds most problems,
+in under a minute:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm check:vapor && pnpm check:locales && pnpm test:unit && pnpm test:browser

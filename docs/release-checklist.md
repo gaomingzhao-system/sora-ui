@@ -56,10 +56,6 @@
    ```
 
    ```bash
-   pnpm check:vapor
-   ```
-
-   ```bash
    pnpm check:locales
    ```
 
@@ -73,6 +69,10 @@
 
    ```bash
    pnpm build
+   ```
+
+   ```bash
+   pnpm check:vapor
    ```
 
    ```bash

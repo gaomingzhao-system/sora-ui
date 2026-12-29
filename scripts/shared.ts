@@ -98,17 +98,20 @@ export const packPackages = async (checkout = root, destination = tarballDir): P
   await rm(destination, { recursive: true, force: true })
   await mkdir(destination, { recursive: true })
   const packed: PackedPackage[] = []
-  for (const { name, dir } of PACKAGES) {
+  for (const { dir } of PACKAGES) {
     const cwd = `${checkout}/${dir}`
     if (!existsSync(`${cwd}/dist`)) {
       throw new Error(`${dir}/dist is missing. Run \`pnpm build\` first.`)
     }
     run('pnpm', ['pack', '--pack-destination', destination], { cwd })
-    const manifest = JSON.parse(await readFile(`${cwd}/package.json`, 'utf8')) as { version: string }
-    const file = `${name.replace('@', '').replace('/', '-')}-${manifest.version}.tgz`
-    const tarball = `${destination}/${file}`
+    // The names of that checkout: they change once, with scripts/set-scope.ts.
+    const { name, version } = JSON.parse(await readFile(`${cwd}/package.json`, 'utf8')) as {
+      name: string
+      version: string
+    }
+    const tarball = `${destination}/${name.replace('@', '').replace('/', '-')}-${version}.tgz`
     if (!existsSync(tarball)) throw new Error(`expected ${tarball} after packing ${name}`)
-    packed.push({ name, version: manifest.version, tarball })
+    packed.push({ name, version, tarball })
   }
   return packed
 }

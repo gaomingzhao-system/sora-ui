@@ -62,7 +62,7 @@ Available on a template ref of the component.
 | Member | Kind | Description |
 | --- | --- | --- |
 | `close` | method | Close the sheet (same as setting `v-model:open` to `false`). |
-| `snapTo` | property | Animate to one of the snap points. |
+| `snapTo` | method | Animate to one of the snap points. |
 | `element` | property | The layer element: a `<dialog>` for a modal sheet, a popover `<div>` otherwise. |
 
 ## Attributes

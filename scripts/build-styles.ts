@@ -69,7 +69,8 @@ const minify = (stylesheet: string): Uint8Array => {
     // `@apply checked:a checked:b` compiles to two `&:checked` rules in a row. Lightning CSS 1.33
     // would join them itself, and then can lose the rule after them, in about 1 of 128 builds
     // (https://github.com/parcel-bundler/lightningcss/issues/1235).
-    .replaceAll(/(?<=\n( *)([^\s{}][^\n{}]*) \{[^{}]*)\n\1\}\n\1\2 \{/g, '')
+    // Two `@font-face` rules are two fonts.
+    .replaceAll(/(?<=\n( *)((?!@font-face)[^\s{}][^\n{}]*) \{[^{}]*)\n\1\}\n\1\2 \{/g, '')
     // A layer that is always empty adds nothing to a list of shadows.
     .replaceAll(/var\((--tw-[\w-]+)\), /g, (layer: string, name: string) =>
       isUnset(name) && initial.get(name) === '0 0 #0000' ? '' : layer,
