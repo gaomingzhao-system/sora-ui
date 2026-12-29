@@ -548,7 +548,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     entry: 'core',
     summary:
       'A searchable single-select with local filtering or an asynchronous source; with `native` the browser suggests through a `<datalist>`.',
-    attrs: CONTROL_ATTRS,
+    attrs: `${CONTROL_ATTRS} Under its \`name\`, a form submits the text of the field, so the label of the option. To submit the value, give the \`name\` to a hidden input that holds it.`,
     keyboard: [
       'Arrow Down/Up open the popup and move the active option; Alt+Down opens without moving, Alt+Up closes.',
       'Enter selects the active option (and does not submit the form while the popup is open).',

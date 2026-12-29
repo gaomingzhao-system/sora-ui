@@ -69,7 +69,7 @@ Available on a template ref of the component.
 
 ## Attributes
 
-class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control.
+class/style go to the root; every other attribute and listener (and `controlAttrs`) goes to the native control. Under its `name`, a form submits the text of the field, so the label of the option. To submit the value, give the `name` to a hidden input that holds it.
 
 ## Keyboard
 

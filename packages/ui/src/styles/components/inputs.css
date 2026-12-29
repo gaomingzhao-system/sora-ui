@@ -129,13 +129,16 @@
     @apply rounded-sora-sm text-[1rem] text-sora-muted;
     @apply interactive:hover:bg-sora-hover interactive:hover:text-sora-text aria-pressed:text-sora-text;
     @apply focus-visible:sora-focus-ring-flush disabled:opacity-(--sora-disabled-opacity);
+    @apply aria-disabled:cursor-not-allowed aria-disabled:opacity-(--sora-disabled-opacity);
   }
 
   .sora-input__steppers {
     @apply inline-flex shrink-0 pe-1;
   }
 
-  .sora-select {
+  /* Contains the hidden form control too, which scrolls into view when the browser finds it invalid. */
+  .sora-select,
+  .sora-date {
     @apply relative;
   }
 
@@ -205,6 +208,16 @@
   .sora-select__trigger,
   .sora-date__trigger {
     @apply text-start;
+  }
+
+  /* The whole field opens the calendar, the glyph at its end too. Only the clear button lies on top. */
+  .sora-date__trigger::after {
+    content: '';
+    @apply absolute inset-0;
+  }
+
+  .sora-date .sora-input__button {
+    @apply relative;
   }
 
   .sora-select__value,

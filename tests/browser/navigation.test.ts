@@ -8,11 +8,13 @@ import { $, all, flush, press, q, referenced, until } from './support.ts'
 const setup = (overrides: Partial<NavigationState> = {}) => {
   const state = reactive<NavigationState>({
     tab: 'profile',
+    tabNote: '',
     firstTab: 'Profile',
     tabsReversed: false,
     activation: 'automatic',
     orientation: 'horizontal',
     open: ['q1'],
+    titleField: false,
     multiple: false,
     collapsible: true,
     page: 5,
@@ -156,6 +158,12 @@ describe('SoraTabs', () => {
     await flush()
     expect(Math.abs(centre(tab('Team')) - before)).toBeGreaterThan(2)
     await until(follows)
+    // And so does what a slot shows, of which the items say nothing.
+    before = centre(tab('Team'))
+    state.tabNote = ' (not complete yet)'
+    await flush()
+    expect(centre(tab('Team'))).toBeGreaterThan(before + 10)
+    await until(follows)
   })
 
   it('selects on click, ignores the disabled tab and follows the model', async () => {
@@ -191,10 +199,10 @@ const openStates = (): boolean[] => items().map((element) => element.open)
 const toggled = (): Promise<void> => flush()
 
 describe('SoraAccordion', () => {
-  it('leaves arrow keys, Home and End to a field inside an item', async () => {
-    setup({ open: ['q2'] })
+  it.each(['panel-field', 'title-q2'])('leaves arrow keys, Home and End to a field (%s)', async (testId) => {
+    setup({ open: ['q2'], titleField: true })
     await toggled()
-    const field = q<HTMLInputElement>('panel-field')
+    const field = q<HTMLInputElement>(testId)
     field.focus()
     for (const key of ['{ArrowDown}', '{ArrowUp}', '{Home}']) {
       await press(key)

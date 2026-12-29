@@ -1,12 +1,12 @@
 <script setup lang="ts" vapor generic="T extends string | number">
-import { computed, nextTick, watch, type SelectHTMLAttributes } from 'vue'
+import { computed, watch, type SelectHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
 import { useListbox } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { useTypeahead } from '../../composables/use-typeahead.ts'
 import { splitFormAttrs } from '../../internal/attributes.ts'
-import { notifyChange } from '../../internal/events.ts'
+import { notifyChosen } from '../../internal/events.ts'
 import { iconChevronDown } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraOption, SoraOptionGroup, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
@@ -96,14 +96,17 @@ const selectedValue = computed(() => (modelValue == null ? undefined : String(mo
 const selected = computed(() =>
   selectedValue.value === undefined ? undefined : byValue.value.get(selectedValue.value),
 )
-// The empty option exists whenever "nothing" is a possible or current state.
-const showEmpty = computed(() => placeholder !== undefined || modelValue == null)
+// The empty option exists whenever "nothing" is a possible or current state. A value without an option
+// counts as that: the browser would show the first option instead, and submit it.
+const showEmpty = computed(() => placeholder !== undefined || !selected.value)
 const placeholderText = computed(() => placeholder ?? t('select.placeholder'))
 
 // --------------------------------------------------------------- native select
 const onNativeChange = (event: Event): void => {
-  const raw = (event.target as HTMLSelectElement).value
-  emit('update:modelValue', byValue.value.get(raw)?.value ?? null)
+  const { value, selectedIndex } = event.target as HTMLSelectElement
+  // The empty option is the first one. By its value it could be an option of the caller.
+  const empty = selectedIndex === 0 && (showEmpty.value || !isNative.value)
+  emit('update:modelValue', empty ? null : (byValue.value.get(value)?.value ?? null))
 }
 
 // ------------------------------------------------------------------- dropdown
@@ -131,8 +134,7 @@ const choose = (option: SoraOption<T> | undefined): void => {
   hide()
   if (!option || option.disabled || option.value === modelValue) return
   emit('update:modelValue', option.value)
-  // Once the form holds the new value: it may send itself on `change`.
-  void nextTick(() => notifyChange(control.element.value))
+  notifyChosen(control.element.value)
 }
 
 /** Keyboard model of the APG select-only combobox. */
@@ -203,8 +205,13 @@ const onOpenKeydown = (event: KeyboardEvent): void => {
 }
 
 const toggle = (): void => {
-  if (open.value) hide()
-  else listbox.show()
+  if (open.value) {
+    hide()
+    return
+  }
+  listbox.show()
+  // The list closes when its button loses the focus, and Safari does not focus a button that is clicked.
+  control.element.value?.focus()
 }
 
 defineExpose({
@@ -247,12 +254,12 @@ defineExpose({
           class="sora-input__control sora-select__control"
           :disabled="disabled"
           :required="required"
-          :data-placeholder="modelValue == null ? '' : undefined"
+          :data-placeholder="selected ? undefined : ''"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @change="onNativeChange"
         >
-          <option v-if="showEmpty" value="" :selected="modelValue == null" :disabled="required">
+          <option v-if="showEmpty" value="" :selected="!selected" :disabled="required">
             {{ placeholderText }}
           </option>
           <template v-for="entry in options" :key="isGroup(entry) ? `group:${entry.label}` : entry.value">
@@ -261,7 +268,7 @@ defineExpose({
                 v-for="option in entry.options"
                 :key="option.value"
                 :value="String(option.value)"
-                :selected="option.value === modelValue"
+                :selected="String(option.value) === selectedValue"
                 :disabled="option.disabled"
               >
                 {{ option.label }}
@@ -270,7 +277,7 @@ defineExpose({
             <option
               v-else
               :value="String(entry.value)"
-              :selected="entry.value === modelValue"
+              :selected="String(entry.value) === selectedValue"
               :disabled="entry.disabled"
             >
               {{ entry.label }}
@@ -316,7 +323,7 @@ defineExpose({
             @change="onNativeChange"
             @focus="control.element.value?.focus()"
           >
-            <option value="" :selected="modelValue == null" />
+            <option value="" :selected="!selected" />
             <option
               v-for="[value, option] in byValue"
               :key="value"

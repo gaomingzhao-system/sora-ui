@@ -1,3 +1,5 @@
+import { nextTick } from 'vue'
+
 /** Keys that move focus/selection. */
 export type NavigationIntent = 'next' | 'previous' | 'first' | 'last'
 
@@ -43,4 +45,14 @@ export const isComposing = (event: KeyboardEvent): boolean => event.isComposing 
 /** Report a new value the way a native control does: `input`, then `change`. */
 export const notifyChange = (control: Element | null | undefined): void => {
   for (const type of ['input', 'change']) control?.dispatchEvent(new Event(type, { bubbles: true }))
+}
+
+/**
+ * The same for a value that was only just handed to the application: a form
+ * may send itself on `change`, so it hears of it once it holds the new value.
+ * The choice may also have removed the field; then the form is told directly.
+ */
+export const notifyChosen = (control: Element | null): void => {
+  const form = control?.closest('form')
+  void nextTick(() => notifyChange(control?.isConnected ? control : form))
 }

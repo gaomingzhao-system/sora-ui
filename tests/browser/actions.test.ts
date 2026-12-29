@@ -1,6 +1,7 @@
 import { nextTick, reactive } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { SoraLink } from '@your-scope/ui'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import ActionsHarness, { type ActionsState } from './harness/ActionsHarness.vue'
 import { flush, press, q } from './support.ts'
@@ -173,6 +174,22 @@ describe('SoraButtonGroup', () => {
 })
 
 describe('SoraLink', () => {
+  it('keeps the text it hides inside a scrolled box', () => {
+    const box = document.createElement('div')
+    box.style.cssText = 'block-size: 100px; overflow: auto'
+    document.body.append(box)
+    onTestFinished(() => box.remove())
+    const page = document.documentElement
+    const height = page.scrollHeight
+    for (let links = 0; links < 60; links++) {
+      const { container } = mountVapor(SoraLink, { props: { href: '#', external: true } })
+      container.style.blockSize = '40px'
+      box.append(container)
+    }
+    expect(box.scrollHeight).toBe(2400)
+    expect(page.scrollHeight).toBe(height)
+  })
+
   it('renders a real anchor', () => {
     setup()
     const link = q<HTMLAnchorElement>('link')

@@ -42,7 +42,7 @@ defineSlots<{
   status?(): unknown
 }>()
 
-const { id, optionId, sections, open, activeIndex } = listbox
+const { id, optionId, sections, open, activeIndex, activeKey } = listbox
 const selected = computed(() => listbox.selected())
 
 const popup = useTemplateRef<HTMLElement>('popup')
@@ -100,16 +100,16 @@ watch(activeIndex, async (index) => {
             >
               {{ label }}
             </li>
-            <!-- Keyed by position, so that moving the highlight updates two rows and not all of them. -->
+            <!-- The highlight is compared with the key, so that Vue updates two rows when it moves and not all. -->
             <li
               v-for="row in rows"
               :id="optionId(row.index)"
-              :key="row.index"
+              :key="row.key"
               class="sora-listbox__option"
               role="option"
               :aria-selected="row.option.value === selected"
               :aria-disabled="row.option.disabled || undefined"
-              :data-active="row.index === activeIndex ? '' : null"
+              :data-active="row.key === activeKey ? '' : null"
               @click="row.option.disabled || emit('choose', row.option)"
               @pointermove="point(row)"
             >
@@ -117,7 +117,7 @@ watch(activeIndex, async (index) => {
                 <slot
                   name="option"
                   :option="row.option"
-                  :active="row.index === activeIndex"
+                  :active="row.key === activeKey"
                   :selected="row.option.value === selected"
                 >
                   <span>{{ row.option.label }}</span>

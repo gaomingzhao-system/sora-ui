@@ -1,3 +1,5 @@
+import type { SoraColor, SoraSize, SoraVariant } from '@your-scope/theme'
+
 export type {
   SoraColor,
   SoraColorRole,
@@ -71,4 +73,11 @@ export interface SoraIconDefinition {
   readonly paths: readonly string[]
   /** Filled glyph instead of the default 1.75px stroke. */
   readonly filled?: boolean | undefined
+}
+
+/** Shared appearance vocabulary, for components of an application that follow it. */
+export interface SoraAppearanceProps {
+  size?: SoraSize | undefined
+  color?: SoraColor | undefined
+  variant?: SoraVariant | undefined
 }

@@ -34,7 +34,9 @@ export interface InputsState {
   password: string
   revealed: boolean
   amount: number | null | undefined
+  least: number
   step: number | 'any'
+  readonly: boolean
   date: string | null
   checked: boolean | null
   mixed: boolean
@@ -51,6 +53,8 @@ export interface InputsState {
   cities: readonly string[]
   volume: number
   files: File[]
+  /** Files the application takes; it ignores a selection with others in it. */
+  accepts: (file: File) => boolean
   previews: boolean
   showFiles: boolean
   resets: number
@@ -84,6 +88,10 @@ const countries: (SoraOption<number> | SoraOptionGroup<number>)[] = [
     ],
   },
 ]
+
+const takeFiles = (selection: File[]): void => {
+  if (selection.every(state.accepts)) state.files = selection
+}
 
 defineExpose({
   input: () => input.value,
@@ -156,9 +164,10 @@ defineExpose({
     v-model="state.amount"
     data-testid="number"
     label="Seats"
-    :min="0"
+    :min="state.least"
     :max="10"
     :step="state.step"
+    :readonly="state.readonly"
     controls
     name="seats"
   />
@@ -259,13 +268,14 @@ defineExpose({
     <SoraFileInput
       v-if="state.showFiles"
       ref="files"
-      v-model="state.files"
+      :model-value="state.files"
       data-testid="files"
       label="Attachments"
       multiple
       :previews="state.previews"
       accept="image/*,.txt"
       name="attachments"
+      @update:model-value="takeFiles"
     />
     <button type="reset" data-testid="file-reset">reset</button>
   </form>

@@ -113,9 +113,10 @@ const moveTo = (date: PlainDate): void => {
   void focusCell()
 }
 
-/** Header buttons change the month; focus stays on the button (APG). */
+/** Header buttons change the month; focus stays on the button (APG), also in the last one: neither is `disabled`. */
 const shiftMonth = (delta: -1 | 1): void => {
-  focusDate.value = clamp(addMonths(focusDate.value, delta))
+  if (delta < 0 ? hasPrevious.value : hasNext.value)
+    focusDate.value = clamp(addMonths(focusDate.value, delta))
 }
 
 const pick = (date: PlainDate): void => {
@@ -192,7 +193,7 @@ defineExpose({
         type="button"
         class="sora-input__button sora-calendar__nav"
         :aria-label="t('date.previousMonth')"
-        :disabled="!hasPrevious"
+        :aria-disabled="!hasPrevious || undefined"
         @click="shiftMonth(-1)"
       >
         <SoraIcon :icon="iconChevronLeft" />
@@ -202,7 +203,7 @@ defineExpose({
         type="button"
         class="sora-input__button sora-calendar__nav"
         :aria-label="t('date.nextMonth')"
-        :disabled="!hasNext"
+        :aria-disabled="!hasNext || undefined"
         @click="shiftMonth(1)"
       >
         <SoraIcon :icon="iconChevronRight" />

@@ -1,4 +1,4 @@
-import { SoraDateInput } from '@your-scope/ui'
+import { SoraCombobox, SoraDateInput, SoraInput, SoraNumberInput } from '@your-scope/ui'
 import { nextTick, reactive, watch } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -30,7 +30,9 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     password: 'secret',
     revealed: false,
     amount: 3,
+    least: 0,
     step: 0.5,
+    readonly: false,
     date: '2026-11-15',
     checked: false,
     mixed: false,
@@ -44,6 +46,7 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     cities: ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse'],
     volume: 20,
     files: [],
+    accepts: () => true,
     previews: false,
     showFiles: true,
     resets: 0,
@@ -148,6 +151,21 @@ describe('SoraInput', () => {
       expect(field.hasAttribute(attribute), attribute).toBe(false)
     }
     expect(q('leading').closest('.sora-input')).not.toBeNull()
+  })
+
+  it('takes the modifiers of v-model', async () => {
+    const texts: string[] = []
+    const props = {
+      label: 'Name',
+      modelValue: '',
+      modelModifiers: { trim: true },
+      'onUpdate:modelValue': (text: string) => texts.push(text),
+    }
+    const { container } = mountVapor(SoraInput, { props })
+    const input = $<HTMLInputElement>('input', container)
+    expect(input.getAttributeNames().filter((name) => name.startsWith('model'))).toEqual([])
+    await userEvent.fill(input, ' Ada ')
+    expect(texts).toEqual(['Ada'])
   })
 
   it('merges generated hint/error ids with a caller-supplied aria-describedby', async () => {
@@ -362,16 +380,53 @@ describe('SoraNumberInput', () => {
     expect(state.amount).toBe(9)
   })
 
-  it('steps by whole numbers when any number is allowed', async () => {
-    const { state } = setup({ amount: 2.25, step: 'any' })
+  it('reports a step once', async () => {
+    const amounts: unknown[] = []
+    const props = {
+      label: 'Amount',
+      modelValue: 1,
+      controls: true,
+      'onUpdate:modelValue': (amount: unknown) => amounts.push(amount),
+    }
+    const { container } = mountVapor(SoraNumberInput, { props })
+    await userEvent.click($('.sora-input__steppers button:last-child', container))
+    expect(amounts).toEqual([2])
+  })
+
+  it('adds and takes away 1 when any number is allowed, like the arrow keys', async () => {
+    const { state } = setup({ step: 'any', least: 0.01 })
     const input = q<HTMLInputElement>('number')
     const [decrement, increment] = all<HTMLButtonElement>('.sora-input__steppers button', root(input))
-    expect(input.validity.valid).toBe(true)
-    await userEvent.click(increment as HTMLButtonElement)
-    expect(state.amount).toBe(3)
-    await userEvent.click(decrement as HTMLButtonElement)
-    expect(state.amount).toBe(2)
+    const click = async (button: HTMLButtonElement | undefined, from: number | null): Promise<unknown> => {
+      state.amount = from
+      await flush()
+      await userEvent.click(button as HTMLButtonElement)
+      return state.amount
+    }
+    expect(await click(increment, 5)).toBe(6)
+    expect(await click(increment, 2.25)).toBe(3.25)
+    expect(await click(decrement, 1.1)).toBe(0.1)
+    // Not beyond a limit, and not back from a number that already is.
+    expect(await click(increment, 9.5)).toBe(10)
+    expect(await click(decrement, 0.5)).toBe(0.01)
+    expect(await click(decrement, 0.01)).toBe(0.01)
+    expect(await click(increment, 12)).toBe(12)
+    expect(await click(increment, null)).toBe(1)
     expect(input.step).toBe('any')
+    expect(input.validity.valid).toBe(true)
+  })
+
+  it('has no working buttons while it is read-only', async () => {
+    const { state } = setup({ readonly: true })
+    const input = q<HTMLInputElement>('number')
+    const steppers = all<HTMLButtonElement>('.sora-input__steppers button', root(input))
+    expect(input.readOnly).toBe(true)
+    expect(steppers.map((button) => button.disabled)).toEqual([true, true])
+    state.readonly = false
+    await flush()
+    expect(steppers.map((button) => button.disabled)).toEqual([false, false])
+    await userEvent.click(steppers[1] as HTMLButtonElement)
+    expect(state.amount).toBe(3.5)
   })
 })
 
@@ -491,7 +546,26 @@ describe('SoraDateInput: dropdown mode', () => {
     // There is nothing selectable before November 2026.
     const previous = $<HTMLButtonElement>('.sora-calendar__nav', dialog)
     expect(previous.getAttribute('aria-label')).toBe('Previous month')
-    expect(previous.disabled).toBe(true)
+    expect(previous.getAttribute('aria-disabled')).toBe('true')
+    previous.click()
+    await flush()
+    expect($('.sora-calendar__title', dialog).textContent).toBe('November 2026')
+  })
+
+  it('leaves the focus on the month button that has reached the last month', async () => {
+    mountVapor(SoraDateInput, { props: { modelValue: '2026-11-12', max: '2026-12-20', label: 'End' } })
+    const trigger = $<HTMLButtonElement>('.sora-date__trigger')
+    await userEvent.click(trigger)
+    const next = $<HTMLButtonElement>('.sora-calendar__nav:last-child')
+    next.focus()
+    await press('{Enter}')
+    expect($('.sora-calendar__title').textContent).toBe('December 2026')
+    expect(next.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(next)
+    // So Escape can give it back to the field.
+    await press('{Escape}')
+    await flush()
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('validates min and max with or without a name', () => {
@@ -666,9 +740,12 @@ describe('SoraInput: suggestions', () => {
     await press('{ArrowDown}')
     const highlighted = input.getAttribute('aria-activedescendant')
     for (const key of ['Enter', 'ArrowDown', 'Escape']) {
-      const event = new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })
-      input.dispatchEvent(event)
-      expect(event.defaultPrevented, key).toBe(false)
+      // The second is what Safari sends for the key that ends the composition.
+      for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...composing })
+        input.dispatchEvent(event)
+        expect(event.defaultPrevented, key).toBe(false)
+      }
     }
     await flush()
     expect(state.city).toBe('to')
@@ -706,6 +783,50 @@ describe('SoraInput: suggestions', () => {
       'Tokyo',
       'Toulouse',
     ])
+  })
+})
+
+describe('read-only fields', () => {
+  const options = [
+    { value: 'a', label: 'Apple' },
+    { value: 'b', label: 'Banana' },
+  ]
+  // As a native control: the value can be focused and is submitted, but only the application changes it.
+  it.each([
+    ['SoraInput', SoraInput, { modelValue: 'a', suggestions: ['Apple', 'Banana'] }],
+    ['SoraCombobox', SoraCombobox, { modelValue: 'a', options }],
+    ['SoraDateInput', SoraDateInput, { modelValue: '2026-11-15' }],
+    ['SoraNumberInput', SoraNumberInput, { modelValue: 3, controls: true }],
+  ])('%s keeps its value', async (_name, component, own) => {
+    const updates: unknown[] = []
+    const props = {
+      ...own,
+      label: 'Field',
+      readonly: true,
+      'onUpdate:modelValue': (value: unknown) => updates.push(value),
+    }
+    mountVapor(component, { props })
+    const field = $('.sora-field')
+    const control = $('.sora-input__control', field)
+    await userEvent.click(control)
+    for (const keys of ['{ArrowDown}', '{Enter}', '{ArrowUp}', '{Enter}', '{Delete}', '{Escape}', 'b']) {
+      await press(keys)
+      expect(all(':popover-open'), keys).toEqual([])
+      expect(document.activeElement, keys).toBe(control)
+    }
+    for (const button of all('.sora-input__button', field)) button.click()
+    await flush()
+    expect(all(':popover-open')).toEqual([])
+    expect(updates).toEqual([])
+  })
+
+  it('a read-only date is announced as such and does not hold back the form', () => {
+    const props = { modelValue: null, label: 'Start', name: 'start', required: true, readonly: '' }
+    const { container } = mountVapor(SoraDateInput, { props })
+    const trigger = $('[role="combobox"]', container)
+    expect(trigger.getAttribute('aria-readonly')).toBe('true')
+    expect(trigger.hasAttribute('readonly')).toBe(false)
+    expect($<HTMLInputElement>('input[type="date"]', container).checkValidity()).toBe(true)
   })
 })
 
@@ -1288,6 +1409,33 @@ describe('SoraFileInput', () => {
     await flush()
     expect(state.resets).toBe(1)
     expect(state.files).toEqual([])
+  })
+
+  it('submits nothing that the application did not take', async () => {
+    const { state } = setup({ accepts: (file) => file.size < 10 })
+    const input = q<HTMLInputElement>('files')
+    const submitted = (): string[] =>
+      new FormData(input.form as HTMLFormElement).getAll('attachments').map((file) => (file as File).name)
+    await userEvent.upload(input, [text('small.txt')])
+    await flush()
+    await userEvent.upload(input, [text('large.txt', 'more than ten bytes')])
+    await flush()
+    expect(state.files.map((file) => file.name)).toEqual(['small.txt'])
+    expect($('.sora-file__summary', root(input)).textContent).toBe('small.txt')
+    expect(submitted()).toEqual(['small.txt'])
+  })
+
+  it('follows a list that is changed in place', async () => {
+    const { state } = setup({ previews: true })
+    const input = q<HTMLInputElement>('files')
+    state.files.push(image('a.png'))
+    await flush()
+    expect(input.files).toHaveLength(1)
+    expect(all('.sora-file__preview', root(input))).toHaveLength(1)
+    state.files.pop()
+    await flush()
+    expect(input.files).toHaveLength(0)
+    expect(all('.sora-file__preview', root(input))).toHaveLength(0)
   })
 
   it('creates preview URLs for images only and releases every one of them', async () => {

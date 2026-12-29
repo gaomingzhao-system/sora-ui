@@ -10,6 +10,8 @@ const setup = (overrides: Partial<ComboboxState> = {}) => {
   const state = reactive<ComboboxState>({
     value: null,
     asyncValue: null,
+    late: false,
+    asked: null,
     selected: [],
     submits: 0,
     pending: [],
@@ -166,9 +168,12 @@ describe('SoraCombobox: keyboard', () => {
     await userEvent.fill(input, 'ap')
     expect(active()).toBe('Apple')
     for (const key of ['Enter', 'ArrowDown', 'Escape']) {
-      const event = new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })
-      input.dispatchEvent(event)
-      expect(event.defaultPrevented, key).toBe(false)
+      // The second is what Safari sends for the key that ends the composition.
+      for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...composing })
+        input.dispatchEvent(event)
+        expect(event.defaultPrevented, key).toBe(false)
+      }
     }
     await flush()
     expect(state.value).toBeNull()
@@ -234,6 +239,17 @@ describe('SoraCombobox: filtering and pointer', () => {
     expect(active()).toBeUndefined()
   })
 
+  it('highlights the first match also when the options arrive after the text', async () => {
+    const { state, input, labels, active } = setup({ options: [] })
+    await userEvent.fill(input, 'ch')
+    expect([labels(), active()]).toEqual([[], undefined])
+    state.options = undefined
+    await flush()
+    expect([labels(), active()]).toEqual([['Cherry'], 'Cherry'])
+    await press('{Enter}')
+    expect(state.value).toBe('cherry')
+  })
+
   it('selects with the pointer without moving focus out of the input, and ignores disabled options', async () => {
     const { state, input, options, isOpen } = setup()
     input.focus()
@@ -286,7 +302,17 @@ describe('SoraCombobox: asynchronous source', () => {
     const labels = (): string[] =>
       all('[role="option"] .sora-listbox__text > span', field).map((node) => node.textContent ?? '')
     const status = (): string => $('[role="status"]', field).textContent ?? ''
-    return { ...context, input, field, labels, status }
+    const active = (): string | undefined =>
+      $('.sora-listbox', field).querySelector('[data-active] .sora-listbox__text > span')?.textContent
+    /** Wait for the next request, and answer it with options that have these labels. */
+    const answer = async (...found: string[]): Promise<string | undefined> => {
+      await until(() => context.state.pending.length > 0)
+      const [request] = context.state.pending.splice(0)
+      request?.resolve(found.map((label) => ({ value: label.toLowerCase(), label })))
+      await flush()
+      return request?.query
+    }
+    return { ...context, input, field, labels, status, active, answer }
   }
 
   it('shows a loading state, then the results, and announces both', async () => {
@@ -310,6 +336,67 @@ describe('SoraCombobox: asynchronous source', () => {
 
     await press('{ArrowDown}{Enter}')
     expect(state.asyncValue).toBe('lime')
+    expect(input.value).toBe('Lime')
+  })
+
+  it('opens on the selected option once the answer is there', async () => {
+    const { state, input, labels, active, answer } = asyncSetup()
+    state.asyncValue = 'lime'
+    await nextTick()
+    input.focus()
+    await press('{ArrowDown}')
+    // Nothing to take yet: Enter leaves the list open.
+    await press('{Enter}')
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    await answer('Kiwi', 'Lime')
+    expect([labels(), active()]).toEqual([['Kiwi', 'Lime'], 'Lime'])
+    await press('{Enter}')
+    expect([state.asyncValue, input.value]).toEqual(['lime', 'Lime'])
+
+    // The keys that open it say where, as in a local list.
+    await press('{ArrowUp}')
+    await answer('Fig', 'Kiwi', 'Lime', 'Pear')
+    expect(active()).toBe('Pear')
+    await press('{Escape}{Alt>}{ArrowDown}{/Alt}')
+    await answer('Fig', 'Kiwi')
+    expect([labels(), active()]).toEqual([['Fig', 'Kiwi'], undefined])
+  })
+
+  it('never takes an option of an earlier answer for the text that was typed since', async () => {
+    const { state, input, active, answer } = asyncSetup()
+    await userEvent.fill(input, 'k')
+    expect(await answer('Kiwi')).toBe('k')
+    expect(active()).toBe('Kiwi')
+    await userEvent.fill(input, 'l')
+    await press('{Enter}')
+    expect([state.asyncValue, input.value, active()]).toEqual([null, 'l', undefined])
+    await answer('Lime')
+    await press('{Enter}')
+    expect(state.asyncValue).toBe('lime')
+  })
+
+  it('asks again when the open field is cleared', async () => {
+    const { state, input, field, labels, answer } = asyncSetup()
+    state.asyncValue = 'kiwi'
+    await nextTick()
+    await userEvent.fill(input, 'l')
+    await answer('Lime')
+    await userEvent.click($('button[aria-label="Clear selection"]', field))
+    expect(await answer('Kiwi', 'Lime')).toBe('')
+    expect([state.asyncValue, input.value, labels()]).toEqual([null, '', ['Kiwi', 'Lime']])
+  })
+
+  it('remembers the label of a choice that its owner takes over late', async () => {
+    const { state, input, answer } = asyncSetup()
+    state.late = true
+    await userEvent.fill(input, 'l')
+    await answer('Lime')
+    await press('{Enter}')
+    // By then the list holds other options.
+    await press('{ArrowDown}')
+    await answer('Fig', 'Kiwi')
+    state.asyncValue = state.asked
+    await press('{Escape}')
     expect(input.value).toBe('Lime')
   })
 
@@ -363,6 +450,15 @@ describe('SoraCombobox: asynchronous source', () => {
 })
 
 describe('SoraCombobox: native mode', () => {
+  it('lets the focus go when it is left empty', async () => {
+    const { state } = setup({ nativeValue: 'cherry' })
+    const input = q<HTMLInputElement>('combobox-native')
+    await userEvent.fill(input, '')
+    await press('{Tab}')
+    expect(state.nativeValue).toBeNull()
+    expect(document.activeElement).not.toBe(input)
+  })
+
   it('leaves the text alone while it is being typed, whatever loads meanwhile', async () => {
     const { state } = setup({ nativeValue: 'cherry', options: [] })
     const input = q<HTMLInputElement>('combobox-native')

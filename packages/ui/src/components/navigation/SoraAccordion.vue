@@ -97,7 +97,7 @@ const onSummaryClick = (item: T, event: MouseEvent): void => {
         :tabindex="item.disabled ? -1 : undefined"
         :aria-disabled="item.disabled || undefined"
         @click="onSummaryClick(item, $event)"
-        @keydown="roving.onKeydown"
+        @keydown.self="roving.onKeydown"
       >
         <span class="sora-accordion__label">
           <slot name="title" :item="item" :open="openValues.has(item.value)">{{ item.label }}</slot>

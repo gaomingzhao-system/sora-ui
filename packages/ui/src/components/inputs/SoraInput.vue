@@ -1,11 +1,11 @@
 <script setup lang="ts" vapor>
-import { computed, nextTick, watch, type InputHTMLAttributes } from 'vue'
+import { computed, nextTick, shallowRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
 import { useListbox } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { createMatcher } from '../../internal/collections.ts'
-import { isComposing } from '../../internal/events.ts'
+import { isComposing, notifyChange } from '../../internal/events.ts'
 import type { SoraControlAttrs, SoraOption, SoraSize } from '../../types/common.ts'
 import SoraListbox from './internal/SoraListbox.vue'
 import SoraField from './SoraField.vue'
@@ -79,14 +79,15 @@ const model = computed({
   get: () => modelValue ?? '',
   set: (value: string) => {
     emit('update:modelValue', value)
-    // Typing shows what matches, now or once suggestions arrive. Nothing is highlighted before an arrow key.
-    listbox.show('none')
+    onText(value)
     typing = true
     void nextTick(() => {
       typing = false
     })
   },
 })
+/** What the field shows. The model gets the text of an input method only when the composition has ended. */
+const text = shallowRef(model.value)
 
 defineSlots<{
   /** Inside the field, before the text (icon, prefix). */
@@ -108,14 +109,14 @@ const mode = computed<'none' | 'native' | 'dropdown'>(() => {
 })
 
 const matcher = computed(() => createMatcher(locale.value))
-/** The suggestions that contain the text (all of them while the field is empty). */
+/** The suggestions that contain what the field shows (all of them while it is empty). */
 const listbox = useListbox<string>({
   entries: () => {
     if (mode.value !== 'dropdown') return []
     const contains = matcher.value
-    const text = model.value
+    const query = text.value
     return (suggestions ?? [])
-      .filter((suggestion) => contains(suggestion, text))
+      .filter((suggestion) => contains(suggestion, query))
       .map((suggestion) => ({ value: suggestion, label: suggestion }))
   },
   selected: () => model.value,
@@ -135,21 +136,37 @@ const inputAttrs = computed(() => {
   return { ...attrs, ...listbox.attrs.value, autocomplete: 'off', 'aria-autocomplete': 'list' as const }
 })
 
-// The browser takes the focus from a disabled control only with its next frame.
-watch(() => disabled, listbox.hide)
+// The browser takes the focus from a disabled control only with its next frame, and from a read-only one never.
+watch(() => disabled || control.readonly.value, listbox.hide)
+
+/** Escape empties a search field, which is not typing. */
+let escaping = false
+
+const onText = (value: string): void => {
+  if (value === text.value) return
+  text.value = value
+  // Typing shows what matches, now or once suggestions arrive. Nothing is highlighted before an arrow key.
+  if (!escaping) listbox.show('none')
+}
 
 // The application can also set another text (it sent the form and cleared the field), which shows nothing.
-watch(model, (text) => {
-  if (!typing && text !== control.element.value?.value) listbox.hide()
+watch(model, (value) => {
+  if (!typing && value !== control.element.value?.value) listbox.hide()
+  text.value = value
 })
 
+/** As the browser does with its own list: the field has the text, then the model and the form hear of it. */
 const choose = (option: SoraOption<string>): void => {
-  emit('update:modelValue', option.value)
+  const element = control.element.value
+  if (!element) return
+  element.value = option.value
+  notifyChange(element)
   listbox.hide()
 }
 
 const onKeydown = (event: KeyboardEvent): void => {
-  if (isComposing(event)) return
+  escaping = event.key === 'Escape'
+  if (control.readonly.value || isComposing(event)) return
   switch (event.key) {
     case 'ArrowDown':
     case 'ArrowUp':
@@ -230,6 +247,7 @@ defineExpose({
           :required="required"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
+          @input="onText(($event.target as HTMLInputElement).value)"
           @keydown="onKeydown"
           @blur="listbox.hide"
         />

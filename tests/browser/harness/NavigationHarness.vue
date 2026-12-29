@@ -14,6 +14,8 @@ import {
 
 export interface NavigationState {
   tab: string
+  /** Something the `tab` slot adds to the first tab. */
+  tabNote: string
   /** Label of the first tab. */
   firstTab: string
   /** The other tabs in the opposite order. */
@@ -21,6 +23,8 @@ export interface NavigationState {
   activation: 'automatic' | 'manual'
   orientation: 'horizontal' | 'vertical'
   open: string[]
+  /** Puts a field into the title of every question. */
+  titleField: boolean
   multiple: boolean
   collapsible: boolean
   page: number
@@ -76,6 +80,9 @@ const trail: SoraBreadcrumbItem[] = [
     :activation="state.activation"
     :orientation="state.orientation"
   >
+    <template v-if="state.tabNote" #tab="{ item }">
+      {{ item.label }}<small v-if="item.value === 'profile'" aria-hidden="true">{{ state.tabNote }}</small>
+    </template>
     <template #content="{ item }">
       <p data-testid="tab-content">{{ item.label }} content</p>
     </template>
@@ -88,6 +95,9 @@ const trail: SoraBreadcrumbItem[] = [
     :multiple="state.multiple"
     :collapsible="state.collapsible"
   >
+    <template v-if="state.titleField" #title="{ item }">
+      {{ item.label }} <input :data-testid="`title-${item.value}`" aria-label="Rename" value="Name" />
+    </template>
     <template #content="{ item, open }">
       <span v-if="item.value === 'q2'" :data-testid="`panel-${item.value}`" :data-open="open">
         <a href="#theme" data-testid="panel-link">Read the theming guide</a>

@@ -1,12 +1,12 @@
 <script setup lang="ts" vapor>
-import { computed, nextTick, shallowRef, useTemplateRef, watch, type InputHTMLAttributes } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
 import { useOpened } from '../../composables/use-overlay.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { splitFormAttrs } from '../../internal/attributes.ts'
 import { parseDate, toUtc } from '../../internal/dates.ts'
-import { notifyChange } from '../../internal/events.ts'
+import { notifyChosen } from '../../internal/events.ts'
 import { iconCalendar, iconClose } from '../../internal/icons.ts'
 import { dateFormat } from '../../internal/intl.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
@@ -82,6 +82,8 @@ const { t, locale } = useSoraLocale()
 const defaults = useSoraDefaults('control')
 const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLElement>(() => controlAttrs)
+/** Only the application changes the value of a disabled or read-only field. */
+const locked = computed(() => disabled || control.readonly.value)
 
 const read = (event: Event): void => {
   const value = (event.target as HTMLInputElement).value
@@ -102,14 +104,13 @@ const display = computed(() =>
     ? dateFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(toUtc(selected.value))
     : (placeholder ?? t('date.placeholder')),
 )
-const clearable = computed(() => !required && !disabled && modelValue != null)
+const clearable = computed(() => !required && !locked.value && modelValue != null)
 
 /** Commit a date, as the native field does: value, then `input` and `change` events. */
 const commit = (value: string | null): void => {
   if (value === (modelValue ?? null)) return
   emit('update:modelValue', value)
-  // Once the form holds the new value: it may send itself on `change`.
-  void nextTick(() => notifyChange(control.element.value))
+  notifyChosen(control.element.value)
 }
 
 const choose = (value: string): void => {
@@ -132,15 +133,12 @@ watch(
   { flush: 'post' },
 )
 // The calendar has the focus then, so disabling the field does not take it away.
-watch(
-  () => disabled,
-  () => {
-    open.value = false
-  },
-)
+watch(locked, () => {
+  open.value = false
+})
 
 const onTriggerKeydown = (event: KeyboardEvent): void => {
-  if (disabled) return
+  if (locked.value) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     open.value = true
@@ -159,7 +157,7 @@ defineExpose({
   focus: (options?: FocusOptions) => control.element.value?.focus(options),
   /** Open the date picker: the Sora calendar, or the browser's where supported. */
   showPicker: (): void => {
-    if (disabled) return
+    if (locked.value) return
     if (!isNative.value) open.value = true
     else (control.element.value as HTMLInputElement | null)?.showPicker?.()
   },
@@ -211,7 +209,7 @@ defineExpose({
         Dropdown: the APG date picker combobox. A button named by the field's <label for>,
         whose value is the date it shows, opening the Sora calendar in the library's popover.
       -->
-      <SoraPopover v-else v-model:open="open" :label="t('date.choose')" :disabled="disabled">
+      <SoraPopover v-else v-model:open="open" :label="t('date.choose')" :disabled="locked">
         <template #custom-trigger="trigger">
           <div
             class="sora-input sora-date"
@@ -232,6 +230,7 @@ defineExpose({
               :max="max"
               :disabled="disabled"
               :required="required"
+              @change="read"
               @focus="control.element.value?.focus()"
             />
             <button
@@ -243,8 +242,10 @@ defineExpose({
               class="sora-input__control sora-date__trigger"
               :disabled="disabled"
               :aria-required="required || undefined"
+              :aria-readonly="control.readonly.value || undefined"
               :aria-invalid="field.invalid || undefined"
               :aria-describedby="control.describedBy(field.describedBy)"
+              @click="opened ||= !locked"
               @keydown="onTriggerKeydown"
             >
               <time v-if="selected" class="sora-date__value" :datetime="modelValue ?? undefined">

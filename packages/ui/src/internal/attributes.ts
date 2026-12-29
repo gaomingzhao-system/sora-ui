@@ -13,7 +13,8 @@ export const mergeIds = (...ids: readonly unknown[]): string | undefined => {
 /**
  * A dropdown picker is two elements: the visible control, and a hidden native
  * one that takes part in the form (submission, validation, autofill). This
- * splits the caller's attributes between them. `form` is `undefined` when the
+ * splits the caller's attributes between them (a button cannot be `readonly`,
+ * and a read-only native control is not validated). `form` is `undefined` when the
  * field takes no part in a form, so the hidden control is not needed;
  * `validated` says that it has a constraint (`required`, `min`, ...).
  */
@@ -21,9 +22,9 @@ export const splitFormAttrs = (
   attrs: Attrs,
   validated: boolean,
 ): { visible: Attrs; form: Attrs | undefined } => {
-  const { name, form, autocomplete, ...visible } = attrs
+  const { name, form, autocomplete, readonly, ...visible } = attrs
   const takesPart = validated || name != null || form != null || autocomplete != null
-  return { visible, form: takesPart ? { name, form, autocomplete } : undefined }
+  return { visible, form: takesPart ? { name, form, autocomplete, readonly } : undefined }
 }
 
 /** Remove keys that the component binds itself, so a caller cannot clobber them. */

@@ -127,7 +127,10 @@ defineExpose({
    */
   requestSubmit: () => element.value?.requestSubmit(),
   /** Reset the Formisch store to its initial input. */
-  reset: () => resetStore(of),
+  reset: (): void => {
+    // The way of a reset button, so that the fields hear of it too.
+    element.value?.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }))
+  },
   /** The native form element. */
   get element() {
     return element.value

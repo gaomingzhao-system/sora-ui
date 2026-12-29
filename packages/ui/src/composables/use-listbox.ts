@@ -8,6 +8,8 @@ import type { SoraOption, SoraOptionGroup } from '../types/common.ts'
 export interface ListboxRow<T extends string | number> {
   readonly index: number
   readonly option: SoraOption<T>
+  /** The value, so that a row stays with its option when the list changes. Different for one that is listed twice. */
+  readonly key: T | string
 }
 
 /** A run of options on screen, under a label when it is a group. */
@@ -47,6 +49,7 @@ export interface Listbox<T extends string | number> {
   readonly open: Ref<boolean>
   /** Position of the option with virtual focus, or -1. */
   readonly activeIndex: Ref<number>
+  readonly activeKey: ComputedRef<T | string | undefined>
   /** The option with virtual focus. Only an open list has one. */
   readonly activeOption: ComputedRef<SoraOption<T> | undefined>
   /** Combobox role and state, for the element that keeps DOM focus. */
@@ -75,19 +78,23 @@ export const useListbox = <T extends string | number>({
 
   const sections = computed(() => {
     let index = 0
+    const listed = new Set<T>()
     return toGroups<SoraOption<T>, Group<T>>(
       entries(),
       (entry) => 'options' in entry,
       (run) => ({ options: run }),
     ).map((group) => ({
       label: group.label,
-      rows: group.options.map((option) => ({
-        index: index++,
-        option: group.disabled ? { ...option, disabled: true } : option,
-      })),
+      rows: group.options.map((option) => {
+        const { value } = option
+        const key = listed.has(value) ? `${index}:${value}` : value
+        listed.add(value)
+        return { index: index++, option: group.disabled ? { ...option, disabled: true } : option, key }
+      }),
     }))
   })
-  const options = computed(() => sections.value.flatMap(({ rows }) => rows.map(({ option }) => option)))
+  const rows = computed(() => sections.value.flatMap((section) => section.rows))
+  const options = computed(() => rows.value.map(({ option }) => option))
 
   const requested = shallowRef(false)
   const open = computed({
@@ -97,6 +104,7 @@ export const useListbox = <T extends string | number>({
     },
   })
   const activeIndex = shallowRef(-1)
+  const activeKey = computed(() => rows.value[activeIndex.value]?.key)
   const activeOption = computed(() => (open.value ? options.value[activeIndex.value] : undefined))
 
   const seek = (intent: NavigationIntent): number =>
@@ -125,6 +133,7 @@ export const useListbox = <T extends string | number>({
     selected,
     open,
     activeIndex,
+    activeKey,
     activeOption,
     attrs: computed(() => ({
       role: 'combobox',

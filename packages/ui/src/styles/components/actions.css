@@ -113,8 +113,9 @@
   }
 
   /* ------------------------------------------------------------------ SoraLink */
+  /* Contains the hidden text of an external link, which would lengthen the page from inside a scrolled box. */
   .sora-link {
-    @apply cursor-pointer rounded-sora-sm text-intent-text underline decoration-1 underline-offset-[0.2em] wrap-anywhere;
+    @apply relative cursor-pointer rounded-sora-sm text-intent-text underline decoration-1 underline-offset-[0.2em] wrap-anywhere;
     @apply hover:decoration-2 focus-visible:sora-focus-ring;
 
     &[data-underline='hover'] {

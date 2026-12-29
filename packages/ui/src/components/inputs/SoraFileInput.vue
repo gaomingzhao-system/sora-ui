@@ -1,6 +1,7 @@
 <script setup lang="ts" vapor>
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   shallowReactive,
   watch,
@@ -8,6 +9,7 @@ import {
   type InputHTMLAttributes,
 } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useFormReset } from '../../composables/use-form-reset.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconClose, iconFile, iconUpload } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
@@ -74,6 +76,8 @@ const control = useControl<HTMLInputElement>(() => controlAttrs)
 
 const onChange = (event: Event): void => {
   emit('update:modelValue', [...((event.target as HTMLInputElement).files ?? [])])
+  // What the application did not take must not be submitted either.
+  if (modelValue) void nextTick(() => writeFiles(files.value))
 }
 
 // Model -> native input, so removing one file or clearing from the parent
@@ -94,23 +98,17 @@ const writeFiles = (files: readonly File[]): void => {
 const files = computed<readonly File[]>(() => modelValue ?? [])
 watchPostEffect(() => writeFiles(files.value))
 
-// A native form reset empties the input without firing `change`.
-watch(
-  () => control.element.value?.form ?? null,
-  (form, _previous, onCleanup) => {
-    if (!form) return
-    const abort = new AbortController()
-    form.addEventListener('reset', () => emit('update:modelValue', []), { signal: abort.signal })
-    onCleanup(() => abort.abort())
-  },
-  { immediate: true, flush: 'post' },
-)
+// A native reset empties the input without firing `change`. After one that was
+// prevented, the model decides: the store of SoraForm may hold files again.
+useFormReset(control.element, (event) => {
+  if (!event.defaultPrevented) emit('update:modelValue', [])
+})
 
 // Preview object URLs: created lazily, revoked as soon as their file leaves
 // the selection, and all revoked on unmount.
 const urls = shallowReactive(new Map<File, string>())
 watch(
-  [files, () => previews],
+  [() => [...files.value], () => previews],
   ([selection, enabled]) => {
     const wanted = new Set(enabled ? selection.filter((file) => file.type.startsWith('image/')) : [])
     for (const [file, url] of urls) {
