@@ -19,7 +19,7 @@ import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 import { componentManifest } from '../packages/ui/src/components.manifest.ts'
 import { packPackages, root, run, tarballFile, tarballFiles } from './shared.ts'
-import { buildExports } from './sync-exports.ts'
+import { buildExports, LOCALES } from './sync-exports.ts'
 
 const problems: string[] = []
 const fail = (message: string): void => {
@@ -61,8 +61,10 @@ for (const peer of ['@formisch/vue', 'valibot', 'petite-vue-i18n']) {
   if (uiManifest.peerDependenciesMeta?.[peer]?.optional !== true)
     fail(`packages/ui: peer ${peer} must be optional`)
 }
-if (uiManifest.peerDependencies?.['vue'] !== '3.6.0-rc.17') {
-  fail('packages/ui: the vue peer must be the exact tested release (3.6.0-rc.17)')
+// The release every test runs against; an RC makes no promise about the next one.
+const testedVue = /^ {2}vue: (.+)$/m.exec(await readFile(`${root}pnpm-workspace.yaml`, 'utf8'))?.[1]
+if (!testedVue || uiManifest.peerDependencies?.['vue'] !== testedVue) {
+  fail(`packages/ui: the vue peer must be the exact tested release (${testedVue}, from the catalog)`)
 }
 notes.push(`exports     ${Object.keys(uiManifest.exports).length} explicit subpaths, all targets present`)
 
@@ -92,15 +94,18 @@ if (packedUi) {
 // ---------------------------------------------------------------- isolation
 type Kind = 'js' | 'dts'
 
-/** Bare specifiers reachable from an entry, following relative imports. */
-const externalImports = async (entry: string, kind: Kind): Promise<Set<string>> => {
-  const seen = new Set<string>()
+/** The files an entry loads, following relative imports, and the bare specifiers they import. */
+const importGraph = async (
+  entry: string,
+  kind: Kind,
+): Promise<{ files: Set<string>; externals: Set<string> }> => {
+  const files = new Set<string>()
   const externals = new Set<string>()
   const queue = [entry]
   while (queue.length > 0) {
     const file = queue.pop()
-    if (!file || seen.has(file)) continue
-    seen.add(file)
+    if (!file || files.has(file)) continue
+    files.add(file)
     // Comments may quote import statements (usage examples): only real code counts.
     const code = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     const specifiers = [
@@ -119,7 +124,7 @@ const externalImports = async (entry: string, kind: Kind): Promise<Set<string>> 
       else fail(`${relative(root, file)}: relative import "${specifier}" does not resolve`)
     }
   }
-  return externals
+  return { files, externals }
 }
 
 const VUE = ['vue']
@@ -135,7 +140,7 @@ const rules: Rule[] = [
   { entry: 'forms', js: [...VUE, '@formisch/vue'], dts: [...VUE, ...THEME, '@formisch/vue', 'valibot'] },
   { entry: 'i18n', js: [...VUE, 'petite-vue-i18n'], dts: [...VUE, ...THEME, 'petite-vue-i18n'] },
   { entry: 'theme', js: [...VUE, ...THEME], dts: [...VUE, ...THEME] },
-  ...['en', 'ja', 'pseudo'].flatMap((locale) => [
+  ...LOCALES.flatMap((locale) => [
     { entry: `locales/${locale}`, js: [], dts: [] },
     { entry: `i18n/locales/${locale}`, js: [], dts: [] },
   ]),
@@ -158,7 +163,8 @@ for (const rule of rules) {
       continue
     }
     const allowed = new Set(rule[kind])
-    const extra = [...(await externalImports(file, kind))].filter((specifier) => !allowed.has(specifier))
+    const { externals } = await importGraph(file, kind)
+    const extra = [...externals].filter((specifier) => !allowed.has(specifier))
     if (extra.length > 0)
       fail(
         `dist/${rule.entry} (${kind}) reaches ${extra.join(', ')}; allowed: ${[...allowed].join(', ') || 'nothing'}`,
@@ -167,25 +173,8 @@ for (const rule of rules) {
 }
 
 // The core entry bundles English only.
-const moduleClosure = async (entry: string): Promise<Set<string>> => {
-  const seen = new Set<string>()
-  const queue = [entry]
-  while (queue.length > 0) {
-    const file = queue.pop()
-    if (!file || seen.has(file)) continue
-    seen.add(file)
-    const code = await readFile(file, 'utf8')
-    for (const match of code.matchAll(/(?:from|import)\s*["'](\.[^"']+)["']/g)) {
-      const target = join(dirname(file), match[1] ?? '')
-      if (existsSync(target)) queue.push(target)
-    }
-  }
-  return seen
-}
-const coreJs = [...(await moduleClosure(`${uiDir}/dist/index.js`))]
-for (const file of coreJs) {
-  const code = await readFile(file, 'utf8')
-  if (/次のページ|الصفحة التالية/.test(code))
+for (const file of (await importGraph(`${uiDir}/dist/index.js`, 'js')).files) {
+  if ((await readFile(file, 'utf8')).includes('次のページ'))
     fail(`core entry includes a non-English locale (${relative(root, file)})`)
 }
 notes.push(`isolation   ${rules.length} entries: JavaScript and declaration graphs import only what they may`)

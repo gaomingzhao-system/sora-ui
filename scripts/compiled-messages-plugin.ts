@@ -19,6 +19,8 @@ import { pathToFileURL } from 'node:url'
 import { baseCompile } from '@intlify/message-compiler'
 
 const QUERY = '?compiled'
+/** Hook filter: the bundler tests ids itself and calls the plugin only for these. */
+const filter = { id: /\?compiled$/ }
 
 export const compileMessages = (
   messages: Readonly<Record<string, string>>,
@@ -54,20 +56,27 @@ export const compiledMessagesPlugin = () => {
     name: 'sora:compiled-messages',
     enforce: 'pre' as const,
     // Plugin hooks need the context supplied through `this` by Vite and Rolldown.
-    async resolveId(this: PluginContextLike, source: string, importer?: string) {
-      if (!source.endsWith(QUERY)) return null
-      const resolved = await this.resolve(source.slice(0, -QUERY.length), importer)
-      return resolved ? `${resolved.id}${QUERY}` : null
+    resolveId: {
+      filter,
+      async handler(this: PluginContextLike, source: string, importer?: string) {
+        const resolved = await this.resolve(source.slice(0, -QUERY.length), importer)
+        return resolved ? `${resolved.id}${QUERY}` : null
+      },
     },
-    async load(this: PluginContextLike, id: string) {
-      if (!id.endsWith(QUERY)) return null
-      const file = id.slice(0, -QUERY.length)
-      this.addWatchFile?.(file)
-      // Node strips the types of the locale module; the cache-busting query re-reads it in watch mode.
-      const module = (await import(`${pathToFileURL(file).href}?v=${++version}`)) as {
-        default: Readonly<Record<string, string>>
-      }
-      return { code: `export default ${JSON.stringify(compileMessages(module.default, file))}\n`, map: null }
+    load: {
+      filter,
+      async handler(this: PluginContextLike, id: string) {
+        const file = id.slice(0, -QUERY.length)
+        this.addWatchFile?.(file)
+        // Node strips the types of the locale module; the cache-busting query re-reads it in watch mode.
+        const module = (await import(`${pathToFileURL(file).href}?v=${++version}`)) as {
+          default: Readonly<Record<string, string>>
+        }
+        return {
+          code: `export default ${JSON.stringify(compileMessages(module.default, file))}\n`,
+          map: null,
+        }
+      },
     },
   }
 }

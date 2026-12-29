@@ -138,8 +138,6 @@ const membersOf = (type: ts.TypeNode | undefined, source: ts.SourceFile): Member
           optional: member.questionToken !== undefined,
           doc: docOf(member),
         })
-      } else if (ts.isMappedTypeNode(member as unknown as ts.Node)) {
-        // handled below
       }
     }
   }

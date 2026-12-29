@@ -161,7 +161,7 @@
   /* ------------------------------------------------------------- SoraSeparator */
   .sora-separator {
     /* An <hr> also carries UA margins and a border; the reset removes them, this draws the rule. */
-    @apply flex-none border-none bg-sora-border forced-colors:bg-[CanvasText];
+    @apply flex-none border-0 bg-sora-border forced-colors:bg-[CanvasText];
 
     &[data-orientation='horizontal'] {
       @apply inline-full block-(--sora-border-width);
@@ -223,7 +223,7 @@
   }
 
   .sora-empty-state__title {
-    @apply font-sora-display text-sora-lg leading-sora-tight font-sora-semibold text-balance;
+    @apply sora-title;
   }
 
   .sora-empty-state__description {

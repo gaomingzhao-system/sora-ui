@@ -38,6 +38,30 @@ export const run = (command: string, args: readonly string[], options: RunOption
   return output
 }
 
+/**
+ * Type-check one project with vue-tsc and report it on one line, with the
+ * diagnostics below when there are any.
+ */
+export const typecheck = (label: string, tsconfig: string): boolean => {
+  const started = performance.now()
+  const { status, stdout, stderr } = spawnSync('pnpm', ['exec', 'vue-tsc', '--noEmit', '-p', tsconfig], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  const line = `${label.padEnd(8)} ${((performance.now() - started) / 1000).toFixed(1)}s`
+  if (status === 0) {
+    console.log(`ok    ${line}`)
+    return true
+  }
+  // The bridge prints a one-line banner; keep the report to real diagnostics.
+  const output = `${stdout}${stderr}`
+    .split('\n')
+    .filter((text) => text.trim() !== '' && !text.includes('TNB ACTIVE'))
+    .join('\n')
+  console.error(`FAIL  ${line}\n${output}\n`)
+  return false
+}
+
 export const kib = (bytes: number): string => `${(bytes / 1024).toFixed(2)} KiB`
 
 export const gzipSize = (content: string | Uint8Array): number => gzipSync(content, { level: 9 }).length
@@ -66,22 +90,23 @@ export interface PackedPackage {
 }
 
 /**
- * `pnpm pack` every publishable package into .artifacts/packages. This is
- * exactly what `pnpm publish` would upload (workspace: ranges resolved,
+ * `pnpm pack` every publishable package of `checkout` into `destination`. This
+ * is exactly what `pnpm publish` would upload (workspace: ranges resolved,
  * `files` applied, LICENSE added).
  */
-export const packPackages = async (): Promise<PackedPackage[]> => {
-  await rm(tarballDir, { recursive: true, force: true })
-  await mkdir(tarballDir, { recursive: true })
+export const packPackages = async (checkout = root, destination = tarballDir): Promise<PackedPackage[]> => {
+  await rm(destination, { recursive: true, force: true })
+  await mkdir(destination, { recursive: true })
   const packed: PackedPackage[] = []
   for (const { name, dir } of PACKAGES) {
-    if (!existsSync(`${root}${dir}/dist`)) {
+    const cwd = `${checkout}/${dir}`
+    if (!existsSync(`${cwd}/dist`)) {
       throw new Error(`${dir}/dist is missing. Run \`pnpm build\` first.`)
     }
-    run('pnpm', ['pack', '--pack-destination', tarballDir], { cwd: `${root}${dir}` })
-    const manifest = JSON.parse(await readFile(`${root}${dir}/package.json`, 'utf8')) as { version: string }
+    run('pnpm', ['pack', '--pack-destination', destination], { cwd })
+    const manifest = JSON.parse(await readFile(`${cwd}/package.json`, 'utf8')) as { version: string }
     const file = `${name.replace('@', '').replace('/', '-')}-${manifest.version}.tgz`
-    const tarball = `${tarballDir}/${file}`
+    const tarball = `${destination}/${file}`
     if (!existsSync(tarball)) throw new Error(`expected ${tarball} after packing ${name}`)
     packed.push({ name, version: manifest.version, tarball })
   }
