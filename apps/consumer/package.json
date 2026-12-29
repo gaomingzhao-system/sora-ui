@@ -17,8 +17,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.2",
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2",
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3",
     "vite": "8.4.6",
-    "vue-tsc": "3.4.4"
+    "vue-tsc": "3.4.5"
   }
 }

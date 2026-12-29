@@ -35,11 +35,11 @@ the exact versions below.
 | ---------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `vue`                        | 3.6.0-rc.21                                          | Runtime under test                                                             |
 | `@vue/compiler-sfc`          | 3.6.0-rc.21                                          | Same line as `vue`; also used directly by `check:vapor` and the docs generator |
-| `typescript`                 | `typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2` | TypeScript 7.1.2 engine behind the classic compiler API (see below)            |
-| `vue-tsc`                    | 3.4.4                                                | Type-checks SFCs and templates                                                 |
+| `typescript`                 | `typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3` | TypeScript 7.1.2 engine behind the classic compiler API (see below)            |
+| `vue-tsc`                    | 3.4.5                                                | Type-checks SFCs and templates                                                 |
 | `vite`                       | 8.4.6                                                | Gallery, consumers, Vitest                                                     |
 | `@vitejs/plugin-vue`         | 6.1.2                                                | Compiles Vapor SFCs in Vite                                                    |
-| `tsdown`                     | 0.23.12                                              | Library bundler (Rolldown) and declaration build                               |
+| `tsdown`                     | 0.23.13                                              | Library bundler (Rolldown) and declaration build                               |
 | `unplugin-vue`               | 8.1.0                                                | Compiles Vapor SFCs in tsdown                                                  |
 | `tailwindcss`                | 4.3.5                                                | CSS compiler for the library; host framework in the gallery                    |
 | `@tailwindcss/node`          | 4.3.5                                                | Compiles `dist/styles.css` (polyfills off)                                     |
@@ -54,8 +54,8 @@ the exact versions below.
 | `valibot`                    | 1.6.0                                                | Schemas in the gallery and tests                                               |
 | `petite-vue-i18n`            | 11.4.27                                              | i18n adapter, gallery, consumer (held back, see below)                         |
 | `@intlify/message-compiler`  | 11.4.27                                              | Build-time precompilation of locale messages (same line as petite-vue-i18n)    |
-| `oxlint`                     | 1.99.0                                               | Linter (`.oxlintrc.json`)                                                      |
-| `oxfmt`                      | 0.84.0                                               | Formatter (`.oxfmtrc.json`)                                                    |
+| `oxlint`                     | 1.100.0                                              | Linter (`.oxlintrc.json`)                                                      |
+| `oxfmt`                      | 0.85.0                                               | Formatter (`.oxfmtrc.json`)                                                    |
 | `publint`                    | 0.3.25                                               | Package-metadata lint in `check:package`                                       |
 | `@changesets/cli`            | 3.2.0                                                | Versioning and changelogs                                                      |
 | `@types/node`                | 26.6.12                                              | Types for the scripts                                                          |
@@ -65,7 +65,7 @@ their own manifests, because they are installed outside the workspace.
 
 ### petite-vue-i18n is held back at 11.4.27
 
-From 11.4.28 on (checked up to 11.6.0) petite-vue-i18n keeps a reference to Vue's `createVNode` in every
+From 11.4.28 on (checked up to 11.7.3) petite-vue-i18n keeps a reference to Vue's `createVNode` in every
 production build, whether or not an application uses it. That pulls virtual-DOM code into a Vapor
 application, and `pnpm check:vapor` fails. Move the pin once a release no longer does that.
 
@@ -80,9 +80,9 @@ registers it.
 The project type-checks and emits declarations with the **TypeScript 7.1.2 native engine**. Two tools
 in the chain, `vue-tsc` (Volar) and tsdown's `tsc` declaration generator, still call the classic
 JavaScript compiler API, which the native engine does not expose on its own.
-`typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2` provides that API on top of the native engine.
+`typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3` provides that API on top of the native engine.
 Reading its version: `6.0.3` is the classic API level it presents, `tsgo.7.1.2` the engine and
-`bridge.2` the bridge build.
+`bridge.3` the bridge build.
 
 - The catalog maps `typescript` to the bridge, and an `overrides` entry does the same for every
   transitive `typescript` (vue-tsc, tsdown's declaration plugin, Valibot's optional peer), so there
