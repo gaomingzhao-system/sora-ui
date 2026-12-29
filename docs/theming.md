@@ -49,7 +49,7 @@ touching a component.
 | `motion`    | `'none' \| 'subtle' \| 'standard'`                                                                               | `'subtle'`        |
 | `fonts`     | `sans`, `serif`, `mono` stacks and `display: 'sans' \| 'serif'`                                                  | system stacks     |
 | `defaults`  | prop defaults for `button`, `iconButton`, `link`, `card`, `badge`, `alert`, `avatar`, `control`, `tabs`, `table` | see `defaults.ts` |
-| `tokens`    | raw `--sora-*` overrides: `both`, `light`, `dark`                                                                | none              |
+| `tokens`    | raw `--sora-*` overrides: `both`, and for colours also `light` and `dark`                                        | none              |
 
 ### Colours name palettes, not roles
 
@@ -232,6 +232,6 @@ The gallery ([`apps/gallery/src/styles.css`](../apps/gallery/src/styles.css)) is
 
 Import `@your-scope/ui/styles.css` and nothing else. The compiled file contains no Tailwind runtime,
 no utility classes and no global reset; `pnpm verify:consumer` builds and tests two applications this
-way. The few `--tw-*` custom properties it uses (Tailwind composes borders, shadows, transforms and
-filters through them) are set only on the library's own elements and registered with `@property`,
-the same registrations a Tailwind host makes. Measured size: 97.12 KiB, 13.99 KiB gzip.
+way. The few `--tw-*` custom properties left in it (Tailwind composes transforms, filters and rings
+through them) are set only on the library's own elements and registered with `@property`, the same
+registrations a Tailwind host makes. Measured size: 89.44 KiB, 13.50 KiB gzip.

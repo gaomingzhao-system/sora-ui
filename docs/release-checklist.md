@@ -21,7 +21,7 @@
   check, unit and type tests and the packed-consumer verification all passed afterwards.
 
 - [ ] Decide the public Vue support statement. The peer dependency is the exact release candidate
-      `3.6.0-rc.17`; widening it is a decision to make when Vapor is stable, together with a full
+      `3.6.0-rc.21`; widening it is a decision to make when Vapor is stable, together with a full
       re-verification.
 - [ ] Add `repository`, `homepage` and `bugs` to both package manifests.
 - [ ] Configure npm publishing credentials for the release workflow (an automation token or trusted
@@ -142,7 +142,8 @@
 - Vue, a compiler or a Vue plugin: run `pnpm test:browser tests/browser/compat` first, then
   everything. Re-read "Known toolchain issues" in [compatibility.md](./compatibility.md) and remove
   workarounds that are no longer needed.
-- Tailwind: rebuild and compare `dist/styles.css` (size, absence of `--tw-*` and utility classes are
-  checked by `check:package`).
+- Tailwind: rebuild and compare `dist/styles.css`. The build removes the Tailwind variables that do
+  nothing there and fails on one without its `@property` rule; `check:package` checks that there are no
+  utility classes and no Preflight, `measure:bundle` the size.
 - Formisch, Valibot, petite-vue-i18n: `tests/browser/forms.test.ts`, `provider.test.ts` and the
   forms E2E tests cover the integration points.
