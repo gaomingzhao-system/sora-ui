@@ -16,7 +16,8 @@
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { artifacts, consumerDir, gzipSize, gzipSizeOfFiles, kib, root, run } from './shared.ts'
+import { bundleSize, keeping, type Bundle } from './bundle.ts'
+import { artifacts, consumerDir, gzipSize, kib, root } from './shared.ts'
 
 /** Budgets from the specification: engineering targets, enforced here. */
 const BUDGET = {
@@ -30,22 +31,14 @@ if (!existsSync(`${app}/node_modules/@your-scope/ui`)) {
   process.exit(1)
 }
 
-const SHELL = `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>measure</title></head><body><div id="app"></div><script type="module" src="./main.ts"></script></body></html>\n`
+const work = `${app}/.measure`
+// Bundled the way the consumer bundles itself: its Vite configuration has the Vapor plugin and the production defines.
+const measure = (name: string, bundle: Bundle): ReturnType<typeof bundleSize> =>
+  bundleSize(`${work}/${name}`, `${app}/vite.config.ts`, bundle)
 
-const VARIANTS: Readonly<Record<string, { main: string; app: string }>> = {
-  baseline: {
-    main: `import { createVaporApp } from 'vue'\nimport App from './App.vue'\ncreateVaporApp(App).mount('#app')\n`,
-    app: `<script setup lang="ts" vapor>
-import { ref } from 'vue'
-const count = ref(0)
-</script>
-<template>
-  <section><h2>Title</h2><p>{{ count }}</p><button type="button" @click="count++">Increment</button></section>
-</template>
-`,
-  },
-  'button-card': {
-    main: `import { createVaporApp } from 'vue'\nimport App from './App.vue'\ncreateVaporApp(App).mount('#app')\n`,
+const [baseline, buttonCard, everything] = await Promise.all([
+  measure('baseline', {}),
+  measure('button-card', {
     app: `<script setup lang="ts" vapor>
 import { ref } from 'vue'
 import { SoraButton, SoraCard } from '@your-scope/ui'
@@ -55,65 +48,13 @@ const count = ref(0)
   <SoraCard title="Title"><p>{{ count }}</p><template #footer><SoraButton @click="count++">Increment</SoraButton></template></SoraCard>
 </template>
 `,
-  },
-  'every-export': {
-    main: `import { createVaporApp } from 'vue'
-import * as ui from '@your-scope/ui'
-import App from './App.vue'
-// Referencing the namespace object keeps every export of the core entry.
-;(globalThis as { __sora?: unknown }).__sora = ui
-createVaporApp(App).mount('#app')
-`,
-    app: `<script setup lang="ts" vapor>
-import { ref } from 'vue'
-const count = ref(0)
-</script>
-<template>
-  <section><h2>Title</h2><p>{{ count }}</p><button type="button" @click="count++">Increment</button></section>
-</template>
-`,
-  },
-}
-
-const work = `${app}/.measure`
-await rm(work, { recursive: true, force: true })
-
-const sizes: Record<string, { raw: number; gzip: number; files: number }> = {}
-for (const [name, files] of Object.entries(VARIANTS)) {
-  const dir = `${work}/${name}`
-  await mkdir(dir, { recursive: true })
-  await writeFile(`${dir}/index.html`, SHELL)
-  await writeFile(`${dir}/main.ts`, files.main)
-  await writeFile(`${dir}/App.vue`, files.app)
-  // The consumer's own vite.config.ts (Vapor plugin, production defines) with this folder as the root.
-  run(
-    'pnpm',
-    [
-      'exec',
-      'vite',
-      'build',
-      dir,
-      '--config',
-      `${app}/vite.config.ts`,
-      '--outDir',
-      `${dir}/dist`,
-      '--emptyOutDir',
-      '--logLevel',
-      'error',
-    ],
-    { cwd: app },
-  )
-  sizes[name] = await gzipSizeOfFiles(`${dir}/dist`, '.js')
-}
+  }),
+  measure('every-export', keeping('* as ui')),
+])
 await rm(work, { recursive: true, force: true })
 
 const css = await readFile(`${root}packages/ui/dist/styles.css`)
 const stylesheet = { raw: css.length, gzip: gzipSize(css) }
-
-const baseline = sizes['baseline']
-const buttonCard = sizes['button-card']
-const everything = sizes['every-export']
-if (!baseline || !buttonCard || !everything) throw new Error('a measurement is missing')
 
 const incremental = buttonCard.gzip - baseline.gzip
 const rows: [string, string, string][] = [
