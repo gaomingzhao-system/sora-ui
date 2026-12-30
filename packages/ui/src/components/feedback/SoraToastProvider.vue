@@ -49,22 +49,36 @@ let sequence = 0
 const toasts = shallowRef<readonly SoraToast[]>([])
 const visible = computed(() => toasts.value.slice(0, Math.max(1, max)))
 // One pass sorts the visible toasts into the polite and the assertive live region.
-const lanes = computed(() => Object.groupBy(visible.value, (toast) => (toast.urgent ? 'urgent' : 'polite')))
-const polite = computed(() => lanes.value.polite ?? [])
-const urgent = computed(() => lanes.value.urgent ?? [])
+const lanes = computed(() => {
+  const { polite = [], urgent = [] } = Object.groupBy(visible.value, (toast) =>
+    toast.urgent ? 'urgent' : 'polite',
+  )
+  return [
+    { role: 'status', live: 'polite', toasts: polite },
+    { role: 'alert', live: 'assertive', toasts: urgent },
+  ] as const
+})
 
-// Auto-dismiss timers. `remaining` survives a pause (hover or focus inside the region).
+const region = useTemplateRef<HTMLElement>('region')
+
+// Auto-dismiss timers. `remaining` survives a pause.
 interface Timer {
   remaining: number
   startedAt: number
   handle: ReturnType<typeof setTimeout> | undefined
 }
 const timers = new Map<string, Timer>()
-let paused = false
+let hovered = false
+/**
+ * No toast goes away while the pointer or the focus is inside the region. The
+ * focus is looked up, because it can also leave without an event: together
+ * with the toast that had it.
+ */
+const isPaused = (): boolean => hovered || region.value?.matches(':focus-within') === true
 
 const start = (id: string): void => {
   const timer = timers.get(id)
-  if (!timer || timer.handle !== undefined || paused || timer.remaining <= 0) return
+  if (!timer || timer.handle !== undefined || timer.remaining <= 0 || isPaused()) return
   timer.startedAt = performance.now()
   timer.handle = setTimeout(() => dismiss(id), timer.remaining)
 }
@@ -74,17 +88,22 @@ const stop = (id: string): void => {
   if (timer?.handle === undefined) return
   clearTimeout(timer.handle)
   timer.handle = undefined
-  timer.remaining = Math.max(0, timer.remaining - (performance.now() - timer.startedAt))
+  // Never 0, which means "until dismissed": its time can be up while the page is busy.
+  timer.remaining = Math.max(1, timer.remaining - (performance.now() - timer.startedAt))
 }
 
 const pause = (): void => {
-  paused = true
   for (const id of timers.keys()) stop(id)
 }
 
 const resume = (): void => {
-  paused = false
   for (const toast of visible.value) start(toast.id)
+}
+
+const onHover = (inside: boolean): void => {
+  hovered = inside
+  if (inside) pause()
+  else resume()
 }
 
 const dismiss = (id: string): void => {
@@ -127,14 +146,12 @@ const api: SoraToastApi = {
 }
 provide(soraToastKey, api)
 
-const region = useTemplateRef<HTMLElement>('region')
-
 // The region is a manual popover that stays open: it lives in the top layer
 // (above dialog backdrops) and its live regions exist before any toast is
 // inserted, which is what makes insertions announce reliably.
-const show = (): void => {
+const toggleRegion = (shown: boolean): void => {
   const element = region.value
-  if (element?.isConnected && !element.matches(':popover-open')) element.showPopover()
+  if (element?.isConnected) element.togglePopover(shown)
 }
 
 watch(
@@ -144,23 +161,22 @@ watch(
     // Re-enter the top layer so a toast raised while a dialog (or another
     // popover) is open is not covered by it. When nothing else is in the top
     // layer the region is left alone, so its live regions are never disturbed.
-    const element = region.value
-    if (current.length === 0 || !element?.isConnected || !element.matches(':popover-open')) return
-    const covered = [...document.querySelectorAll(':modal, :popover-open')].some((node) => node !== element)
+    if (current.length === 0) return
+    const covered = [...document.querySelectorAll(':modal, :popover-open')].some(
+      (element) => element !== region.value,
+    )
     if (covered) {
-      element.hidePopover()
-      element.showPopover()
+      toggleRegion(false)
+      toggleRegion(true)
     }
   },
   { flush: 'post' },
 )
 
-onMounted(show)
+onMounted(() => toggleRegion(true))
 onBeforeUnmount(() => {
-  for (const id of timers.keys()) stop(id)
-  timers.clear()
-  const element = region.value
-  if (element?.isConnected && element.matches(':popover-open')) element.hidePopover()
+  clear()
+  toggleRegion(false)
 })
 
 const runAction = (toast: SoraToast): void => {
@@ -183,8 +199,8 @@ const onFocusout = (event: FocusEvent): void => {
     :aria-label="label ?? t('toast.region')"
     :data-placement="placement"
     :data-empty="visible.length === 0 ? '' : undefined"
-    @pointerenter="pause"
-    @pointerleave="resume"
+    @pointerenter="onHover(true)"
+    @pointerleave="onHover(false)"
     @focusin="pause"
     @focusout="onFocusout"
   >
@@ -193,34 +209,21 @@ const onFocusout = (event: FocusEvent): void => {
       assertive alerts. Plain containers on purpose: the status and alert
       roles are not allowed on list elements.
     -->
-    <div class="sora-toast-region__list" role="status" aria-live="polite" aria-relevant="additions text">
-      <div v-for="toast in polite" :key="toast.id" class="sora-toast" :data-color="toast.color">
-        <div class="sora-toast__content">
-          <p class="sora-toast__title">{{ toast.title }}</p>
-          <p v-if="toast.description" class="sora-toast__description">{{ toast.description }}</p>
-        </div>
-        <SoraButton
-          v-if="toast.action"
-          class="sora-toast__action"
-          size="sm"
-          variant="outline"
-          color="neutral"
-          @click="runAction(toast)"
-        >
-          {{ toast.action.label }}
-        </SoraButton>
-        <SoraIconButton
-          :label="t('toast.dismiss')"
-          :icon="iconClose"
-          size="sm"
-          variant="ghost"
-          color="neutral"
-          @click="dismiss(toast.id)"
-        />
-      </div>
-    </div>
-    <div class="sora-toast-region__list" role="alert" aria-live="assertive" aria-relevant="additions text">
-      <div v-for="toast in urgent" :key="toast.id" class="sora-toast" :data-color="toast.color" data-urgent>
+    <div
+      v-for="lane in lanes"
+      :key="lane.role"
+      class="sora-toast-region__list"
+      :role="lane.role"
+      :aria-live="lane.live"
+      aria-relevant="additions text"
+    >
+      <div
+        v-for="toast in lane.toasts"
+        :key="toast.id"
+        class="sora-toast"
+        :data-color="toast.color"
+        :data-urgent="toast.urgent ? '' : undefined"
+      >
         <div class="sora-toast__content">
           <p class="sora-toast__title">{{ toast.title }}</p>
           <p v-if="toast.description" class="sora-toast__description">{{ toast.description }}</p>

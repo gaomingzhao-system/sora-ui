@@ -38,7 +38,7 @@ const CONSUMERS: readonly Consumer[] = [
     absent: ['@formisch/vue', 'valibot', 'petite-vue-i18n'],
     forbidden: [
       /Next page/, // the English message dictionary (Button and Card need no text)
-      /次のページ|الصفحة التالية/, // any other locale
+      /次のページ/, // any other locale
       /sora-dialog|sora-combobox|sora-toast/, // unrelated components' markup
     ],
     required: [/sora-button/, /sora-card/],

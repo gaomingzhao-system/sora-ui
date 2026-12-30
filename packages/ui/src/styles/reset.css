@@ -35,10 +35,6 @@
     @apply list-none;
   }
 
-  :where(fieldset[class*='sora-']) {
-    @apply min-inline-0;
-  }
-
   :where(table[class*='sora-']) {
     @apply border-collapse border-spacing-0;
   }

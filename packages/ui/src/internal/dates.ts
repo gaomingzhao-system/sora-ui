@@ -58,8 +58,6 @@ export const addMonths = (date: PlainDate, months: number): PlainDate => {
 export const compareDates = (a: PlainDate, b: PlainDate): number =>
   a.year - b.year || a.month - b.month || a.day - b.day
 
-export const sameMonth = (a: PlainDate, b: PlainDate): boolean => a.year === b.year && a.month === b.month
-
 /** `date` moved into `[min, max]`. */
 export const clampDate = (date: PlainDate, min?: PlainDate, max?: PlainDate): PlainDate => {
   if (min && compareDates(date, min) < 0) return min
@@ -77,19 +75,11 @@ export const today = (now = new Date()): PlainDate => ({
 /** ISO weekday: 1 (Monday) to 7 (Sunday). */
 export const weekday = (date: PlainDate): number => toUtc(date).getUTCDay() || 7
 
-interface WeekInfo {
-  firstDay?: number
-}
-
-/** First day of the week for a locale (ISO weekday), from `Intl.Locale` week info; Monday otherwise. */
+/** First day of the week for a locale (ISO weekday); Monday where that is not known. */
 export const firstDayOfWeek = (locale: string): number => {
   try {
-    const info = new Intl.Locale(locale) as Intl.Locale & {
-      getWeekInfo?: () => WeekInfo
-      weekInfo?: WeekInfo
-    }
-    const day = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay
-    return day !== undefined && day >= 1 && day <= 7 ? day : 1
+    // Firefox only has `getWeekInfo()` from version 153 on.
+    return new Intl.Locale(locale).getWeekInfo?.().firstDay ?? 1
   } catch {
     return 1
   }

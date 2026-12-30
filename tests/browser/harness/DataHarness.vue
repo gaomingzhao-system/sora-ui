@@ -95,6 +95,10 @@ const sorted = computed(() => {
     <template #cell="{ value, index }">
       <span data-testid="generic-cell">{{ index }}:{{ value }}</span>
     </template>
+    <!-- Has nothing to show for an engineer: the generic slot fills in. -->
+    <template #cell-role="{ value }">
+      <strong v-if="value !== 'Engineer'">{{ value }}</strong>
+    </template>
   </SoraTable>
 
   <SoraTable data-testid="table-empty-slot" row-key="id" :columns="columns" :rows="[]" selectable>

@@ -3,6 +3,7 @@ import {
   SoraBadge,
   SoraButton,
   SoraCard,
+  SoraDateInput,
   SoraPagination,
   SoraProvider,
   type SoraTranslator,
@@ -47,6 +48,7 @@ const violet = createProviderTheme({
     <SoraButton data-testid="outer-button">Outer</SoraButton>
     <SoraCard data-testid="outer-card" title="Card">Body</SoraCard>
     <SoraPagination v-model:page="state.page" data-testid="pagination" :page-count="3" />
+    <SoraDateInput data-testid="date" model-value="2026-12-15" label="Date" />
 
     <SoraProvider
       data-testid="inner"

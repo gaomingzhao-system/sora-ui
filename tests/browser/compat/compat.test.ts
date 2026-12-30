@@ -6,6 +6,7 @@ import { createI18n } from 'petite-vue-i18n'
 import { createVaporApp, defineVaporComponent, markRaw, nextTick, reactive, version } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import uiPackage from '../../../packages/ui/package.json' with { type: 'json' }
 import CompatApp, { type CompatState } from '../../fixtures/compat/CompatApp.vue'
 import { mountVapor, settle } from '../../helpers/mount-vapor.ts'
 
@@ -55,7 +56,7 @@ const setup = (overrides: Partial<CompatState> = {}) => {
 
 describe('toolchain', () => {
   it('runs the exact Vue RC with the Vapor runtime from the browser bundler entry', () => {
-    expect(version).toBe('3.6.0-rc.17')
+    expect(version).toBe(uiPackage.peerDependencies.vue)
     expect(typeof createVaporApp).toBe('function')
     expect(typeof defineVaporComponent).toBe('function')
   })

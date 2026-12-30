@@ -4,7 +4,7 @@ import { SoraProvider, SoraToastProvider, type SoraColorModeSetting, type SoraDe
 import GalleryShell from './GalleryShell.vue'
 import { galleryI18n } from './i18n.ts'
 
-// Display settings can be preset from the URL (?theme=dark&locale=ar&density=comfortable),
+// Display settings can be preset from the URL (?theme=dark&locale=ja&density=comfortable),
 // which is also how the end-to-end tests select a configuration.
 const params = new URLSearchParams(location.search)
 const themeParam = params.get('theme')

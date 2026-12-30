@@ -25,7 +25,7 @@ const { t } = useSoraLocale()
     class="sora-spinner"
     :data-size="size"
     :role="decorative ? undefined : 'status'"
-    :aria-hidden="decorative ? 'true' : undefined"
+    :aria-hidden="decorative || undefined"
   >
     <span class="sora-spinner__ring" aria-hidden="true" />
     <span v-if="!decorative" class="sora-sr-only">{{ label ?? t('spinner.label') }}</span>

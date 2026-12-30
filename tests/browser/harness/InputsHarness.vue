@@ -26,12 +26,17 @@ export interface InputsState {
   disabled: boolean
   describedBy: string | undefined
   controlAttrs: SoraControlAttrs | undefined
+  /** `controlAttrs` of the dropdown-mode date input. */
+  pickerAttrs: SoraControlAttrs | undefined
   events: string[]
   showInput: boolean
   textarea: string
   password: string
   revealed: boolean
   amount: number | null | undefined
+  least: number
+  step: number | 'any'
+  readonly: boolean
   date: string | null
   checked: boolean | null
   mixed: boolean
@@ -45,8 +50,11 @@ export interface InputsState {
   pickedDate: string | null
   /** The inputs with suggestions (dropdown and native). */
   city: string
+  cities: readonly string[]
   volume: number
   files: File[]
+  /** Files the application takes; it ignores a selection with others in it. */
+  accepts: (file: File) => boolean
   previews: boolean
   showFiles: boolean
   resets: number
@@ -69,7 +77,6 @@ const plans: SoraOption<number>[] = [
   { value: 2, label: 'Team' },
   { value: 3, label: 'Enterprise', disabled: true },
 ]
-const cities = ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse']
 const countries: (SoraOption<number> | SoraOptionGroup<number>)[] = [
   { value: 81, label: 'Japan' },
   { value: 33, label: 'France' },
@@ -81,6 +88,10 @@ const countries: (SoraOption<number> | SoraOptionGroup<number>)[] = [
     ],
   },
 ]
+
+const takeFiles = (selection: File[]): void => {
+  if (selection.every(state.accepts)) state.files = selection
+}
 
 defineExpose({
   input: () => input.value,
@@ -153,27 +164,26 @@ defineExpose({
     v-model="state.amount"
     data-testid="number"
     label="Seats"
-    :min="0"
+    :min="state.least"
     :max="10"
-    :step="0.5"
+    :step="state.step"
+    :readonly="state.readonly"
     controls
     name="seats"
   />
   <SoraDateInput v-model="state.date" data-testid="date" label="Start" min="2026-01-01" name="start" native />
-  <SoraDateInput
-    v-model="state.pickedDate"
-    data-testid="date-picker"
-    label="Arrival"
-    min="2026-11-03"
-    max="2027-01-20"
-    name="arrival"
+  <SoraInput
+    v-model="state.city"
+    data-testid="suggest"
+    label="City"
+    :suggestions="state.cities"
+    :disabled="state.disabled"
   />
-  <SoraInput v-model="state.city" data-testid="suggest" label="City" :suggestions="cities" />
   <SoraInput
     v-model="state.city"
     data-testid="suggest-native"
     label="City (native)"
-    :suggestions="cities"
+    :suggestions="state.cities"
     native
   />
 
@@ -220,7 +230,7 @@ defineExpose({
     name="country"
     native
   />
-  <form data-testid="select-form" @submit.prevent>
+  <form data-testid="picker-form" @submit.prevent>
     <SoraSelect
       v-model="state.countryPick"
       data-testid="select-dropdown"
@@ -229,7 +239,18 @@ defineExpose({
       hint="Where to ship"
       placeholder="Choose"
       name="destination"
+      :disabled="state.disabled"
       @change="state.events.push('select:change')"
+    />
+    <SoraDateInput
+      v-model="state.pickedDate"
+      data-testid="date-picker"
+      label="Arrival"
+      min="2026-11-03"
+      max="2027-01-20"
+      name="arrival"
+      :disabled="state.disabled"
+      :control-attrs="state.pickerAttrs"
     />
   </form>
   <SoraSlider
@@ -247,13 +268,14 @@ defineExpose({
     <SoraFileInput
       v-if="state.showFiles"
       ref="files"
-      v-model="state.files"
+      :model-value="state.files"
       data-testid="files"
       label="Attachments"
       multiple
       :previews="state.previews"
       accept="image/*,.txt"
       name="attachments"
+      @update:model-value="takeFiles"
     />
     <button type="reset" data-testid="file-reset">reset</button>
   </form>

@@ -14,12 +14,10 @@
  *   node scripts/test-types.ts            both (dist is required)
  *   node scripts/test-types.ts --sources  sources only
  */
-import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { glob, readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { root, typecheck } from './shared.ts'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
 const sourcesOnly = process.argv.includes('--sources')
 
 // The suite is only meaningful while it actually contains negative cases.
@@ -37,26 +35,7 @@ if (positiveFiles === 0 || expectations < 30) {
   process.exit(1)
 }
 
-const run = (label: string, tsconfig: string): boolean => {
-  const started = performance.now()
-  const result = spawnSync('pnpm', ['exec', 'vue-tsc', '--noEmit', '-p', tsconfig], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-  const output = `${result.stdout}${result.stderr}`
-    .split('\n')
-    .filter((line) => line.trim() !== '' && !line.includes('TNB ACTIVE'))
-    .join('\n')
-  const seconds = ((performance.now() - started) / 1000).toFixed(1)
-  if (result.status === 0) {
-    console.log(`ok    ${label.padEnd(8)} ${seconds}s`)
-    return true
-  }
-  console.error(`FAIL  ${label.padEnd(8)} ${seconds}s\n${output}\n`)
-  return false
-}
-
-let ok = run('sources', 'tests/types/tsconfig.json')
+let ok = typecheck('sources', 'tests/types/tsconfig.json')
 
 if (!sourcesOnly) {
   const declarations = [
@@ -71,7 +50,7 @@ if (!sourcesOnly) {
     )
     ok = false
   } else {
-    ok = run('dist', 'tests/types/tsconfig.dist.json') && ok
+    ok = typecheck('dist', 'tests/types/tsconfig.dist.json') && ok
   }
 }
 

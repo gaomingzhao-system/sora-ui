@@ -130,6 +130,11 @@
     }
   }
 
+  /* Contains the hidden text, which would lengthen the page from inside a scrolled box. */
+  .sora-link__external {
+    @apply relative;
+  }
+
   .sora-link__icon {
     @apply ms-[0.2em] inline-block align-[-0.125em];
   }

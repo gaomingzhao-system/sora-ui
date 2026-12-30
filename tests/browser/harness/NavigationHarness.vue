@@ -1,4 +1,5 @@
 <script setup lang="ts" vapor>
+import { computed } from 'vue'
 import {
   SoraAccordion,
   SoraBreadcrumbs,
@@ -13,9 +14,17 @@ import {
 
 export interface NavigationState {
   tab: string
+  /** Something the `tab` slot adds to the first tab. */
+  tabNote: string
+  /** Label of the first tab. */
+  firstTab: string
+  /** The other tabs in the opposite order. */
+  tabsReversed: boolean
   activation: 'automatic' | 'manual'
   orientation: 'horizontal' | 'vertical'
   open: string[]
+  /** Puts a field into the title of every question. */
+  titleField: boolean
   multiple: boolean
   collapsible: boolean
   page: number
@@ -35,12 +44,15 @@ interface Question extends SoraAccordionItem {
   value: string
 }
 
-const tabs: Section[] = [
-  { value: 'profile', label: 'Profile', icon: iconUser },
+const others: Section[] = [
   { value: 'billing', label: 'Billing' },
   { value: 'team', label: 'Team', disabled: true },
   { value: 'security', label: 'Security' },
 ]
+const tabs = computed<Section[]>(() => [
+  { value: 'profile', label: state.firstTab, icon: iconUser },
+  ...(state.tabsReversed ? others.toReversed() : others),
+])
 
 const questions: Question[] = [
   { value: 'q1', label: 'What is included?', content: 'Everything in the catalogue.' },
@@ -68,6 +80,9 @@ const trail: SoraBreadcrumbItem[] = [
     :activation="state.activation"
     :orientation="state.orientation"
   >
+    <template v-if="state.tabNote" #tab="{ item }">
+      {{ item.label }}<small v-if="item.value === 'profile'" aria-hidden="true">{{ state.tabNote }}</small>
+    </template>
     <template #content="{ item }">
       <p data-testid="tab-content">{{ item.label }} content</p>
     </template>
@@ -80,9 +95,13 @@ const trail: SoraBreadcrumbItem[] = [
     :multiple="state.multiple"
     :collapsible="state.collapsible"
   >
+    <template v-if="state.titleField" #title="{ item }">
+      {{ item.label }} <input :data-testid="`title-${item.value}`" aria-label="Rename" value="Name" />
+    </template>
     <template #content="{ item, open }">
       <span v-if="item.value === 'q2'" :data-testid="`panel-${item.value}`" :data-open="open">
         <a href="#theme" data-testid="panel-link">Read the theming guide</a>
+        <input data-testid="panel-field" aria-label="Question" value="How?" />
       </span>
       <span v-else :data-testid="`panel-${item.value}`">{{ item.content }}</span>
     </template>

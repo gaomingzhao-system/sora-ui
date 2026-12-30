@@ -1,4 +1,5 @@
 import { computed, type ComputedRef } from 'vue'
+import { numberFormat } from '../internal/intl.ts'
 import { englishTranslator } from '../internal/translator.ts'
 import type { SoraMessageKey } from '../locales/en.ts'
 import type { SoraMessageParams } from '../types/config.ts'
@@ -27,6 +28,6 @@ export const useSoraLocale = (): SoraLocale => {
     t: (key, params) =>
       context.translator.value?.translate(key, params) ?? englishTranslator.translate(key, params) ?? key,
     locale,
-    formatNumber: (value, options) => new Intl.NumberFormat(locale.value, options).format(value),
+    formatNumber: (value, options) => numberFormat(locale.value, options).format(value),
   }
 }

@@ -23,13 +23,14 @@ import {
   type SheetSpring,
   type SoraSnapPoint,
 } from '../internal/sheet.ts'
-import type { SoraCloseReason } from './use-overlay.ts'
+import { useLayer, type SoraCloseReason } from './use-layer.ts'
 
 export type SoraDrawerSide = 'bottom' | 'top' | 'start' | 'end'
 
 export interface UseSheetOptions {
   open: Ref<boolean>
   snapPoint: Ref<SoraSnapPoint | undefined>
+  /** From the smallest to the largest; at least one. */
   snapPoints: () => readonly SoraSnapPoint[]
   side: () => SoraDrawerSide
   dismissible: () => boolean
@@ -57,14 +58,14 @@ export interface Sheet {
   /** Resting at its largest snap point: only then does its content scroll. */
   readonly expanded: ComputedRef<boolean>
   readonly activeSnapPoint: ComputedRef<SoraSnapPoint>
-  close(reason?: SoraCloseReason): void
+  close(reason: SoraCloseReason): void
   snapTo(point: SoraSnapPoint): void
   /** Move to the next (`1`) or previous (`-1`) snap point, or cycle through them (`0`). */
   step(direction: -1 | 0 | 1): void
   onPointerdown(event: PointerEvent): void
-  onCancel(event: Event): void
+  onBeforetoggle(event: Event): void
+  onToggle(event: Event): void
   onNativeClose(): void
-  onKeydown(event: KeyboardEvent): void
   onBackdropClick(): void
 }
 
@@ -146,10 +147,7 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   const size = shallowRef(0)
 
   const vertical = computed(() => options.side() === 'top' || options.side() === 'bottom')
-  const points = computed(() => {
-    const list = options.snapPoints()
-    return list.length > 0 ? list : [1]
-  })
+  const points = computed(options.snapPoints)
   const offsets = computed(() => snapOffsets(points.value, size.value))
   const openOffset = computed(() => Math.min(...offsets.value))
   const lowestOffset = computed(() => Math.max(...offsets.value))
@@ -161,6 +159,12 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
 
   const tracker = createVelocityTracker()
   const parent = inject(sheetKey, null)
+  const layer = useLayer({
+    element: options.dialog,
+    open,
+    closeOnEscape: options.dismissible,
+    closedByBrowser: 'action',
+  })
 
   let phase: Phase = 'closed'
   /** Offset the sheet is rendered at (its target while it is in flight). */
@@ -176,12 +180,12 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   let gesture: Gesture | null = null
   let flight: Flight | null = null
   let frame = 0
-  let reason: SoraCloseReason = 'programmatic'
   /** Speed of the release that is closing the sheet, until `open` has been updated. */
   let closeSpeed = 0
   let background: HTMLElement | null = null
   let backgroundInset = '0px'
-  const backgroundSaved = new Map<string, string>()
+  /** What the page's own inline style said before the sheet moved it. */
+  let backgroundStyle: Partial<CSSStyleDeclaration> = {}
   let observer: ResizeObserver | undefined
   let followers: Follower[] = []
 
@@ -298,6 +302,13 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     return speed
   }
 
+  /** Drop a flight without arriving. */
+  const abandon = (): void => {
+    const pending = flight
+    flight = null
+    if (pending) for (const animation of pending.animations) animation.cancel()
+  }
+
   /** Fly to `target`, starting at `speed`. */
   const animate = (target: number, speed = 0, done?: () => void): void => {
     // Continue from wherever a running flight has got to, with its momentum.
@@ -357,18 +368,14 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     const reopening = phase === 'closing'
     phase = 'opening'
     visible.value = true
+    layer.show()
 
     if (!reopening) {
-      reason = 'programmatic'
-      if (dialog instanceof HTMLDialogElement) {
-        // `showModal()` focuses the panel (it carries `autofocus`), so the
-        // sheet is announced by its name; a marked element in the content wins.
-        if (!dialog.open) dialog.showModal()
+      // A modal sheet focuses its panel (it carries `autofocus`), so that it is
+      // announced by its name; a marked element in the content wins. Any other
+      // sheet leaves the focus where it is, like a panel on the page.
+      if (options.modal())
         options.panel()?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
-      } else if (!dialog.matches(':popover-open')) {
-        // A non-modal sheet leaves focus where it is, like any panel on the page.
-        dialog.showPopover()
-      }
       setup(dialog)
       measure()
       // Start from the closed position, off screen.
@@ -388,7 +395,14 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     endGesture()
     phase = 'closing'
     visible.value = false
-    animate(size.value, speed, finishClose)
+    // The browser may have closed it already: there is nothing left to animate.
+    if (layer.isOpen()) animate(size.value, speed, finishClose)
+    else landClosed()
+  }
+
+  const landClosed = (): void => {
+    abandon()
+    finishClose()
   }
 
   const finishClose = (): void => {
@@ -396,19 +410,18 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     phase = 'closed'
     visible.value = false
     teardown()
-    const dialog = options.dialog()
-    if (dialog?.isConnected) {
-      // Closing natively restores focus to whatever opened the sheet.
-      if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
-      else if (dialog.matches(':popover-open')) dialog.hidePopover()
-    }
+    layer.hide()
     activeIndex.value = 0
     if (snapPoint.value !== undefined && findSnapIndex(points.value, snapPoint.value) !== 0) {
       snapPoint.value = points.value[0]
     }
-    const closedBy = reason
-    reason = 'programmatic'
-    options.onClosed(closedBy)
+    report()
+  }
+
+  const report = (): void => {
+    const reason = layer.reason ?? 'programmatic'
+    layer.finish()
+    options.onClosed(reason)
   }
 
   const setup = (dialog: HTMLElement): void => {
@@ -449,15 +462,14 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     }
   }
 
-  /** Close the sheet, starting at `speed` after a release. */
-  const close = (why: SoraCloseReason = 'programmatic', speed = 0): void => {
+  /** Ask the owner to close the sheet, starting at `speed` after a release. */
+  const close = (why: SoraCloseReason, speed = 0): void => {
     if (phase === 'closed' || phase === 'closing') return
-    reason = why
     closeSpeed = speed
-    open.value = false
+    layer.ask(why)
     void nextTick(() => {
       closeSpeed = 0
-      // The owner kept the sheet open by not updating `v-model:open`.
+      // The owner keeps the sheet open, at least for now.
       if (open.value) resume()
     })
   }
@@ -695,9 +707,8 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     )
     if (!element) return
     background = element
-    for (const property of ['transform', 'transformOrigin', 'clipPath', 'willChange'] as const) {
-      backgroundSaved.set(property, element.style[property])
-    }
+    const { transform, transformOrigin, clipPath, willChange } = element.style
+    backgroundStyle = { transform, transformOrigin, clipPath, willChange }
     // Scale around the viewport edge facing away from the sheet and round only
     // the part of the page that is on screen, so a scrolled page stays in place.
     const rect = element.getBoundingClientRect()
@@ -717,8 +728,7 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
 
   const deactivateBackground = (): void => {
     if (!background) return
-    for (const [property, value] of backgroundSaved) background.style.setProperty(kebab(property), value)
-    backgroundSaved.clear()
+    Object.assign(background.style, backgroundStyle)
     background = null
     document.documentElement.removeAttribute('data-sora-drawer-scaled')
   }
@@ -758,17 +768,14 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
   onBeforeUnmount(() => {
     endGesture()
     lifetime.abort()
-    const pending = flight
-    flight = null
-    if (pending) for (const animation of pending.animations) animation.cancel()
-    if (phase !== 'closed') {
-      phase = 'closed'
-      teardown()
-      // Leaving a modal dialog open would keep the page inert.
-      const dialog = options.dialog()
-      if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
-      else if (dialog?.matches(':popover-open')) dialog.hidePopover()
-    }
+    abandon()
+    if (phase === 'closed') return
+    phase = 'closed'
+    teardown()
+    // Leaving a modal dialog open would keep the page inert.
+    layer.hide()
+    // Its owner may answer a request by removing it.
+    if (layer.reason) report()
   })
 
   return {
@@ -776,33 +783,23 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     dragging,
     expanded,
     activeSnapPoint,
-    close: (why = 'action') => close(why),
+    close: (why) => close(why),
     snapTo,
     step,
     onPointerdown,
-    onCancel: (event) => {
-      // Escape and other platform close requests. The sheet always leaves with
-      // its own animation, so the native close is held back.
-      event.preventDefault()
-      if (options.dismissible()) close('escape')
-    },
+    onBeforetoggle: layer.onBeforetoggle,
+    onToggle: layer.onToggle,
     onNativeClose: () => {
-      // Closed behind our back (`dialog.close()`, a `method="dialog"` form).
-      if (phase === 'closed') return
-      const pending = flight
-      flight = null
-      if (pending) for (const animation of pending.animations) animation.cancel()
-      endGesture()
-      reason = reason === 'programmatic' ? 'action' : reason
-      finishClose()
-      if (open.value) open.value = false
-    },
-    onKeydown: (event) => {
-      // A non-modal sheet has no native close request; give it Escape while focus is inside.
-      if (event.key !== 'Escape' || options.modal() || event.defaultPrevented) return
-      if (options.dismissible()) {
-        event.preventDefault()
-        close('escape')
+      // It comes a task late: the sheet may be open again by then.
+      if (layer.isOpen()) return
+      if (phase === 'closed') {
+        layer.restoreFocus()
+      } else if (open.value) {
+        // Closed behind our back (`dialog.close()`, a `method="dialog"` form, Android's back button).
+        layer.askAfterwards()
+      } else {
+        endGesture()
+        landClosed()
       }
     },
     onBackdropClick: () => {
@@ -810,8 +807,6 @@ export const useSheet = (options: UseSheetOptions): Sheet => {
     },
   }
 }
-
-const kebab = (property: string): string => property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 /** Nearest ancestor of `target`, below `boundary`, that scrolls along the given axis. */
 const findScrollable = (target: Element, boundary: Element, vertical: boolean): HTMLElement | null => {

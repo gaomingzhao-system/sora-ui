@@ -10,6 +10,7 @@ import {
   type SubmitEventHandler,
 } from '@formisch/vue'
 import { computed, provide, useTemplateRef, watch, type FormHTMLAttributes } from 'vue'
+import { STORE_RESET } from '../composables/use-form-reset.ts'
 import { useSoraLocale } from '../composables/use-sora-locale.ts'
 import { soraFormKey } from './types.ts'
 
@@ -88,10 +89,16 @@ const onSubmit = async (event: SubmitEvent): Promise<void> => {
   }
 }
 
+const reset = (): void => {
+  resetStore(of)
+  // A field can show what never reached the store, such as text that is not a number.
+  element.value?.dispatchEvent(new Event(STORE_RESET))
+}
+
 // A native reset would only restore DOM defaults and desynchronise the store.
 const onReset = (event: Event): void => {
   event.preventDefault()
-  resetStore(of)
+  reset()
 }
 
 type AnyPath = readonly (string | number)[]
@@ -127,7 +134,7 @@ defineExpose({
    */
   requestSubmit: () => element.value?.requestSubmit(),
   /** Reset the Formisch store to its initial input. */
-  reset: () => resetStore(of),
+  reset,
   /** The native form element. */
   get element() {
     return element.value
@@ -140,7 +147,7 @@ defineExpose({
     ref="element"
     class="sora-form"
     novalidate
-    :aria-busy="of.isSubmitting ? 'true' : undefined"
+    :aria-busy="of.isSubmitting || undefined"
     @submit="onSubmit"
     @reset="onReset"
   >

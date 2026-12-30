@@ -14,7 +14,6 @@ import {
   addMonths,
   clampDate,
   compareDates,
-  daysInMonth,
   firstDayOfWeek,
   formatDate,
   monthWeeks,
@@ -26,6 +25,7 @@ import {
 } from '../../../internal/dates.ts'
 import { iconChevronLeft, iconChevronRight } from '../../../internal/icons.ts'
 import { useSoraId } from '../../../internal/ids.ts'
+import { dateFormat } from '../../../internal/intl.ts'
 import SoraIcon from '../../foundation/SoraIcon.vue'
 
 export interface SoraCalendarProps {
@@ -50,75 +50,77 @@ const emit = defineEmits<{
 
 const { t, locale } = useSoraLocale()
 const titleId = `${useSoraId()}-title`
-const grid = useTemplateRef<HTMLTableElement>('grid')
 const root = useTemplateRef<HTMLElement>('root')
 
 const minDate = computed(() => parseDate(min))
 const maxDate = computed(() => parseDate(max))
-const selected = computed(() => parseDate(modelValue))
+const clamp = (date: PlainDate): PlainDate => clampDate(date, minDate.value, maxDate.value)
+const isSelectable = (date: PlainDate): boolean => compareDates(date, clamp(date)) === 0
 
 /** Where the calendar opens: the selected date, else today, kept inside min/max. */
-const startDate = (): PlainDate => clampDate(selected.value ?? today(), minDate.value, maxDate.value)
+const startDate = (): PlainDate => clamp(parseDate(modelValue) ?? today())
 
 /** The day with the grid's single tab stop; its month is the one shown. */
 const focusDate = shallowRef<PlainDate>(startDate())
+const focusIso = computed(() => formatDate(focusDate.value))
+const todayIso = shallowRef(formatDate(today()))
 
-const outOfRange = (date: PlainDate): boolean =>
-  (minDate.value !== undefined && compareDates(date, minDate.value) < 0) ||
-  (maxDate.value !== undefined && compareDates(date, maxDate.value) > 0)
-
-const sameDay = (a: PlainDate | undefined, b: PlainDate): boolean =>
-  a !== undefined && compareDates(a, b) === 0
+/** First day of the month shown. The same object until the month changes, so moving within it redraws no day. */
+const month = computed<PlainDate>((shown) => {
+  const first = { ...focusDate.value, day: 1 }
+  return shown && compareDates(shown, first) === 0 ? shown : first
+})
+const hasPrevious = computed(() => !minDate.value || compareDates(minDate.value, month.value) < 0)
+const hasNext = computed(() => !maxDate.value || compareDates(maxDate.value, addMonths(month.value, 1)) >= 0)
 
 // ----------------------------------------------------------------- formatting
-const firstDay = computed(() => firstDayOfWeek(locale.value))
-const formatters = computed(() => ({
-  title: new Intl.DateTimeFormat(locale.value, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-  short: new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }),
-  long: new Intl.DateTimeFormat(locale.value, { weekday: 'long', timeZone: 'UTC' }),
-  full: new Intl.DateTimeFormat(locale.value, { dateStyle: 'full', timeZone: 'UTC' }),
-}))
+const format = (date: PlainDate, options: Intl.DateTimeFormatOptions): string =>
+  dateFormat(locale.value, { ...options, timeZone: 'UTC' }).format(toUtc(date))
 
-const title = computed(() => formatters.value.title.format(toUtc({ ...focusDate.value, day: 1 })))
+const title = computed(() => format(month.value, { month: 'long', year: 'numeric' }))
+const firstDay = computed(() => firstDayOfWeek(locale.value))
 
 /** Column headers in week order. 2024-01-01 was a Monday, so day `n` of that week is ISO weekday `n`. */
 const weekdays = computed(() =>
   Array.from({ length: 7 }, (_, column) => {
-    const date = toUtc({ year: 2024, month: 1, day: ((firstDay.value - 1 + column) % 7) + 1 })
-    return { short: formatters.value.short.format(date), long: formatters.value.long.format(date) }
+    const date = { year: 2024, month: 1, day: ((firstDay.value - 1 + column) % 7) + 1 }
+    return { short: format(date, { weekday: 'short' }), long: format(date, { weekday: 'long' }) }
   }),
 )
 
-const weeks = computed(() => monthWeeks(focusDate.value.year, focusDate.value.month, firstDay.value))
-
-const todayDate = today()
+const weeks = computed(() =>
+  monthWeeks(month.value.year, month.value.month, firstDay.value).map((week) =>
+    week.map(
+      (date) =>
+        date && {
+          date,
+          iso: formatDate(date),
+          label: format(date, { dateStyle: 'full' }),
+          disabled: !isSelectable(date),
+        },
+    ),
+  ),
+)
 
 // ----------------------------------------------------------------- navigation
 const focusCell = async (): Promise<void> => {
   await nextTick()
-  grid.value?.querySelector<HTMLElement>(`[data-date="${formatDate(focusDate.value)}"]`)?.focus()
+  root.value?.querySelector<HTMLElement>(`[data-date="${focusIso.value}"]`)?.focus()
 }
 
 const moveTo = (date: PlainDate): void => {
-  focusDate.value = clampDate(date, minDate.value, maxDate.value)
+  focusDate.value = clamp(date)
   void focusCell()
 }
 
-/** Whether the month `delta` away still has a selectable day. */
-const canShift = (delta: -1 | 1): boolean => {
-  const { year, month } = addMonths({ ...focusDate.value, day: 1 }, delta)
-  const edge = delta < 0 ? { year, month, day: daysInMonth(year, month) } : { year, month, day: 1 }
-  return !outOfRange(edge)
-}
-
-/** Header buttons change the month; focus stays on the button (APG). */
+/** Header buttons change the month; focus stays on the button (APG), also in the last one: neither is `disabled`. */
 const shiftMonth = (delta: -1 | 1): void => {
-  if (canShift(delta))
-    focusDate.value = clampDate(addMonths(focusDate.value, delta), minDate.value, maxDate.value)
+  if (delta < 0 ? hasPrevious.value : hasNext.value)
+    focusDate.value = clamp(addMonths(focusDate.value, delta))
 }
 
 const pick = (date: PlainDate): void => {
-  if (outOfRange(date)) return
+  if (!isSelectable(date)) return
   focusDate.value = date
   emit('select', formatDate(date))
 }
@@ -155,7 +157,7 @@ const onKeydown = (event: KeyboardEvent): void => {
     case 'Enter':
     case ' ':
       event.preventDefault()
-      pick(current)
+      if (!event.repeat) pick(current)
       return
     default:
       return
@@ -177,8 +179,9 @@ const onFocusout = (event: FocusEvent): void => {
 defineExpose({
   /** Show the selected (or today's) month and focus its day. */
   focus: (): void => {
-    focusDate.value = startDate()
-    void focusCell()
+    // The page may have been open since yesterday.
+    todayIso.value = formatDate(today())
+    moveTo(startDate())
   },
 })
 </script>
@@ -188,9 +191,9 @@ defineExpose({
     <div class="sora-calendar__header">
       <button
         type="button"
-        class="sora-calendar__nav"
+        class="sora-input__button sora-calendar__nav"
         :aria-label="t('date.previousMonth')"
-        :disabled="!canShift(-1)"
+        :aria-disabled="!hasPrevious || undefined"
         @click="shiftMonth(-1)"
       >
         <SoraIcon :icon="iconChevronLeft" />
@@ -198,15 +201,15 @@ defineExpose({
       <p :id="titleId" class="sora-calendar__title" aria-live="polite">{{ title }}</p>
       <button
         type="button"
-        class="sora-calendar__nav"
+        class="sora-input__button sora-calendar__nav"
         :aria-label="t('date.nextMonth')"
-        :disabled="!canShift(1)"
+        :aria-disabled="!hasNext || undefined"
         @click="shiftMonth(1)"
       >
         <SoraIcon :icon="iconChevronRight" />
       </button>
     </div>
-    <table ref="grid" class="sora-calendar__grid" role="grid" :aria-labelledby="titleId" @keydown="onKeydown">
+    <table class="sora-calendar__grid" role="grid" :aria-labelledby="titleId" @keydown="onKeydown">
       <thead>
         <tr>
           <th
@@ -221,21 +224,22 @@ defineExpose({
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(week, row) in weeks" :key="`${focusDate.year}-${focusDate.month}-${row}`">
-          <template v-for="(date, column) in week" :key="column">
-            <td v-if="date === null" class="sora-calendar__blank" />
+        <!-- A new month gets new cells: one that is reused keeps the focus, and its new date is not announced. -->
+        <tr v-for="(week, row) in weeks" :key="`${month.year}-${month.month}-${row}`">
+          <template v-for="(day, column) in week" :key="column">
+            <td v-if="day === null" class="sora-calendar__blank" />
             <td
               v-else
               class="sora-calendar__day"
-              :data-date="formatDate(date)"
-              :tabindex="sameDay(focusDate, date) ? 0 : -1"
-              :aria-selected="sameDay(selected, date) ? 'true' : undefined"
-              :aria-current="sameDay(todayDate, date) ? 'date' : undefined"
-              :aria-disabled="outOfRange(date) ? 'true' : undefined"
-              :aria-label="formatters.full.format(toUtc(date))"
-              @click="pick(date)"
+              :data-date="day.iso"
+              :tabindex="day.iso === focusIso ? 0 : -1"
+              :aria-selected="day.iso === modelValue || undefined"
+              :aria-current="day.iso === todayIso ? 'date' : undefined"
+              :aria-disabled="day.disabled || undefined"
+              :aria-label="day.label"
+              @click="pick(day.date)"
             >
-              <time :datetime="formatDate(date)">{{ date.day }}</time>
+              <time :datetime="day.iso">{{ day.date.day }}</time>
             </td>
           </template>
         </tr>

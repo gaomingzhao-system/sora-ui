@@ -101,8 +101,8 @@
 
   /* ------------------------------------------------------------- SoraAccordion */
   .sora-accordion {
-    /* Lets the panel's height animate to and from `auto`. */
     @apply grid text-sora-md leading-sora-normal text-sora-text;
+    /* Lets the panel's height animate to and from `auto`. */
     interpolate-size: allow-keywords;
 
     &[data-size='sm'] {

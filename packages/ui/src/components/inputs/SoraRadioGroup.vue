@@ -74,10 +74,9 @@ const register = (element: unknown): void => {
 defineExpose({
   /** Focus the selected radio, or the first enabled one. */
   focus: (focusOptions?: FocusOptions) => {
-    const radios = [
-      ...(list.value?.querySelectorAll<HTMLInputElement>('input[type="radio"]:not(:disabled)') ?? []),
-    ]
-    const target = radios.find((radio) => radio.checked) ?? radios[0]
+    const radio = 'input[type="radio"]:not(:disabled)'
+    const find = (selector: string) => list.value?.querySelector<HTMLInputElement>(selector)
+    const target = find(`${radio}:checked`) ?? find(radio)
     target?.focus(focusOptions)
   },
 })
@@ -119,7 +118,7 @@ defineExpose({
                 :checked="modelValue === option.value"
                 :disabled="disabled || option.disabled"
                 :required="required"
-                :aria-invalid="field.invalid ? 'true' : undefined"
+                :aria-invalid="field.invalid || undefined"
                 :aria-describedby="option.description ? `${generated}-option-${index}` : undefined"
                 @change="emit('update:modelValue', option.value)"
               />

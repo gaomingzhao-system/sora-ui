@@ -69,7 +69,7 @@ The native `<dialog>`.
 
 - Native modal dialog: top layer, inert page, labelled by its title and described by its description; the two form an `<hgroup>`.
 - `role="alertdialog"` is available for confirmations.
-- `v-model:open` stays in sync with native `cancel`/`close`, however the dialog was closed.
+- Whatever closes it asks through `v-model:open`, Escape and `method="dialog"` included: an owner that keeps `open`, to ask about unsaved changes for example, keeps the dialog.
 - Height is bounded with `dvh` and safe-area insets; the body scrolls.
 
 ## Styling

@@ -25,8 +25,8 @@ everywhere before the first publish.
 | Tool    | Version                                                                |
 | ------- | ---------------------------------------------------------------------- |
 | Node.js | 26.13.1 (`.node-version`; `engines` accepts `>=26.13.1 <27`)           |
-| pnpm    | 12.21.0 (pinned through `packageManager`)                              |
-| Vue     | exactly `3.6.0-rc.17` (Vapor is a release candidate; see below)        |
+| pnpm    | 12.31.0 (pinned through `packageManager`)                              |
+| Vue     | exactly `3.6.0-rc.21` (Vapor is a release candidate; see below)        |
 | Browser | One that supports CSS anchor positioning, `popover` and `light-dark()` |
 
 Everything else is pinned to exact versions in [`pnpm-workspace.yaml`](./pnpm-workspace.yaml) and
@@ -78,15 +78,17 @@ export SORA_CHROMIUM_PATH=/path/to/chromium SORA_E2E_BROWSERS=chromium
 | `pnpm check:package`   | Export map, tarball contents, optional-peer isolation, standalone declarations, publint                                     |
 | `pnpm verify:consumer` | Packs the packages, installs the tarballs in two outside applications, type-checks, builds and tests them                   |
 | `pnpm measure:bundle`  | Measured bundle sizes, enforced against the budgets                                                                         |
+| `pnpm benchmark`       | Compares the size and the speed of commits, by default the working tree with `main`                                         |
 | `pnpm docs:components` | Regenerates [docs/components](./docs/components) from the sources (`--check` in CI)                                         |
 
-CI runs all of them on every pull request, with Chromium, Firefox and WebKit for the end-to-end
-tests; see [.github/workflows/ci.yml](./.github/workflows/ci.yml).
+CI runs all the checks on every pull request, with Chromium, Firefox and WebKit for the end-to-end
+tests; see [.github/workflows/ci.yml](./.github/workflows/ci.yml). How to make a change is in
+[docs/contributing.md](./docs/contributing.md).
 
 ## Using the library
 
 ```bash
-pnpm add @your-scope/ui vue@3.6.0-rc.17
+pnpm add @your-scope/ui vue@3.6.0-rc.21
 ```
 
 ```ts
@@ -128,6 +130,8 @@ the page's own `color-scheme` and never resets host elements, so it is safe to a
 | Translations                            | [docs/i18n.md](./docs/i18n.md)                           |
 | Accessibility decisions and test scope  | [docs/accessibility.md](./docs/accessibility.md)         |
 | How the repository is put together      | [docs/architecture.md](./docs/architecture.md)           |
+| Rules and steps for a change            | [docs/contributing.md](./docs/contributing.md)           |
+| Size and speed, measured                | [docs/benchmark.md](./docs/benchmark.md)                 |
 | Versions and why each dependency exists | [docs/dependencies.md](./docs/dependencies.md)           |
 | Browser support and known limitations   | [docs/compatibility.md](./docs/compatibility.md)         |
 | Publishing                              | [docs/release-checklist.md](./docs/release-checklist.md) |
@@ -157,6 +161,7 @@ tests/unit                 Node tests
 tests/browser              Vitest Browser Mode tests and their harness components
 tests/types                type tests (must-compile and must-not-compile cases)
 tests/e2e                  Playwright tests for the gallery and the packed consumers
+tests/benchmark            the page `pnpm benchmark` measures
 tests/fixtures             Vapor compatibility fixtures and the Button/Card-only consumer
 scripts                    theme generation, builds, checks, measurements
 docs                       documentation; docs/components is generated
@@ -164,15 +169,19 @@ docs                       documentation; docs/components is generated
 
 ## AI agent skills
 
-The repository ships [Claude Code](https://claude.com/claude-code) skills in `.claude/skills`:
-`sora-ui` (this repository's conventions) plus pinned third-party skills for the stack: Vue 3.6
-and Vapor (`vue-skilld`, `vue-best-practices`, `vue-debug-guides`, `vue-testing-best-practices`,
-`create-adaptable-composable`), headless component APIs (`reka-ui-skilld`), tooling (`vite`,
-`vitest`, `pnpm`, `tsdown`, `tailwind-css`, `typescript-advanced-types`) and UI quality
-(`accessibility`, `web-design-guidelines`).
+`.claude/skills` holds skills for [Claude Code](https://claude.com/claude-code), all from
+[Vercel's skills directory](https://vercel.com/docs/agent-resources/skills). Most of that directory is
+about React, Next.js or Vercel's own products; these four apply here:
 
-The third-party skills are pinned to upstream commits in `skills-lock.json`; restore them with
-`npx skills experimental_install` and update them with `npx skills update` (then review the diff).
+| Skill                   | Use                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `web-design-guidelines` | Reviews components, styles and the gallery against Vercel's interface guidelines                                                                 |
+| `building-components`   | Component APIs, accessibility, state and documentation. Its samples are React; [docs/contributing.md](./docs/contributing.md) has the rules here |
+| `agent-browser`         | Drives the gallery in a browser. Needs its command line tool: `npm i -g agent-browser && agent-browser install`                                  |
+| `before-and-after`      | Puts screenshots of a visual change into a pull request                                                                                          |
+
+`skills-lock.json` pins each to an upstream commit. `npx skills install` restores them and
+`npx skills update` updates them (then review the diff).
 
 ## Status
 

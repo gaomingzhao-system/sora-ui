@@ -62,7 +62,7 @@ From the gallery ([`apps/gallery/src/demos/ActionsDemos.vue`](../../apps/gallery
 ```vue
 <p class="flex flex-wrap items-center gap-4">
   <SoraLink href="#/foundations">{{ t('nav.foundations') }}</SoraLink>
-  <SoraLink :href="docsUrl" external>{{ t('demo.docs') }}</SoraLink>
+  <SoraLink href="https://vuejs.org" external>{{ t('demo.docs') }}</SoraLink>
   <SoraLink href="#/forms" color="neutral" underline="hover">{{ t('nav.forms') }}</SoraLink>
   <SoraLink href="#/forms" disabled>{{ t('demo.disabled') }}</SoraLink>
 </p>

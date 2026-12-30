@@ -26,8 +26,7 @@ export const useTypeahead = (options: TypeaheadOptions): Typeahead => {
 
   const reset = (): void => {
     buffer = ''
-    if (timer !== undefined) clearTimeout(timer)
-    timer = undefined
+    clearTimeout(timer)
   }
 
   onScopeDispose(reset)
@@ -39,7 +38,7 @@ export const useTypeahead = (options: TypeaheadOptions): Typeahead => {
       const continuing = event.key === ' ' && buffer !== ''
       if (!isPrintableKey(event) && !continuing) return false
       buffer += event.key
-      if (timer !== undefined) clearTimeout(timer)
+      clearTimeout(timer)
       timer = setTimeout(reset, options.timeout ?? 600)
       const index = findByPrefix(
         options.labels(),

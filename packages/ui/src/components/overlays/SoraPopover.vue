@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, shallowRef, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
+import { computed, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
 import { usePopover } from '../../composables/use-overlay.ts'
 import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type { SoraColor, SoraPlacement, SoraSize, SoraVariant } from '../../types/common.ts'
@@ -57,12 +57,15 @@ const anchor = anchorName(`${id}-anchor`)
 
 const panel = useTemplateRef<HTMLElement>('panel')
 const popover = usePopover({ element: () => panel.value, open })
-const triggerElement = shallowRef<HTMLElement | null>(null)
 
 const named = computed(() => Boolean(title) || Boolean(label))
 
 const toggle = (): void => {
   if (!disabled) open.value = !open.value
+}
+/** For a click: a press outside the panel has closed it already, and must not open it again. */
+const toggleByClick = (): void => {
+  if (!popover.isClosing()) toggle()
 }
 const close = (): void => {
   open.value = false
@@ -74,19 +77,23 @@ const bindings = computed<SoraTriggerBindings>(() => ({
     'aria-expanded': open.value ? 'true' : 'false',
     'aria-controls': panelId,
     'aria-haspopup': named.value ? 'dialog' : undefined,
-    popovertarget: panelId,
+    popovertarget: disabled ? undefined : panelId,
     style: { 'anchor-name': anchor },
   },
   on: {
     // A native invoker toggles by itself; anything else is toggled here.
     click: (event) => {
-      if (!isNativeInvoker(event.currentTarget)) toggle()
+      if (!isNativeInvoker(event.currentTarget)) toggleByClick()
     },
-    keydown: () => {},
+    keydown: (event) => {
+      if (isNativeInvoker(event.currentTarget) || (event.key !== 'Enter' && event.key !== ' ')) return
+      // Pressed on a control inside the trigger, the key belongs to that.
+      if (event.target !== event.currentTarget) return
+      event.preventDefault()
+      if (!event.repeat) toggle()
+    },
   },
-  ref: (element) => {
-    triggerElement.value = element instanceof HTMLElement ? element : null
-  },
+  ref: () => {},
   open: open.value,
 }))
 
@@ -95,14 +102,14 @@ defineExpose({
     if (!disabled) open.value = true
   },
   close,
-  toggle,
+  toggle: toggleByClick,
 })
 </script>
 
 <template>
   <slot name="custom-trigger" v-bind="bindings">
     <SoraButton
-      v-bind="{ ...$attrs, ...bindings.attrs }"
+      v-bind="{ ...$attrs, ...bindings.attrs, style: [$attrs.style, bindings.attrs.style] }"
       :variant="variant"
       :color="color"
       :size="size"

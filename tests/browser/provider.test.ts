@@ -1,5 +1,6 @@
 import { markRaw, nextTick, reactive, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { createSoraTranslator } from '@your-scope/ui'
 import { createPetiteTranslator, createSoraI18n, pseudoLocalize } from '@your-scope/ui/i18n'
 import uiEnglish from '@your-scope/ui/i18n/locales/en'
@@ -183,6 +184,20 @@ describe('SoraProvider: scope', () => {
     await nextTick()
     expect(outer.hasAttribute('lang')).toBe(false)
     expect(outer.hasAttribute('dir')).toBe(false)
+  })
+})
+
+describe('SoraProvider: locale', () => {
+  it('keeps the focused day of an open calendar when the language changes', async () => {
+    const { state } = setup({ locale: 'en' })
+    await userEvent.click(q('date'))
+    await flush()
+    const day = document.activeElement
+    expect(day?.getAttribute('aria-label')).toBe('Tuesday, December 15, 2026')
+    state.locale = 'ja'
+    await flush()
+    expect(document.activeElement).toBe(day)
+    expect(day?.getAttribute('aria-label')).toBe('2026年12月15日火曜日')
   })
 })
 

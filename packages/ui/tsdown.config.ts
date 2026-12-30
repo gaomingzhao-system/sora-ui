@@ -1,9 +1,8 @@
 import { defineConfig } from 'tsdown'
 import Vue from 'unplugin-vue/rolldown'
 import { compiledMessagesPlugin } from '../../scripts/compiled-messages-plugin.ts'
+import { LOCALES } from '../../scripts/sync-exports.ts'
 import { componentManifest } from './src/components.manifest.ts'
-
-const LOCALES = ['en', 'ja', 'pseudo'] as const
 
 /**
  * Entries
@@ -39,6 +38,8 @@ export default defineConfig({
     compiledMessagesPlugin(),
     Vue({
       isProduction: true,
+      // Comments in a template are for its readers. The compiler would create them on every page.
+      template: { compilerOptions: { comments: false } },
       // Every SFC carries the `vapor` marker; this makes the build fail closed if one does not.
       features: { vapor: true, optionsAPI: false },
     }),

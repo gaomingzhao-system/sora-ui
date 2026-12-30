@@ -9,6 +9,7 @@
  * values are never maintained twice.
  */
 import { readFile, writeFile } from 'node:fs/promises'
+import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { auditContrast, resolveTheme, themeToCss, type SoraConfigInput } from '../packages/theme/src/index.ts'
 
@@ -19,7 +20,6 @@ const check = process.argv.includes('--check')
 
 // `sora.config.ts` imports '@your-scope/theme' by name; resolve that to the
 // workspace source so generation never depends on a previous build.
-const { registerHooks } = await import('node:module')
 registerHooks({
   resolve: (specifier, context, nextResolve) => {
     if (specifier === '@your-scope/theme') {

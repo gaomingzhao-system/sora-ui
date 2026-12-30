@@ -10,10 +10,21 @@ export const mergeIds = (...ids: readonly unknown[]): string | undefined => {
   return seen.size > 0 ? [...seen].join(' ') : undefined
 }
 
-/** `class`/`style` customise the root; every other attribute belongs to the native control. */
-export const splitAttrs = (attrs: Attrs): { root: Attrs; control: Attrs } => {
-  const { class: className, style, ...control } = attrs
-  return { root: { class: className, style }, control }
+/**
+ * A dropdown picker is two elements: the visible control, and a hidden native
+ * one that takes part in the form (submission, validation, autofill). This
+ * splits the caller's attributes between them (a button cannot be `readonly`,
+ * and a read-only native control is not validated). `form` is `undefined` when the
+ * field takes no part in a form, so the hidden control is not needed;
+ * `validated` says that it has a constraint (`required`, `min`, ...).
+ */
+export const splitFormAttrs = (
+  attrs: Attrs,
+  validated: boolean,
+): { visible: Attrs; form: Attrs | undefined } => {
+  const { name, form, autocomplete, readonly, ...visible } = attrs
+  const takesPart = validated || name != null || form != null || autocomplete != null
+  return { visible, form: takesPart ? { name, form, autocomplete, readonly } : undefined }
 }
 
 /** Remove keys that the component binds itself, so a caller cannot clobber them. */
@@ -31,9 +42,3 @@ export const composeHandlers =
   (event) => {
     for (const handler of handlers) handler?.(event)
   }
-
-/** `true`/`false` as the string ARIA expects, or `undefined` to omit the attribute. */
-export const ariaBool = (value: boolean | undefined, omitWhenFalse = true): 'true' | 'false' | undefined => {
-  if (value) return 'true'
-  return omitWhenFalse ? undefined : 'false'
-}

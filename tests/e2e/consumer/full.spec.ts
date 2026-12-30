@@ -32,6 +32,15 @@ test('an unlayered application rule overrides the library without !important', a
   expect(width).toBeGreaterThanOrEqual(192)
 })
 
+test('a `text-*` utility of a Tailwind host changes the size and not the line height', async ({ page }) => {
+  // What Tailwind compiles `text-lg` to.
+  await page.addStyleTag({
+    content: '.sora-button { font-size: 20px; line-height: var(--tw-leading, 2) }',
+  })
+  await expect(page.getByTestId('consumer-button')).toHaveCSS('font-size', '20px')
+  await expect(page.getByTestId('consumer-button')).toHaveCSS('line-height', '25px')
+})
+
 test('locales load on demand as precompiled messages and switch the document language', async ({ page }) => {
   const html = page.locator('html')
   const pagination = page.getByRole('navigation')

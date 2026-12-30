@@ -9,18 +9,18 @@
  * (colour-mix fallbacks, the `@property` fallback layer) are off, and Lightning
  * CSS minifies without lowering anything the targets support natively, so
  * nesting, `light-dark()`, `@starting-style` and friends ship as written.
+ * Tailwind's own variables ship only where they do something.
  *
  * Fails if the compiled CSS leaks anything a published stylesheet must not
  * contain (an unresolved directive, a Preflight reset, an unlayered rule).
  */
 import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { gzipSync } from 'node:zlib'
-import { fileURLToPath } from 'node:url'
 import { compile } from '@tailwindcss/node'
 import { transform } from 'lightningcss'
+import { gzipSize, kib, root } from './shared.ts'
 
-const ui = fileURLToPath(new URL('../packages/ui/', import.meta.url))
+const ui = `${root}packages/ui/`
 const input = `${ui}src/styles/index.css`
 const output = `${ui}dist/styles.css`
 
@@ -34,6 +34,63 @@ const targets = {
   firefox: version(145),
   safari: version(26),
   ios_saf: version(26),
+}
+
+/** Read by the `text-*` utilities of a Tailwind host, which keep a component's line height and weight. */
+const READ_BY_HOSTS = ['--tw-leading', '--tw-font-weight', '--tw-tracking']
+
+/** Lightning CSS does not take back the `null`s in the tokens it hands out. */
+const withoutNulls = <T>(tokens: T): T =>
+  JSON.parse(JSON.stringify(tokens, (_, value: unknown) => value ?? undefined)) as T
+
+/**
+ * Minify the compiled stylesheet, without the Tailwind variables it has no use for.
+ *
+ * Utilities on one element combine through `--tw-*` variables. A variable that
+ * nothing reads does nothing, and one that nothing in here sets always has its
+ * initial value: the former are dropped, the latter inlined, and `@property`
+ * rules ship only for the rest.
+ */
+const minify = (stylesheet: string): Uint8Array => {
+  const names = (pattern: RegExp): Set<string> =>
+    new Set(Array.from(stylesheet.matchAll(pattern), ([, name = '']) => name))
+  const set = names(/(--tw-[\w-]+):/g)
+  const read = names(/var\((--tw-[\w-]+)/g).union(new Set(READ_BY_HOSTS))
+  const initial = new Map(
+    Array.from(
+      stylesheet.matchAll(/@property (--tw-[\w-]+) \{[^}]*initial-value: ([^;]+);/g),
+      ([, name = '', value = '']) => [name, value] as const,
+    ),
+  )
+  const isUnread = (name: string): boolean => name.startsWith('--tw-') && !read.has(name)
+  const isUnset = (name: string): boolean => name.startsWith('--tw-') && !set.has(name)
+
+  const code = stylesheet
+    // `@apply checked:a checked:b` compiles to two `&:checked` rules in a row. Lightning CSS 1.33
+    // would join them itself, and then can lose the rule after them, in about 1 of 128 builds
+    // (https://github.com/parcel-bundler/lightningcss/issues/1235).
+    // Two `@font-face` rules are two fonts.
+    .replaceAll(/(?<=\n( *)((?!@font-face)[^\s{}][^\n{}]*) \{[^{}]*)\n\1\}\n\1\2 \{/g, '')
+    // A layer that is always empty adds nothing to a list of shadows.
+    .replaceAll(/var\((--tw-[\w-]+)\), /g, (layer: string, name: string) =>
+      isUnset(name) && initial.get(name) === '0 0 #0000' ? '' : layer,
+    )
+  return transform({
+    filename: 'styles.css',
+    code: Buffer.from(code),
+    minify: true,
+    targets,
+    visitor: {
+      Rule: { property: ({ value: { name } }) => (isUnread(name) || isUnset(name) ? [] : undefined) },
+      Declaration: { custom: ({ name }) => (isUnread(name) ? [] : undefined) },
+      // On exit: the variables in a fallback come first.
+      VariableExit: ({ name: { ident }, fallback }) => {
+        if (!isUnset(ident)) return undefined
+        const value = initial.get(ident)
+        return value === undefined ? withoutNulls(fallback ?? []) : { raw: value }
+      },
+    },
+  }).code
 }
 
 const compiler = await compile(await readFile(input, 'utf8'), {
@@ -51,13 +108,7 @@ if (mangled) {
   console.error(`styles: mangled custom property ${mangled[0]} (escape "_" as "\\_" inside […] values)`)
   process.exit(1)
 }
-const { code } = transform({
-  filename: 'styles.css',
-  code: Buffer.from(compiled),
-  minify: true,
-  targets,
-})
-const css = code.toString()
+const css = Buffer.from(minify(compiled)).toString()
 await writeFile(output, css)
 await copyFile(`${ui}src/styles/tailwind.css`, `${ui}dist/tailwind.css`)
 
@@ -90,5 +141,4 @@ if (problems.length > 0) {
   process.exit(1)
 }
 
-const kib = (bytes: number): string => `${(bytes / 1024).toFixed(2)} KiB`
-console.log(`styles.css ${kib(Buffer.byteLength(css))} (gzip ${kib(gzipSync(css).length)})`)
+console.log(`styles.css ${kib(Buffer.byteLength(css))} (gzip ${kib(gzipSize(css))})`)

@@ -1,4 +1,13 @@
-import { computed, shallowRef, useAttrs, watch, type ComputedRef, type ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  useAttrs,
+  watch,
+  type ComputedRef,
+  type ShallowRef,
+} from 'vue'
 import { composeHandlers, mergeIds } from '../internal/attributes.ts'
 import type { SoraControlAttrs } from '../types/common.ts'
 
@@ -9,6 +18,8 @@ export interface SoraControl<E extends HTMLElement> {
   readonly rootAttrs: ComputedRef<Attrs>
   /** Everything else, merged with `controlAttrs`: bound to the native control. */
   readonly nativeAttrs: ComputedRef<Attrs>
+  /** Whether the caller made the field `readonly`: only the application changes its value then. */
+  readonly readonly: ComputedRef<boolean>
   /** The native control once mounted. */
   readonly element: ShallowRef<E | null>
   /** Function ref for the native control; also feeds `controlAttrs.ref`. */
@@ -18,6 +29,8 @@ export interface SoraControl<E extends HTMLElement> {
 }
 
 const isListener = (key: string): boolean => /^on[A-Z]/.test(key)
+/** Bound elsewhere, or no attribute at all: Vue applies the modifiers of `v-model.trim` when the field emits. */
+const isRouted = (key: string): boolean => /^(class|style|aria-describedby|modelModifiers)$/.test(key)
 
 /**
  * Attribute routing shared by every wrapper control.
@@ -42,8 +55,7 @@ export const useControl = <E extends HTMLElement = HTMLElement>(
   const nativeAttrs = computed<Attrs>(() => {
     const result: Attrs = {}
     for (const [key, value] of Object.entries(attrs)) {
-      if (key === 'class' || key === 'style' || key === 'aria-describedby') continue
-      result[key] = value
+      if (!isRouted(key)) result[key] = value
     }
     for (const [key, value] of Object.entries(extras())) {
       if (key === 'ref' || key === 'aria-describedby') continue
@@ -54,6 +66,11 @@ export const useControl = <E extends HTMLElement = HTMLElement>(
           : value
     }
     return result
+  })
+
+  const readonly = computed(() => {
+    const value = nativeAttrs.value['readonly']
+    return value === '' || Boolean(value)
   })
 
   let registered: Element | null = null
@@ -79,9 +96,26 @@ export const useControl = <E extends HTMLElement = HTMLElement>(
   return {
     rootAttrs,
     nativeAttrs,
+    readonly,
     element,
     setElement,
     describedBy: (...generated) =>
       mergeIds(...generated, attrs['aria-describedby'], extras()['aria-describedby']),
   }
+}
+
+/**
+ * Keep the hidden form control of a dropdown picker at `value`. When the user
+ * returns to the page (Back), Chromium gives every control what it held before
+ * and fires nothing: the form would submit a value that nobody sees.
+ */
+export const useHiddenControl = (
+  control: Readonly<ShallowRef<HTMLInputElement | HTMLSelectElement | null>>,
+  value: () => string,
+): void => {
+  const restore = (): void => {
+    if (control.value) control.value.value = value()
+  }
+  onMounted(() => window.addEventListener('pageshow', restore))
+  onBeforeUnmount(() => window.removeEventListener('pageshow', restore))
 }

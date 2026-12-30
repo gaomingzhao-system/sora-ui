@@ -110,6 +110,7 @@
     "**/dist/**",
     ".artifacts/**",
     "**/*.generated.ts",
+    ".claude/skills/**",
     "playwright-report/**",
     "test-results/**"
   ]

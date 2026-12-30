@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import FormsDropdownHarness from './harness/FormsDropdownHarness.vue'
+import FormsFilesHarness from './harness/FormsFilesHarness.vue'
 import FormsHarness, { type FormsState } from './harness/FormsHarness.vue'
 import { $, all, description, flush, maybe, press, q, referenced, until } from './support.ts'
 
@@ -338,6 +339,33 @@ describe('SoraForm', () => {
     expect(q('flags').textContent).toBe('idle|valid|pristine')
   })
 
+  it('can be reset by a listener of its own `reset` event', async () => {
+    const { exposed } = setup()
+    let heard = 0
+    exposed.element()?.addEventListener('reset', () => {
+      heard++
+      exposed.reset()
+    })
+    await type('city', 'Kyoto')
+    await userEvent.click(q('reset'))
+    await flush()
+    expect([heard, input('city').value]).toEqual([1, 'Tokyo'])
+  })
+
+  it('empties a number field that holds something else, of which the store knows nothing', async () => {
+    const { exposed } = setup()
+    for (const reset of [() => q('reset').click(), () => exposed.reset()]) {
+      input('age').focus()
+      await press('1e')
+      expect(input('age').validity.badInput).toBe(true)
+      expect(errorOf('age')).toBe('Enter a valid number.')
+      reset()
+      await flush()
+      expect(input('age').validity.badInput).toBe(false)
+      expect(errorOf('age')).toBe('')
+    }
+  })
+
   it('adds and removes array rows without mixing up their values', async () => {
     const { state, exposed } = setup()
     await fillValid()
@@ -477,6 +505,27 @@ describe('SoraFormErrorSummary', () => {
     ])
     await userEvent.click(all('[data-testid="summary-entry"]', outside)[1] as HTMLElement)
     expect(document.activeElement).toBe(q('plan'))
+  })
+})
+
+describe('useSoraFormField with a file input', () => {
+  it('goes back to the first files when the form is reset', async () => {
+    const file = (name: string): File => new File(['hello'], name, { type: 'text/plain' })
+    mountVapor(FormsFilesHarness, { props: { initial: [file('a.txt'), file('b.txt')] } })
+    const field = q<HTMLInputElement>('form-files')
+    const names = (): string[] => [...(field.files ?? [])].map(({ name }) => name)
+    await flush()
+    expect(names()).toEqual(['a.txt', 'b.txt'])
+
+    await userEvent.upload(field, [file('c.txt')])
+    await flush()
+    expect(names()).toEqual(['c.txt'])
+    expect(q('files-dirty').textContent).toBe('true')
+
+    await userEvent.click(q('files-reset'))
+    await flush()
+    expect(names()).toEqual(['a.txt', 'b.txt'])
+    expect(q('files-dirty').textContent).toBe('false')
   })
 })
 

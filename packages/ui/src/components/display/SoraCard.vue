@@ -33,8 +33,6 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('card')
-const resolvedVariant = computed(() => variant ?? defaults().variant)
-const resolvedPadding = computed(() => padding ?? defaults().padding)
 const titleId = `${useSoraId()}-title`
 /** Inside a sectioning root, header and footer are that card's own (never page landmarks). */
 const sectioning = computed(() => as === 'article' || as === 'section' || as === 'aside')
@@ -44,8 +42,8 @@ const sectioning = computed(() => as === 'article' || as === 'section' || as ===
   <component
     :is="as"
     class="sora-card"
-    :data-variant="resolvedVariant"
-    :data-padding="resolvedPadding"
+    :data-variant="variant ?? defaults().variant"
+    :data-padding="padding ?? defaults().padding"
     :aria-labelledby="title && as !== 'div' ? titleId : undefined"
   >
     <component

@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, useTemplateRef, type ButtonHTMLAttributes } from 'vue'
+import { useTemplateRef, type ButtonHTMLAttributes } from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import type { SoraColor, SoraSize, SoraVariant } from '../../types/common.ts'
 
@@ -41,9 +41,6 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('button')
-const resolvedVariant = computed(() => variant ?? defaults().variant)
-const resolvedColor = computed(() => color ?? defaults().color)
-const resolvedSize = computed(() => size ?? defaults().size)
 
 const element = useTemplateRef<HTMLButtonElement>('element')
 
@@ -73,13 +70,13 @@ defineExpose({
     class="sora-button"
     :type="type"
     :disabled="disabled"
-    :data-variant="resolvedVariant"
-    :data-color="resolvedColor"
-    :data-size="resolvedSize"
+    :data-variant="variant ?? defaults().variant"
+    :data-color="color ?? defaults().color"
+    :data-size="size ?? defaults().size"
     :data-block="block ? '' : undefined"
     :data-loading="loading ? '' : undefined"
-    :aria-busy="loading ? 'true' : undefined"
-    :aria-disabled="loading ? 'true' : undefined"
+    :aria-busy="loading || undefined"
+    :aria-disabled="loading || undefined"
     @click.capture="blockWhileLoading"
   >
     <span v-if="loading" class="sora-button__spinner" aria-hidden="true" />

@@ -15,6 +15,7 @@ import {
   resolveTheme,
   themeToCss,
   themeToVars,
+  type SoraConfigInput,
 } from '@your-scope/theme'
 import uiConfig from '../../sora.config.ts'
 
@@ -198,6 +199,42 @@ describe('serialisation', () => {
     expect(themeToVars(resolveTheme({ colors: { secondary: 'violet' } }))['--sora-secondary']).not.toBe(
       compact['--sora-secondary'],
     )
+  })
+
+  it('includes token overrides, with one value for both schemes', () => {
+    const overridden = resolveTheme({
+      tokens: { both: { '--sora-focus-width': '3px' }, dark: { '--sora-canvas': 'black' } },
+    })
+    const vars = themeToVars(overridden)
+    expect(vars['--sora-focus-width']).toBe('3px')
+    expect(vars['--sora-canvas']).toMatch(/^light-dark\(.+, black\)$/)
+    expect(themeToCss(overridden)).toContain(`--sora-canvas: ${vars['--sora-canvas']};`)
+  })
+
+  it('refuses an override for one scheme that is not a colour: `light-dark()` would make it invalid', () => {
+    for (const name of [
+      '--sora-border-width',
+      '--sora-shadow-md',
+      '--sora-control-md',
+      '--sora-radius-md',
+    ] as const) {
+      expect(() => resolveTheme({ tokens: { dark: { [name]: '2px' } } }), name).toThrow(/not a colour/)
+    }
+    for (const name of ['--sora-hover', '--sora-primary'] as const) {
+      expect(() => resolveTheme({ tokens: { light: { [name]: 'red' } } }), name).not.toThrow()
+    }
+  })
+
+  it('takes a colour of the application for one scheme only if the other one has a value too', () => {
+    const vars = (tokens: NonNullable<SoraConfigInput['tokens']>) => themeToVars(resolveTheme({ tokens }))
+    const [name, red, blue] = ['--sora-app-accent', 'oklch(0.6 0.2 20)', '#00f'] as const
+    const expected = `light-dark(${red}, ${blue})`
+    expect(vars({ light: { [name]: red }, dark: { [name]: blue } })[name]).toBe(expected)
+    expect(vars({ both: { [name]: red }, dark: { [name]: blue } })[name]).toBe(expected)
+    expect(() => vars({ dark: { [name]: blue } })).toThrow(/one scheme only/)
+    for (const value of ['9px', '.5rem', '-1', '0 1px 2px black']) {
+      expect(() => vars({ both: { [name]: '1px' }, dark: { [name]: value } }), value).toThrow(/not a colour/)
+    }
   })
 
   it('matches the generated stylesheet committed in the ui package', async () => {

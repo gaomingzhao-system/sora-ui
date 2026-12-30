@@ -1,6 +1,15 @@
 <script setup lang="ts" vapor>
-import { computed, onBeforeUnmount, shallowReactive, watch, type InputHTMLAttributes } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  shallowReactive,
+  watch,
+  watchPostEffect,
+  type InputHTMLAttributes,
+} from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useFormReset } from '../../composables/use-form-reset.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconClose, iconFile, iconUpload } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
@@ -12,7 +21,10 @@ export interface SoraFileInputProps
     InputHTMLAttributes,
     'size' | 'type' | 'value' | 'disabled' | 'required' | 'id' | 'multiple' | 'accept'
   > {
-  /** The selected `File` objects themselves (not names or fake paths). `null`/`undefined` mean none. */
+  /**
+   * The selected `File` objects themselves (not names or fake paths); `null` or `[]` for none.
+   * `undefined` leaves the selection to the browser.
+   */
   modelValue: readonly File[] | null | undefined
   label?: string | undefined
   hint?: string | undefined
@@ -67,6 +79,8 @@ const control = useControl<HTMLInputElement>(() => controlAttrs)
 
 const onChange = (event: Event): void => {
   emit('update:modelValue', [...((event.target as HTMLInputElement).files ?? [])])
+  // What the application did not take must not be submitted either.
+  if (modelValue !== undefined) void nextTick(() => writeFiles(files.value))
 }
 
 // Model -> native input, so removing one file or clearing from the parent
@@ -85,25 +99,18 @@ const writeFiles = (files: readonly File[]): void => {
   element.files = transfer.files
 }
 const files = computed<readonly File[]>(() => modelValue ?? [])
-watch(files, writeFiles, { flush: 'post' })
+watchPostEffect(() => writeFiles(files.value))
 
-// A native form reset empties the input without firing `change`.
-watch(
-  () => control.element.value?.form ?? null,
-  (form, _previous, onCleanup) => {
-    if (!form) return
-    const abort = new AbortController()
-    form.addEventListener('reset', () => emit('update:modelValue', []), { signal: abort.signal })
-    onCleanup(() => abort.abort())
-  },
-  { immediate: true, flush: 'post' },
-)
+// A native reset empties the input without firing `change`. The store of a SoraForm may hold files again.
+useFormReset(control.element, (by) => {
+  if (by === 'browser') emit('update:modelValue', [])
+})
 
 // Preview object URLs: created lazily, revoked as soon as their file leaves
 // the selection, and all revoked on unmount.
 const urls = shallowReactive(new Map<File, string>())
 watch(
-  [files, () => previews],
+  [() => [...files.value], () => previews],
   ([selection, enabled]) => {
     const wanted = new Set(enabled ? selection.filter((file) => file.type.startsWith('image/')) : [])
     for (const [file, url] of urls) {
@@ -190,7 +197,7 @@ defineExpose({
             :accept="accept"
             :disabled="disabled"
             :required="required"
-            :aria-invalid="field.invalid ? 'true' : undefined"
+            :aria-invalid="field.invalid || undefined"
             :aria-describedby="control.describedBy(field.describedBy)"
             @change="onChange"
           />

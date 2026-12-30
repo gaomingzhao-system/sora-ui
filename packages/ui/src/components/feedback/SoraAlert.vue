@@ -57,7 +57,6 @@ defineSlots<{
 
 const defaults = useSoraDefaults('alert')
 const resolvedColor = computed(() => color ?? defaults().color)
-const resolvedVariant = computed(() => variant ?? defaults().variant)
 const { t } = useSoraLocale()
 
 const ICONS: Readonly<Partial<Record<SoraColor, SoraIconDefinition>>> = {
@@ -87,7 +86,7 @@ const dismiss = (): void => {
     class="sora-alert"
     :role="role"
     :data-color="resolvedColor"
-    :data-variant="resolvedVariant"
+    :data-variant="variant ?? defaults().variant"
   >
     <span v-if="$slots.icon || resolvedIcon" class="sora-alert__icon" aria-hidden="true">
       <slot name="icon"><SoraIcon v-if="resolvedIcon" :icon="resolvedIcon" /></slot>

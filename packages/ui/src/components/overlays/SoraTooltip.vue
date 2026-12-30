@@ -47,21 +47,21 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let hovering = false
 let focused = false
 
-const clear = (): void => {
-  if (timer !== undefined) clearTimeout(timer)
-  timer = undefined
-}
-
 const show = (delay: number): void => {
   if (disabled) return
-  clear()
+  clearTimeout(timer)
   if (delay <= 0) open.value = true
   else timer = setTimeout(() => (open.value = true), delay)
 }
 
+const hide = (): void => {
+  clearTimeout(timer)
+  open.value = false
+}
+
 // Stays while the trigger is hovered or focused, or the tooltip itself is hovered.
 const scheduleHide = (): void => {
-  clear()
+  clearTimeout(timer)
   timer = setTimeout(() => {
     if (!hovering && !focused) open.value = false
   }, closeDelay)
@@ -93,8 +93,7 @@ const onDocumentKeydown = (event: KeyboardEvent): void => {
   if (event.key !== 'Escape' || !open.value) return
   event.preventDefault()
   event.stopPropagation()
-  clear()
-  open.value = false
+  hide()
 }
 
 watch(open, (value, _previous, onCleanup) => {
@@ -107,14 +106,11 @@ watch(open, (value, _previous, onCleanup) => {
 watch(
   () => disabled,
   (value) => {
-    if (value) {
-      clear()
-      open.value = false
-    }
+    if (value) hide()
   },
 )
 
-onBeforeUnmount(clear)
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>

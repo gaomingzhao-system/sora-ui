@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor generic="T extends SoraTabItem">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch, type HTMLAttributes } from 'vue'
+import { computed, onMounted, onWatcherCleanup, useTemplateRef, watch, type HTMLAttributes } from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useRovingFocus } from '../../composables/use-roving-focus.ts'
 import { useSoraId } from '../../internal/ids.ts'
@@ -53,7 +53,6 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('tabs')
-const resolvedSize = computed(() => size ?? defaults().size)
 const id = useSoraId()
 const panelId = `${id}-panel`
 const tabId = (index: number): string => `${id}-tab-${index}`
@@ -67,16 +66,24 @@ const tabStop = computed(() =>
 
 const list = useTemplateRef<HTMLElement>('list')
 const indicator = useTemplateRef<HTMLElement>('indicator')
+const roving = useRovingFocus({
+  container: () => list.value,
+  selector: '[role="tab"]',
+  orientation: () => orientation,
+})
 
 /**
  * One element marks the selection and glides from tab to tab, like the thumb
  * of a native segmented control. Its box is written straight to the element
- * (no reactive state): one layout read per selection change or resize.
+ * (no reactive state): one layout read each time the tabs or the selection
+ * change.
+ * CSS anchor positioning could place it without a script, but Firefox does not
+ * animate `anchor()` yet.
  */
 const placeIndicator = (): void => {
   const element = indicator.value
-  const tab = list.value?.querySelectorAll<HTMLElement>('[role="tab"]')[selectedIndex.value]
   if (!element) return
+  const tab = roving.items()[selectedIndex.value]
   if (!tab) {
     element.hidden = true
     return
@@ -88,25 +95,23 @@ const placeIndicator = (): void => {
   element.style.setProperty('--_h', `${tab.offsetHeight}px`)
 }
 
-let observer: ResizeObserver | undefined
 onMounted(() => {
   placeIndicator()
   // Only animate from the second placement on, so the first paint does not slide in.
   requestAnimationFrame(() => indicator.value?.toggleAttribute('data-ready', true))
-  if (list.value) {
-    observer = new ResizeObserver(placeIndicator)
-    observer.observe(list.value)
-  }
 })
-onBeforeUnmount(() => observer?.disconnect())
 watch(selectedIndex, placeIndicator, { flush: 'post' })
-watch(() => items.length, placeIndicator, { flush: 'post' })
-
-const roving = useRovingFocus({
-  container: () => list.value,
-  selector: '[role="tab"]',
-  orientation: () => orientation,
-})
+// Other items, or a label of another length (a new language), move a tab that stays selected.
+watch(
+  [list, () => items.map((item) => item.value)],
+  ([element]) => {
+    if (!element) return
+    const observer = new ResizeObserver(placeIndicator)
+    for (const target of [element, ...roving.items()]) observer.observe(target)
+    onWatcherCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
 
 const select = (item: T): void => {
   if (!item.disabled) model.value = item.value
@@ -121,7 +126,12 @@ const onKeydown = (event: KeyboardEvent): void => {
 </script>
 
 <template>
-  <div class="sora-tabs" :data-orientation="orientation" :data-variant="variant" :data-size="resolvedSize">
+  <div
+    class="sora-tabs"
+    :data-orientation="orientation"
+    :data-variant="variant"
+    :data-size="size ?? defaults().size"
+  >
     <div
       ref="list"
       class="sora-tabs__list"
@@ -141,7 +151,7 @@ const onKeydown = (event: KeyboardEvent): void => {
         role="tab"
         :disabled="item.disabled"
         :tabindex="index === tabStop ? 0 : -1"
-        :aria-selected="index === selectedIndex ? 'true' : 'false'"
+        :aria-selected="index === selectedIndex"
         :aria-controls="index === selectedIndex ? panelId : undefined"
         @click="select(item)"
       >

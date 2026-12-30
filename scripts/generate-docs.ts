@@ -138,8 +138,6 @@ const membersOf = (type: ts.TypeNode | undefined, source: ts.SourceFile): Member
           optional: member.questionToken !== undefined,
           doc: docOf(member),
         })
-      } else if (ts.isMappedTypeNode(member as unknown as ts.Node)) {
-        // handled below
       }
     }
   }
@@ -280,12 +278,8 @@ const readApi = (file: string, code: string): Api => {
     for (const property of exposeArgument.properties) {
       if (!property.name) continue
       const name = property.name.getText(source)
-      let type = ''
-      if (ts.isGetAccessorDeclaration(property)) type = 'property'
-      else if (ts.isMethodDeclaration(property)) type = 'method'
-      else if (ts.isPropertyAssignment(property)) {
-        type = ts.isArrowFunction(property.initializer) ? 'method' : 'property'
-      } else if (ts.isShorthandPropertyAssignment(property)) type = 'method'
+      // State is exposed through getters, as only those stay current. The rest are functions.
+      const type = ts.isGetAccessorDeclaration(property) ? 'property' : 'method'
       api.exposed.push({ name, type, optional: false, doc: docOf(property) || leadingDoc(property, source) })
     }
   }

@@ -1,9 +1,11 @@
-import { nextTick, reactive } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { SoraCombobox, SoraDateInput, SoraFileInput, SoraInput, SoraNumberInput } from '@your-scope/ui'
+import { nextTick, reactive, watch } from 'vue'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import InputsHarness, { type InputsState } from './harness/InputsHarness.vue'
 import SelectDefaultsHarness from './harness/SelectDefaultsHarness.vue'
+import SelectHarness, { type SelectState } from './harness/SelectHarness.vue'
 import { $, all, description, flush, press, q, referenced, until, wait } from './support.ts'
 
 interface Exposed {
@@ -21,12 +23,16 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     disabled: false,
     describedBy: undefined,
     controlAttrs: undefined,
+    pickerAttrs: undefined,
     events: [],
     showInput: true,
     textarea: '',
     password: 'secret',
     revealed: false,
     amount: 3,
+    least: 0,
+    step: 0.5,
+    readonly: false,
     date: '2026-11-15',
     checked: false,
     mixed: false,
@@ -37,8 +43,10 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     countryPick: null,
     pickedDate: null,
     city: '',
+    cities: ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse'],
     volume: 20,
     files: [],
+    accepts: () => true,
     previews: false,
     showFiles: true,
     resets: 0,
@@ -52,6 +60,14 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     selector = 'input, textarea, select',
   ): T => $<T>(selector, q(testId).closest('.sora-field, .sora-check, .sora-switch') ?? document)
   return { state, view, exposed, control }
+}
+
+/** A form for a field that is mounted alone: it joins with `form="outside"`. */
+const outsideForm = (): HTMLFormElement => {
+  const form = Object.assign(document.createElement('form'), { id: 'outside' })
+  document.body.append(form)
+  onTestFinished(() => form.remove())
+  return form
 }
 
 // `data-testid` falls through to the native control, so q() returns the control itself.
@@ -143,6 +159,21 @@ describe('SoraInput', () => {
       expect(field.hasAttribute(attribute), attribute).toBe(false)
     }
     expect(q('leading').closest('.sora-input')).not.toBeNull()
+  })
+
+  it('takes the modifiers of v-model', async () => {
+    const texts: string[] = []
+    const props = {
+      label: 'Name',
+      modelValue: '',
+      modelModifiers: { trim: true },
+      'onUpdate:modelValue': (text: string) => texts.push(text),
+    }
+    const { container } = mountVapor(SoraInput, { props })
+    const input = $<HTMLInputElement>('input', container)
+    expect(input.getAttributeNames().filter((name) => name.startsWith('model'))).toEqual([])
+    await userEvent.fill(input, ' Ada ')
+    expect(texts).toEqual(['Ada'])
   })
 
   it('merges generated hint/error ids with a caller-supplied aria-describedby', async () => {
@@ -356,6 +387,93 @@ describe('SoraNumberInput', () => {
     await press('{ArrowDown}')
     expect(state.amount).toBe(9)
   })
+
+  it('reports a step once', async () => {
+    const amounts: unknown[] = []
+    const props = {
+      label: 'Amount',
+      modelValue: 1,
+      controls: true,
+      'onUpdate:modelValue': (amount: unknown) => amounts.push(amount),
+    }
+    const { container } = mountVapor(SoraNumberInput, { props })
+    await userEvent.click($('.sora-input__steppers button:last-child', container))
+    expect(amounts).toEqual([2])
+  })
+
+  it('reports nothing where a step changes nothing', async () => {
+    const heard: string[] = []
+    const props = {
+      label: 'Amount',
+      modelValue: 5,
+      max: 5,
+      controls: true,
+      onInput: () => heard.push('input'),
+      onChange: () => heard.push('change'),
+    }
+    const { container } = mountVapor(SoraNumberInput, { props })
+    const [decrement, increment] = all('.sora-input__steppers button', container)
+    await userEvent.click(increment as HTMLElement)
+    expect(heard).toEqual([])
+    await userEvent.click(decrement as HTMLElement)
+    expect(heard).toEqual(['input', 'change'])
+  })
+
+  it('keeps what was typed when the application cancels a reset', async () => {
+    const form = outsideForm()
+    let cancelled = true
+    form.addEventListener('reset', (event) => {
+      if (cancelled) event.preventDefault()
+    })
+    const props = { label: 'Amount', modelValue: null, form: 'outside' }
+    const input = $<HTMLInputElement>('input', mountVapor(SoraNumberInput, { props }).container)
+    input.focus()
+    await press('1e')
+    form.reset()
+    await flush()
+    expect([input.validity.badInput, description(input)]).toEqual([true, 'Enter a valid number.'])
+    cancelled = false
+    form.reset()
+    await flush()
+    expect([input.validity.badInput, description(input)]).toEqual([false, ''])
+  })
+
+  it('adds and takes away 1 when any number is allowed, like the arrow keys', async () => {
+    const { state } = setup({ step: 'any', least: 0.01 })
+    const input = q<HTMLInputElement>('number')
+    const [decrement, increment] = all<HTMLButtonElement>('.sora-input__steppers button', root(input))
+    const click = async (button: HTMLButtonElement | undefined, from: number | null): Promise<unknown> => {
+      state.amount = from
+      await flush()
+      await userEvent.click(button as HTMLButtonElement)
+      return state.amount
+    }
+    expect(await click(increment, 5)).toBe(6)
+    expect(await click(increment, 2.25)).toBe(3.25)
+    expect(await click(decrement, 1.1)).toBe(0.1)
+    expect(await click(increment, 2.5e-7)).toBe(1.00000025)
+    // Not beyond a limit, and not back from a number that already is.
+    expect(await click(increment, 9.5)).toBe(10)
+    expect(await click(decrement, 0.5)).toBe(0.01)
+    expect(await click(decrement, 0.01)).toBe(0.01)
+    expect(await click(increment, 12)).toBe(12)
+    expect(await click(increment, null)).toBe(1)
+    expect(input.step).toBe('any')
+    expect(input.validity.valid).toBe(true)
+  })
+
+  it('has no working buttons while it is read-only', async () => {
+    const { state } = setup({ readonly: true })
+    const input = q<HTMLInputElement>('number')
+    const steppers = all<HTMLButtonElement>('.sora-input__steppers button', root(input))
+    expect(input.readOnly).toBe(true)
+    expect(steppers.map((button) => button.disabled)).toEqual([true, true])
+    state.readonly = false
+    await flush()
+    expect(steppers.map((button) => button.disabled)).toEqual([false, false])
+    await userEvent.click(steppers[1] as HTMLButtonElement)
+    expect(state.amount).toBe(3.5)
+  })
 })
 
 describe('SoraDateInput', () => {
@@ -383,7 +501,8 @@ describe('SoraDateInput: dropdown mode', () => {
     const trigger = q<HTMLButtonElement>('date-picker')
     const field = trigger.closest<HTMLElement>('.sora-field') as HTMLElement
     const dialog = $('[role="dialog"]', field)
-    const grid = $('[role="grid"]', dialog)
+    /** Created when the calendar opens for the first time. */
+    const grid = (): HTMLElement => $('[role="grid"]', dialog)
     const focusedDay = (): string | undefined => (document.activeElement as HTMLElement).dataset['date']
     const isOpen = (): boolean => dialog.matches(':popover-open')
     return { trigger, field, dialog, grid, focusedDay, isOpen }
@@ -415,7 +534,12 @@ describe('SoraDateInput: dropdown mode', () => {
     ])
     expect(hidden.getAttribute('aria-hidden')).toBe('true')
     expect(hidden.tabIndex).toBe(-1)
+    // Focus the browser gives it (an invalid form) belongs to the button.
+    hidden.focus()
+    expect(document.activeElement).toBe(trigger)
+    // The calendar is only created once it opens.
     expect(isOpen()).toBe(false)
+    expect(dialog.childElementCount).toBe(0)
   })
 
   it('opens on the selected month with focus on the selected day, and follows the APG grid keys', async () => {
@@ -426,14 +550,14 @@ describe('SoraDateInput: dropdown mode', () => {
     expect(isOpen()).toBe(true)
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect($('.sora-calendar__title', dialog).textContent).toBe('December 2026')
-    const selected = $('[aria-selected="true"]', grid)
+    const selected = $('[aria-selected="true"]', grid())
     expect(selected.dataset['date']).toBe('2026-12-15')
     expect(selected.tabIndex).toBe(0)
     // Each day carries its date in machine-readable form, as does the field.
     expect($<HTMLTimeElement>('time', selected).dateTime).toBe('2026-12-15')
     expect($<HTMLTimeElement>('time.sora-date__value', trigger).dateTime).toBe('2026-12-15')
     // Column headers carry the full weekday names.
-    expect(all('th', grid).every((header) => (header.getAttribute('abbr') ?? '').length > 3)).toBe(true)
+    expect(all('th', grid()).every((header) => (header.getAttribute('abbr') ?? '').length > 3)).toBe(true)
 
     await press('{ArrowRight}')
     expect(focusedDay()).toBe('2026-12-16')
@@ -459,7 +583,7 @@ describe('SoraDateInput: dropdown mode', () => {
     const { trigger, dialog, grid, focusedDay } = picker()
     await userEvent.click(trigger)
     await until(() => focusedDay() === '2026-11-05')
-    const before = $('[data-date="2026-11-02"]', grid)
+    const before = $('[data-date="2026-11-02"]', grid())
     expect(before.getAttribute('aria-disabled')).toBe('true')
     // A plain DOM click: Playwright itself refuses to click an `aria-disabled` element.
     before.click()
@@ -468,7 +592,31 @@ describe('SoraDateInput: dropdown mode', () => {
     // There is nothing selectable before November 2026.
     const previous = $<HTMLButtonElement>('.sora-calendar__nav', dialog)
     expect(previous.getAttribute('aria-label')).toBe('Previous month')
-    expect(previous.disabled).toBe(true)
+    expect(previous.getAttribute('aria-disabled')).toBe('true')
+    previous.click()
+    await flush()
+    expect($('.sora-calendar__title', dialog).textContent).toBe('November 2026')
+  })
+
+  it('leaves the focus on the month button that has reached the last month', async () => {
+    mountVapor(SoraDateInput, { props: { modelValue: '2026-11-12', max: '2026-12-20', label: 'End' } })
+    const trigger = $<HTMLButtonElement>('.sora-date__trigger')
+    await userEvent.click(trigger)
+    const next = $<HTMLButtonElement>('.sora-calendar__nav:last-child')
+    next.focus()
+    await press('{Enter}')
+    expect($('.sora-calendar__title').textContent).toBe('December 2026')
+    expect(next.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(next)
+    // So Escape can give it back to the field.
+    await press('{Escape}')
+    await flush()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('validates min and max with or without a name', () => {
+    mountVapor(SoraDateInput, { props: { modelValue: '2026-11-12', min: '2026-11-20', label: 'End' } })
+    expect($<HTMLInputElement>('input[type="date"]').checkValidity()).toBe(false)
   })
 
   it('picks with the pointer, closes on Escape and clears from the keyboard', async () => {
@@ -476,7 +624,7 @@ describe('SoraDateInput: dropdown mode', () => {
     const { trigger, grid, focusedDay, isOpen } = picker()
     await userEvent.click(trigger)
     await until(() => focusedDay() === '2026-12-15')
-    await userEvent.click($('[data-date="2026-12-24"]', grid))
+    await userEvent.click($('[data-date="2026-12-24"]', grid()))
     await flush()
     expect(state.pickedDate).toBe('2026-12-24')
     expect(isOpen()).toBe(false)
@@ -490,6 +638,31 @@ describe('SoraDateInput: dropdown mode', () => {
 
     await press('{Delete}')
     expect(state.pickedDate).toBeNull()
+  })
+
+  it('closes when it is disabled while open', async () => {
+    const { state } = setup({ pickedDate: '2026-12-15' })
+    const { trigger, focusedDay, isOpen } = picker()
+    await userEvent.click(trigger)
+    await until(() => focusedDay() === '2026-12-15')
+    state.disabled = true
+    await flush()
+    expect(isOpen()).toBe(false)
+    await press('{ArrowRight}{Enter}')
+    expect(state.pickedDate).toBe('2026-12-15')
+  })
+})
+
+describe('SoraDateInput: control binding', () => {
+  it('hands its button to controlAttrs.ref once, however often the calendar opens', async () => {
+    const elements: (Element | null)[] = []
+    setup({ pickerAttrs: { ref: (element) => elements.push(element) } })
+    const trigger = q<HTMLButtonElement>('date-picker')
+    expect(elements).toEqual([trigger])
+    await userEvent.click(trigger)
+    await flush()
+    await press('{Escape}')
+    expect(elements).toEqual([trigger])
   })
 })
 
@@ -528,9 +701,124 @@ describe('SoraInput: suggestions', () => {
     expect(popup.matches(':popover-open')).toBe(false)
   })
 
-  it('uses the browser list with `native`', () => {
-    setup()
+  it('keeps the same input, focus and caret when suggestions arrive while typing', async () => {
+    const { state } = setup({ cities: [] })
+    const input = q<HTMLInputElement>('suggest')
+    expect(input.hasAttribute('role')).toBe(false)
+    await userEvent.type(input, 'to')
+    input.setSelectionRange(1, 1)
+
+    // An asynchronous source answers: the plain input becomes an open combobox in place.
+    state.cities = ['Tokyo', 'Toulouse']
+    await flush()
+    expect(q('suggest')).toBe(input)
+    expect(document.activeElement).toBe(input)
+    expect(input.selectionStart).toBe(1)
+    expect(input.getAttribute('role')).toBe('combobox')
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    await press('{ArrowDown}{Enter}')
+    expect(state.city).toBe('Tokyo')
+
+    // And back to a plain input when there is nothing to suggest any more.
+    state.cities = []
+    await flush()
+    expect(q('suggest')).toBe(input)
+    expect(document.activeElement).toBe(input)
+    expect(input.hasAttribute('role')).toBe(false)
+    expect(input.hasAttribute('aria-controls')).toBe(false)
+  })
+
+  it('does not open for suggestions that arrive after Escape, Enter or leaving the field', async () => {
+    const { state } = setup({ cities: [] })
+    const input = q<HTMLInputElement>('suggest')
+    for (const leave of [() => press('{Escape}'), () => press('{Enter}'), async () => input.blur()]) {
+      await userEvent.type(input, 'o')
+      await leave()
+      state.cities = ['Kyoto', 'Tokyo']
+      await flush()
+      expect(input.getAttribute('aria-expanded')).toBe('false')
+      state.cities = []
+      state.city = ''
+      await flush()
+    }
+  })
+
+  it('opens for what is typed and not for a text the application sets', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('suggest')
+    // Nothing matches; then the application takes the text, as a field for tags does on Enter.
+    await userEvent.type(input, 'zzz')
+    state.city = ''
+    await flush()
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+
+    // Rewriting what is typed, as it is typed, is still typing.
+    watch(
+      () => state.city,
+      (city) => {
+        state.city = city.toUpperCase()
+      },
+      { flush: 'sync' },
+    )
+    await userEvent.type(input, 'to')
+    await flush()
+    expect(input.value).toBe('TO')
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('stays open when the suggestions are emptied and refilled at once', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('suggest')
+    await userEvent.type(input, 'to')
+    state.cities = []
+    await nextTick()
+    state.cities = ['Tokyo', 'Torino']
+    await flush()
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect($('.sora-input__suggestions', root(input)).matches(':popover-open')).toBe(true)
+  })
+
+  it('leaves Enter and the arrows to an input method while it is composing', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('suggest')
+    const popup = $('[role="listbox"]', root(input)).closest<HTMLElement>('[popover]') as HTMLElement
+    await userEvent.type(input, 'to')
+    await press('{ArrowDown}')
+    const highlighted = input.getAttribute('aria-activedescendant')
+    for (const key of ['Enter', 'ArrowDown', 'Escape']) {
+      // The second is what Safari sends for the key that ends the composition.
+      for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...composing })
+        input.dispatchEvent(event)
+        expect(event.defaultPrevented, key).toBe(false)
+      }
+    }
+    await flush()
+    expect(state.city).toBe('to')
+    expect(input.getAttribute('aria-activedescendant')).toBe(highlighted)
+    expect(popup.matches(':popover-open')).toBe(true)
+  })
+
+  it('closes when it is disabled while open', async () => {
+    const { state } = setup()
+    const input = q<HTMLInputElement>('suggest')
+    await userEvent.type(input, 'o')
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    state.disabled = true
+    await nextTick()
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('uses the browser list with `native`', async () => {
+    const { state } = setup({ cities: [] })
     const input = q<HTMLInputElement>('suggest-native')
+    await userEvent.type(input, 'o')
+    state.cities = ['Kyoto', 'Kobe', 'Osaka', 'Tokyo', 'Toulouse']
+    await flush()
+    // The library has no list of its own to close here: the key is for a surrounding dialog.
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    input.dispatchEvent(escape)
+    expect(escape.defaultPrevented).toBe(false)
     expect(input.hasAttribute('role')).toBe(false)
     const list = input.list as HTMLDataListElement
     expect(list.tagName).toBe('DATALIST')
@@ -541,6 +829,50 @@ describe('SoraInput: suggestions', () => {
       'Tokyo',
       'Toulouse',
     ])
+  })
+})
+
+describe('read-only fields', () => {
+  const options = [
+    { value: 'a', label: 'Apple' },
+    { value: 'b', label: 'Banana' },
+  ]
+  // As a native control: the value can be focused and is submitted, but only the application changes it.
+  it.each([
+    ['SoraInput', SoraInput, { modelValue: 'a', suggestions: ['Apple', 'Banana'] }],
+    ['SoraCombobox', SoraCombobox, { modelValue: 'a', options }],
+    ['SoraDateInput', SoraDateInput, { modelValue: '2026-11-15' }],
+    ['SoraNumberInput', SoraNumberInput, { modelValue: 3, controls: true }],
+  ])('%s keeps its value', async (_name, component, own) => {
+    const updates: unknown[] = []
+    const props = {
+      ...own,
+      label: 'Field',
+      readonly: true,
+      'onUpdate:modelValue': (value: unknown) => updates.push(value),
+    }
+    mountVapor(component, { props })
+    const field = $('.sora-field')
+    const control = $('.sora-input__control', field)
+    await userEvent.click(control)
+    for (const keys of ['{ArrowDown}', '{Enter}', '{ArrowUp}', '{Enter}', '{Delete}', '{Escape}', 'b']) {
+      await press(keys)
+      expect(all(':popover-open'), keys).toEqual([])
+      expect(document.activeElement, keys).toBe(control)
+    }
+    for (const button of all('.sora-input__button', field)) button.click()
+    await flush()
+    expect(all(':popover-open')).toEqual([])
+    expect(updates).toEqual([])
+  })
+
+  it('a read-only date is announced as such and does not hold back the form', () => {
+    const props = { modelValue: null, label: 'Start', name: 'start', required: true, readonly: '' }
+    const { container } = mountVapor(SoraDateInput, { props })
+    const trigger = $('[role="combobox"]', container)
+    expect(trigger.getAttribute('aria-readonly')).toBe('true')
+    expect(trigger.hasAttribute('readonly')).toBe(false)
+    expect($<HTMLInputElement>('input[type="date"]', container).checkValidity()).toBe(true)
   })
 })
 
@@ -707,6 +1039,18 @@ describe('SoraSelect', () => {
     const select = q<HTMLSelectElement>('select')
     expect(getComputedStyle(select).appearance).toBe('base-select')
   })
+
+  it('gives its picker a box only while it is open, so a closed one covers nothing', async () => {
+    setup()
+    const select = q<HTMLSelectElement>('select')
+    const isShown = (): boolean => [...select.options].some((option) => option.checkVisibility())
+    expect(isShown()).toBe(false)
+    select.focus()
+    await userEvent.keyboard('[Space]')
+    await until(isShown)
+    await userEvent.keyboard('[Escape]')
+    await until(() => !isShown())
+  })
 })
 
 describe('SoraSelect: dropdown mode', () => {
@@ -724,9 +1068,9 @@ describe('SoraSelect: dropdown mode', () => {
     return { trigger, field, listbox, popup, options, active, isOpen }
   }
 
-  it('is the APG select-only combobox: a labelled button that controls a listbox', () => {
+  it('is the APG select-only combobox: a labelled button that controls a listbox', async () => {
     setup()
-    const { trigger, field, listbox, popup, isOpen } = dropdown()
+    const { trigger, field, listbox, popup, options, isOpen } = dropdown()
     expect(trigger.tagName).toBe('BUTTON')
     expect(trigger.type).toBe('button')
     expect(trigger.getAttribute('role')).toBe('combobox')
@@ -741,16 +1085,25 @@ describe('SoraSelect: dropdown mode', () => {
     // The list is part of the Sora dropdown family: a manual popover anchored to the field.
     expect(popup.getAttribute('popover')).toBe('manual')
     expect(popup.classList).toContain('sora-popover')
-    expect(isOpen()).toBe(false)
-    // Groups are labelled groups of options.
-    const group = $('[role="group"]', listbox)
-    expect(referenced(group, 'aria-labelledby')[0]?.textContent?.trim()).toBe('Americas')
     expect(field.querySelector('.sora-select__chevron')).not.toBeNull()
+    // The options are only created once it opens; groups are labelled groups of options.
+    expect(isOpen()).toBe(false)
+    expect(options()).toHaveLength(0)
+    await userEvent.click(trigger)
+    await flush()
+    const groups = all('[role="group"]', listbox)
+    expect(groups.map((group) => referenced(group, 'aria-labelledby')[0]?.textContent?.trim())).toEqual([
+      'Americas',
+    ])
+    expect(all('[role="option"]', groups[0]).map((option) => option.textContent?.trim())).toEqual([
+      'United States',
+      'Brazil',
+    ])
   })
 
   it('takes part in a form through a hidden native select', async () => {
     const { state } = setup()
-    const form = q<HTMLFormElement>('select-form')
+    const form = q<HTMLFormElement>('picker-form')
     const hidden = $<HTMLSelectElement>('select', form)
     expect(hidden.name).toBe('destination')
     expect(hidden.getAttribute('aria-hidden')).toBe('true')
@@ -827,12 +1180,182 @@ describe('SoraSelect: dropdown mode', () => {
     expect(isOpen()).toBe(false)
   })
 
+  it('closes when it is disabled while open', async () => {
+    const { state } = setup()
+    const { trigger, isOpen } = dropdown()
+    await userEvent.click(trigger)
+    expect(isOpen()).toBe(true)
+    state.disabled = true
+    await nextTick()
+    expect(isOpen()).toBe(false)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('fires `change` once the form holds the new value, like the date input', async () => {
+    setup()
+    const form = q<HTMLFormElement>('picker-form')
+    const sent: string[] = []
+    form.addEventListener('change', () => {
+      const data = new FormData(form)
+      sent.push(`${data.get('destination')} ${data.get('arrival')}`)
+    })
+    dropdown().trigger.focus()
+    await press('{ArrowDown}{Enter}')
+    expect(sent).toEqual(['81 '])
+    await userEvent.click(q('date-picker'))
+    await flush()
+    $('[data-date="2026-12-24"]').click()
+    await flush()
+    expect(sent).toEqual(['81 ', '81 2026-12-24'])
+  })
+
+  it('submits what it shows after a native form reset', async () => {
+    const { state } = setup({ countryPick: 33 })
+    const form = q<HTMLFormElement>('picker-form')
+    form.reset()
+    await flush()
+    const shown = dropdown().trigger.textContent?.trim()
+    const submitted = new FormData(form).get('destination')
+    expect([shown, submitted, state.countryPick]).toEqual(['France', '33', 33])
+  })
+
   it('renders the native select when the provider asks for native controls', async () => {
     const view = mountVapor(SelectDefaultsHarness, { props: { native: true } })
     expect(q('defaults-select').tagName).toBe('SELECT')
     view.unmount()
     mountVapor(SelectDefaultsHarness, { props: { native: false } })
     expect(q('defaults-select').tagName).toBe('BUTTON')
+  })
+})
+
+describe('SoraSelect: any options', () => {
+  const setupSelect = (overrides: Partial<SelectState>) => {
+    const state = reactive<SelectState>({
+      value: null,
+      options: [],
+      name: undefined,
+      required: false,
+      ...overrides,
+    })
+    mountVapor(SelectHarness, { props: { state } })
+    const trigger = q<HTMLButtonElement>('any-select')
+    const popup = $('[popover]', root(trigger))
+    const active = (): string[] => all('[data-active]', popup).map((row) => row.textContent?.trim() ?? '')
+    return { state, trigger, popup, active }
+  }
+
+  it('highlights one row at a time when an option is in two groups', async () => {
+    const japan = { value: 'jp', label: 'Japan' }
+    const { trigger, popup, active } = setupSelect({
+      value: 'jp',
+      options: [
+        { label: 'Frequently used', options: [japan] },
+        { label: 'All', options: [{ value: 'fr', label: 'France' }, japan] },
+      ],
+    })
+    trigger.focus()
+    await press('{ArrowDown}')
+    expect(active()).toEqual(['Japan'])
+    expect(all('[aria-selected="true"]', popup)).toHaveLength(2)
+    await press('{ArrowDown}')
+    expect(active()).toEqual(['France'])
+    await press('{ArrowDown}')
+    expect(active()).toEqual(['Japan'])
+    expect(trigger.getAttribute('aria-activedescendant')).toBe($('[data-active]', popup).id)
+  })
+
+  it('starts over when the highlighted option is gone', async () => {
+    const { state, trigger, active } = setupSelect({
+      options: ['Japan', 'France', 'Brazil'].map((label) => ({ value: label, label })),
+    })
+    trigger.focus()
+    await press('{End}')
+    expect(active()).toEqual(['Brazil'])
+    state.options = state.options.slice(0, 2)
+    await nextTick()
+    await press('{ArrowDown}')
+    expect(active()).toEqual(['Japan'])
+  })
+
+  it('scrolls to the option the keyboard highlights, and never under the pointer', async () => {
+    const options = Array.from({ length: 40 }, (_, index) => ({
+      value: `${index}`,
+      label: `Option ${index}`,
+    }))
+    const { trigger, popup, active } = setupSelect({ value: '30', options })
+    trigger.focus()
+    await press('{ArrowDown}')
+    // It opens at the selected option.
+    expect(active()).toEqual(['Option 30'])
+    expect(popup.scrollTop).toBeGreaterThan(0)
+    await press('{Home}')
+    expect(active()).toEqual(['Option 0'])
+    expect(popup.scrollTop).toBeLessThan(10)
+
+    // The first row is half out of view: highlighting it with the pointer leaves it where it is.
+    popup.scrollTop = 20
+    await press('{ArrowDown}')
+    popup.scrollTop = 20
+    $('[role="option"]', popup).dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    await flush()
+    expect(active()).toEqual(['Option 0'])
+    expect(popup.scrollTop).toBe(20)
+  })
+
+  it('opens at the selected option, also after it was chosen with the pointer', async () => {
+    const options = Array.from({ length: 40 }, (_, index) => ({
+      value: `${index}`,
+      label: `Option ${index}`,
+    }))
+    const { trigger, popup, active } = setupSelect({ options })
+    trigger.focus()
+    await press('{ArrowDown}')
+    const option = $('[role="option"]:nth-child(31)', popup)
+    option.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    option.click()
+    await press('{ArrowDown}')
+    popup.scrollTop = 0
+    await press('{Escape}{ArrowDown}')
+    expect(active()).toEqual(['Option 30'])
+    expect(popup.scrollTop).toBeGreaterThan(0)
+  })
+
+  it('tells null from an option whose value is empty', async () => {
+    const { state, trigger } = setupSelect({
+      required: true,
+      options: [
+        { value: '', label: 'Anywhere' },
+        { value: 'jp', label: 'Japan' },
+      ],
+    })
+    const form = q<HTMLFormElement>('any-form')
+    expect(trigger.querySelector('[data-placeholder]')).not.toBeNull()
+    expect(form.checkValidity()).toBe(false)
+    state.value = ''
+    await nextTick()
+    expect(trigger.textContent?.trim()).toBe('Anywhere')
+    expect(form.checkValidity()).toBe(true)
+  })
+
+  it('renders a hidden form control only while it takes part in a form', async () => {
+    const { state, trigger } = setupSelect({ options: [{ value: 'jp', label: 'Japan' }] })
+    expect(root(trigger).querySelector('select')).toBeNull()
+    state.name = 'country'
+    await nextTick()
+    expect($<HTMLSelectElement>('select', root(trigger)).name).toBe('country')
+    // `name` belongs to that control alone, or the field would be submitted twice.
+    expect(trigger.hasAttribute('name')).toBe(false)
+  })
+
+  it('stops an incomplete form and takes the focus, as a native select does', async () => {
+    const { state, trigger } = setupSelect({ required: true, options: [{ value: 'jp', label: 'Japan' }] })
+    const form = q<HTMLFormElement>('any-form')
+    // The browser focuses the first invalid control: the hidden one, which hands it on.
+    expect(form.reportValidity()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+    state.value = 'jp'
+    await nextTick()
+    expect(form.reportValidity()).toBe(true)
   })
 })
 
@@ -904,6 +1427,15 @@ describe('SoraFileInput', () => {
     expect([...(input.files ?? [])].map((file) => file.name)).toEqual(['b.txt'])
   })
 
+  it('gives the native input the files it starts with, so that the form submits them', async () => {
+    setup({ files: [text('a.txt'), text('b.txt')] })
+    await flush()
+    const input = q<HTMLInputElement>('files')
+    expect([...(input.files ?? [])].map((file) => file.name)).toEqual(['a.txt', 'b.txt'])
+    const submitted = new FormData(input.form as HTMLFormElement).getAll('attachments') as File[]
+    expect(submitted.map((file) => file.name)).toEqual(['a.txt', 'b.txt'])
+  })
+
   it('clears through the exposed method, the parent and a native form reset', async () => {
     const { state, exposed } = setup()
     const input = q<HTMLInputElement>('files')
@@ -923,6 +1455,43 @@ describe('SoraFileInput', () => {
     await flush()
     expect(state.resets).toBe(1)
     expect(state.files).toEqual([])
+  })
+
+  it('submits nothing that the application did not take', async () => {
+    const { state } = setup({ accepts: (file) => file.size < 10 })
+    const input = q<HTMLInputElement>('files')
+    const submitted = (): string[] =>
+      new FormData(input.form as HTMLFormElement).getAll('attachments').map((file) => (file as File).name)
+    await userEvent.upload(input, [text('small.txt')])
+    await flush()
+    await userEvent.upload(input, [text('large.txt', 'more than ten bytes')])
+    await flush()
+    expect(state.files.map((file) => file.name)).toEqual(['small.txt'])
+    expect($('.sora-file__summary', root(input)).textContent).toBe('small.txt')
+    expect(submitted()).toEqual(['small.txt'])
+  })
+
+  it.each([null, []])('...also if it says %j for no file', async (modelValue) => {
+    const form = outsideForm()
+    const props = { label: 'File', name: 'file', form: 'outside', modelValue }
+    const { container } = mountVapor(SoraFileInput, { props })
+    await userEvent.upload($('input', container), [text('refused.txt')])
+    await flush()
+    expect($('.sora-file__summary', container).textContent).toBe('No file selected')
+    expect(new FormData(form).getAll('file').map((file) => (file as File).name)).toEqual([''])
+  })
+
+  it('follows a list that is changed in place', async () => {
+    const { state } = setup({ previews: true })
+    const input = q<HTMLInputElement>('files')
+    state.files.push(image('a.png'))
+    await flush()
+    expect(input.files).toHaveLength(1)
+    expect(all('.sora-file__preview', root(input))).toHaveLength(1)
+    state.files.pop()
+    await flush()
+    expect(input.files).toHaveLength(0)
+    expect(all('.sora-file__preview', root(input))).toHaveLength(0)
   })
 
   it('creates preview URLs for images only and releases every one of them', async () => {

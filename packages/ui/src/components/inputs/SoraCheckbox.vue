@@ -1,11 +1,12 @@
 <script setup lang="ts" vapor>
-import { computed, onMounted, watch, type InputHTMLAttributes } from 'vue'
+import { onMounted, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useFieldState } from '../../composables/use-field-state.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
-import { iconCheck, iconError, iconMinus } from '../../internal/icons.ts'
-import { useSoraId } from '../../internal/ids.ts'
+import { iconCheck, iconMinus } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
+import SoraFieldMessages from './internal/SoraFieldMessages.vue'
 
 export interface SoraCheckboxProps
   extends /* @vue-ignore */ Omit<
@@ -56,20 +57,13 @@ const slots = defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('control')
-const resolvedSize = computed(() => size ?? defaults().size)
 const control = useControl<HTMLInputElement>(() => controlAttrs)
-
-const generated = useSoraId()
-const controlId = computed(() => id ?? `${generated}-control`)
-const hintId = `${generated}-hint`
-const errorId = `${generated}-error`
-
-const messages = computed<readonly string[]>(() => {
-  if (error == null || error === '') return []
-  return typeof error === 'string' ? [error] : error.filter(Boolean)
+const field = useFieldState({
+  id: () => id,
+  hint: () => slots.hint ?? hint,
+  error: () => error,
+  invalid: () => invalid,
 })
-const hasHint = computed(() => Boolean(slots.hint) || Boolean(hint))
-const isInvalid = computed(() => invalid || messages.value.length > 0)
 
 // `indeterminate` is a DOM property with no attribute; keep it in sync by hand.
 const syncIndeterminate = (): void => {
@@ -96,25 +90,23 @@ defineExpose({
   <div
     v-bind="control.rootAttrs.value"
     class="sora-check"
-    :data-size="resolvedSize"
-    :data-invalid="isInvalid ? '' : undefined"
+    :data-size="size ?? defaults().size"
+    :data-invalid="field.invalid ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
   >
     <label class="sora-check__row">
       <span class="sora-check__box">
         <input
           v-bind="control.nativeAttrs.value"
-          :id="controlId"
+          :id="field.controlId"
           :ref="control.setElement"
           class="sora-check__input"
           type="checkbox"
           :checked="modelValue === true"
           :disabled="disabled"
           :required="required"
-          :aria-invalid="isInvalid ? 'true' : undefined"
-          :aria-describedby="
-            control.describedBy(hasHint ? hintId : undefined, messages.length ? errorId : undefined)
-          "
+          :aria-invalid="field.invalid || undefined"
+          :aria-describedby="control.describedBy(field.describedBy)"
           @change="onChange"
         />
         <SoraIcon :icon="iconCheck" class="sora-check__mark sora-check__mark--checked" />
@@ -125,14 +117,11 @@ defineExpose({
         <span v-if="required" class="sora-field__required" aria-hidden="true">*</span>
       </span>
     </label>
-    <p v-if="hasHint" :id="hintId" class="sora-check__hint">
+    <p v-if="field.hasHint" :id="field.hintId" class="sora-check__hint">
       <slot name="hint">{{ hint }}</slot>
     </p>
-    <div v-if="messages.length" :id="errorId" class="sora-field__error sora-check__error">
-      <p v-for="message in messages" :key="message" class="sora-field__message">
-        <SoraIcon :icon="iconError" class="sora-field__error-icon" />
-        <span>{{ message }}</span>
-      </p>
+    <div v-if="field.messages.length" :id="field.errorId" class="sora-field__error sora-check__error">
+      <SoraFieldMessages :messages="field.messages" />
     </div>
   </div>
 </template>

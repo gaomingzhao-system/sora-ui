@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { computed, type HTMLAttributes } from 'vue'
+import type { HTMLAttributes } from 'vue'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import type { SoraColor, SoraSize } from '../../types/common.ts'
 
@@ -22,17 +22,14 @@ defineSlots<{
 }>()
 
 const defaults = useSoraDefaults('badge')
-const resolvedVariant = computed(() => variant ?? defaults().variant)
-const resolvedColor = computed(() => color ?? defaults().color)
-const resolvedSize = computed(() => size ?? defaults().size)
 </script>
 
 <template>
   <span
     class="sora-badge"
-    :data-variant="resolvedVariant"
-    :data-color="resolvedColor"
-    :data-size="resolvedSize"
+    :data-variant="variant ?? defaults().variant"
+    :data-color="color ?? defaults().color"
+    :data-size="size ?? defaults().size"
   >
     <span v-if="dot" class="sora-badge__dot" aria-hidden="true" />
     <slot name="leading" />

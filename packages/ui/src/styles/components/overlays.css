@@ -4,6 +4,42 @@
     @apply overflow-hidden;
   }
 
+  /* ----------------------------------- The parts SoraDialog and SoraDrawer have in common */
+  .sora-dialog__header,
+  .sora-drawer__header {
+    @apply flex flex-none items-start justify-between gap-(--sora-gap-md) px-(--sora-pad-overlay) pbs-(--sora-pad-overlay) pbe-2;
+
+    /* A hidden title with no description and no close button takes no room. */
+    &[data-title-hidden]:not(:has(> hgroup > p, > button)) {
+      @apply p-0;
+    }
+  }
+
+  .sora-dialog__heading,
+  .sora-drawer__heading {
+    @apply grid min-inline-0 flex-1 gap-1;
+  }
+
+  .sora-dialog__title,
+  .sora-drawer__title {
+    @apply sora-title;
+
+    &[data-visually-hidden] {
+      @apply sr-only;
+    }
+  }
+
+  .sora-dialog__description,
+  .sora-drawer__description {
+    @apply sora-description;
+  }
+
+  .sora-dialog__footer,
+  .sora-drawer__footer {
+    @apply flex flex-none flex-wrap items-center justify-end gap-(--sora-gap-sm) px-(--sora-pad-overlay) py-3;
+    @apply border-bs-(length:--sora-border-width) border-sora-border;
+  }
+
   /* ---------------------------------------------------------------- SoraDialog */
   .sora-dialog {
     --_w: 32rem;
@@ -35,31 +71,6 @@
     @apply flex min-block-0 min-inline-0 flex-1 flex-col;
   }
 
-  .sora-dialog__header {
-    @apply flex items-start justify-between gap-(--sora-gap-md) px-(--sora-pad-overlay) pbs-(--sora-pad-overlay) pbe-2;
-
-    /* With a hidden title and no close button there is nothing to show. */
-    &[data-title-hidden]:not(:has(.sora-dialog__close, .sora-dialog__description)) {
-      @apply p-0;
-    }
-  }
-
-  .sora-dialog__heading {
-    @apply grid min-inline-0 flex-1 gap-1;
-  }
-
-  .sora-dialog__title {
-    @apply sora-title;
-
-    &[data-visually-hidden] {
-      @apply sr-only;
-    }
-  }
-
-  .sora-dialog__description {
-    @apply sora-description;
-  }
-
   .sora-dialog__close {
     @apply -m-1;
   }
@@ -69,8 +80,7 @@
   }
 
   .sora-dialog__footer {
-    @apply flex flex-wrap items-center justify-end gap-(--sora-gap-sm) px-(--sora-pad-overlay) pbs-3 pbe-[max(0.75rem,env(safe-area-inset-bottom))];
-    @apply border-bs-(length:--sora-border-width) border-sora-border;
+    @apply pbe-[max(0.75rem,env(safe-area-inset-bottom))];
   }
 
   /* ---------------------------------------------------------------- SoraDrawer */
@@ -231,33 +241,8 @@
     }
   }
 
-  .sora-drawer__header {
-    @apply flex flex-none items-start justify-between gap-(--sora-gap-md) px-(--sora-pad-overlay) pbs-(--sora-pad-overlay) pbe-2;
-
-    .sora-drawer__handle + & {
-      @apply pbs-0.5;
-    }
-
-    /* With a hidden title and nothing else to show, the header takes no room. */
-    &[data-title-hidden]:not(:has(.sora-drawer__close, .sora-drawer__description)) {
-      @apply p-0;
-    }
-  }
-
-  .sora-drawer__heading {
-    @apply grid min-inline-0 flex-1 gap-1;
-  }
-
-  .sora-drawer__title {
-    @apply sora-title;
-
-    &[data-visually-hidden] {
-      @apply sr-only;
-    }
-  }
-
-  .sora-drawer__description {
-    @apply sora-description;
+  .sora-drawer__handle + .sora-drawer__header {
+    @apply pbs-0.5;
   }
 
   /* A round, quiet close button, as in the corner of a native sheet. */
@@ -281,8 +266,7 @@
   }
 
   .sora-drawer__footer {
-    @apply relative z-1 flex flex-none flex-wrap items-center justify-end gap-(--sora-gap-sm) px-(--sora-pad-overlay) py-3;
-    @apply border-bs-(length:--sora-border-width) border-sora-border bg-inherit;
+    @apply relative z-1 bg-inherit;
   }
 
   /* Behind the page while `scale-background` pushes it back. */
@@ -402,13 +386,14 @@
     @apply grid;
   }
 
-  .sora-menu__label {
+  .sora-menu__label,
+  .sora-listbox__group-label {
     @apply px-2 pbs-1.5 pbe-1 text-sora-xs font-sora-medium text-sora-faint;
   }
 
   /* A native <hr>: the wide gap native menus put between groups. */
   .sora-menu__separator {
-    @apply -mx-1.25 my-1 block-1.5 border-none bg-sora-border/55;
+    @apply -mx-1.25 my-1 block-1.5 border-0 bg-sora-border/55;
     @apply forced-colors:block-px forced-colors:bg-[CanvasText];
   }
 
@@ -445,17 +430,14 @@
     inline-size: anchor-size(inline);
   }
 
+  /* Flex columns, because a thousand options take a quarter to two thirds longer to open as grids. */
   .sora-listbox,
   .sora-listbox__group-list {
-    @apply grid gap-px;
+    @apply flex flex-col gap-px;
   }
 
   .sora-listbox__group {
     @apply not-first:mbs-1 not-first:border-bs-(length:--sora-border-width) not-first:border-sora-border/55 not-first:pbs-1;
-  }
-
-  .sora-listbox__group-label {
-    @apply px-2 pbs-1.5 pbe-1 text-sora-xs font-sora-medium text-sora-faint;
   }
 
   .sora-listbox__option {
@@ -478,7 +460,7 @@
   }
 
   .sora-listbox__text {
-    @apply grid min-inline-0 flex-1 wrap-anywhere;
+    @apply flex min-inline-0 flex-1 flex-col wrap-anywhere;
   }
 
   .sora-listbox__description {

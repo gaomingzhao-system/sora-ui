@@ -3,10 +3,13 @@ import type { SoraIconDefinition } from '../types/common.ts'
 /**
  * Built-in glyphs: original, hand-authored paths on a 24x24 grid.
  *
- * Each icon is a separate export so bundlers keep only what is imported;
- * there is no name-indexed catalogue. Paths are static, trusted data.
+ * Each icon is a separate export and the factories are marked free of side
+ * effects, so bundlers keep only what is imported; there is no name-indexed
+ * catalogue. Paths are static, trusted data.
  */
+/* @__NO_SIDE_EFFECTS__ */
 const stroke = (...paths: string[]): SoraIconDefinition => Object.freeze({ paths: Object.freeze(paths) })
+/* @__NO_SIDE_EFFECTS__ */
 const filled = (...paths: string[]): SoraIconDefinition =>
   Object.freeze({ paths: Object.freeze(paths), filled: true })
 

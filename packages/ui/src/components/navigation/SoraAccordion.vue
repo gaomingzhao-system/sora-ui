@@ -82,7 +82,7 @@ const onSummaryClick = (item: T, event: MouseEvent): void => {
     the expanded state, Enter/Space, and find-in-page that opens the item
     holding a match. Arrow keys, Home and End move between the summaries.
   -->
-  <div ref="root" class="sora-accordion" :data-size="size" @keydown="roving.onKeydown">
+  <div ref="root" class="sora-accordion" :data-size="size">
     <details
       v-for="item in items"
       :key="item.value"
@@ -95,8 +95,9 @@ const onSummaryClick = (item: T, event: MouseEvent): void => {
       <summary
         class="sora-accordion__trigger"
         :tabindex="item.disabled ? -1 : undefined"
-        :aria-disabled="item.disabled ? 'true' : undefined"
+        :aria-disabled="item.disabled || undefined"
         @click="onSummaryClick(item, $event)"
+        @keydown.self="roving.onKeydown"
       >
         <span class="sora-accordion__label">
           <slot name="title" :item="item" :open="openValues.has(item.value)">{{ item.label }}</slot>

@@ -1,6 +1,7 @@
 <script setup lang="ts" vapor>
 import { useTemplateRef, type DialogHTMLAttributes } from 'vue'
-import { useModalDialog, type SoraCloseReason } from '../../composables/use-overlay.ts'
+import type { SoraCloseReason } from '../../composables/use-layer.ts'
+import { useModalDialog } from '../../composables/use-overlay.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconClose } from '../../internal/icons.ts'
 import { useSoraId } from '../../internal/ids.ts'
@@ -90,9 +91,9 @@ defineExpose({
 
 <template>
   <!--
-    showModal() (in useModalDialog) provides the top layer, the backdrop, focus
+    showModal() (in useLayer) provides the top layer, the backdrop, focus
     containment and inert page content. `closedby` states the Escape policy
-    declaratively where supported; the cancel handler covers the rest.
+    declaratively where supported; useLayer covers the rest.
   -->
   <dialog
     ref="dialog"
@@ -102,7 +103,8 @@ defineExpose({
     :closedby="closeOnEscape ? 'closerequest' : 'none'"
     :aria-labelledby="titleId"
     :aria-describedby="$slots.description || description ? descriptionId : undefined"
-    @cancel="modal.onCancel"
+    @beforetoggle="modal.onBeforetoggle"
+    @toggle="modal.onToggle"
     @close="modal.onClose"
     @pointerdown="modal.onPointerdown"
     @click="modal.onClick"

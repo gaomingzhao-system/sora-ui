@@ -19,8 +19,8 @@ export interface SoraTriggerBindings {
     readonly 'aria-expanded': 'true' | 'false'
     readonly 'aria-controls': string
     readonly 'aria-haspopup'?: 'menu' | 'dialog' | undefined
-    /** The overlay's id: makes a `<button>` its native invoker. */
-    readonly popovertarget: string
+    /** The overlay's id: makes a `<button>` its native invoker. Absent while the overlay is disabled. */
+    readonly popovertarget?: string | undefined
     readonly style: Readonly<Record<string, string>>
   }
   /** Event listeners. Use `v-on`. */

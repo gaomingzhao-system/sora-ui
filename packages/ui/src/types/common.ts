@@ -75,7 +75,7 @@ export interface SoraIconDefinition {
   readonly filled?: boolean | undefined
 }
 
-/** Shared appearance vocabulary. */
+/** Shared appearance vocabulary, for components of an application that follow it. */
 export interface SoraAppearanceProps {
   size?: SoraSize | undefined
   color?: SoraColor | undefined

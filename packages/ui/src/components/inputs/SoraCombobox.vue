@@ -1,15 +1,17 @@
 <script setup lang="ts" vapor generic="T extends string | number">
 import { computed, onBeforeUnmount, shallowRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useListbox, type ListboxStart } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
-import { createMatcher, moveIndex } from '../../internal/collections.ts'
+import { createMatcher } from '../../internal/collections.ts'
+import { isComposing, notifyChosen } from '../../internal/events.ts'
 import { iconChevronDown, iconClose } from '../../internal/icons.ts'
-import { anchorName, useSoraId } from '../../internal/ids.ts'
+import { collator } from '../../internal/intl.ts'
 import type { SoraControlAttrs, SoraOption, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
 import SoraSpinner from '../feedback/SoraSpinner.vue'
-import SoraListbox, { type SoraListboxSection } from './internal/SoraListbox.vue'
+import SoraListbox from './internal/SoraListbox.vue'
 import SoraField from './SoraField.vue'
 
 export interface SoraComboboxProps<TValue extends string | number = string>
@@ -102,238 +104,236 @@ const { t, locale, formatNumber } = useSoraLocale()
 const defaults = useSoraDefaults('control')
 const isNative = computed(() => native ?? defaults().native)
 const control = useControl<HTMLInputElement>(() => controlAttrs)
-const baseId = useSoraId()
-const listId = `${baseId}-listbox`
-const anchor = anchorName(`${baseId}-anchor`)
-const optionId = (index: number): string => `${baseId}-option-${index}`
+/** Only the application changes the value of a disabled or read-only field. */
+const locked = computed(() => disabled || control.readonly.value)
+const canClear = computed(() => clearable && !locked.value && modelValue != null)
 
-const open = shallowRef(false)
 const text = shallowRef('')
-/** True once the user has typed since the popup opened: only then is the list filtered. */
+/** True while the user is editing the text: only then is the list filtered, and the text left alone. */
 const typed = shallowRef(false)
-const activeIndex = shallowRef(-1)
 const loading = shallowRef(false)
 const failed = shallowRef(false)
 const results = shallowRef<readonly SoraOption<T>[]>([])
-/** Last chosen option, kept so its label survives when async results change. */
-const chosen = shallowRef<SoraOption<T> | null>(null)
+/** What there is to choose from, before any filtering. */
+const source = computed(() => (search ? results.value : options))
 
 const matcher = computed(() => createMatcher(locale.value))
-const visible = computed<readonly SoraOption<T>[]>(() => {
-  if (search) return results.value
-  if (!typed.value || text.value.trim() === '') return options
-  const matches = matcher.value
-  return options.filter((option) => (filter ? filter(option, text.value) : matches(option.label, text.value)))
+const listbox = useListbox<T>({
+  entries: () => {
+    const query = text.value
+    if (search || !typed.value || query.trim() === '') return source.value
+    const contains = matcher.value
+    return options.filter((option) => (filter ? filter(option, query) : contains(option.label, query)))
+  },
+  selected: () => modelValue,
 })
-
-// The dropdown shows one run of options; positions are the keyboard order.
-const sections = computed<SoraListboxSection<T>[]>(() => [
-  { key: 'options', items: visible.value.map((option, index) => ({ option, index })) },
-])
+const { open, activeOption } = listbox
 
 // Lookups by value, rebuilt only when a list changes rather than scanned on every label.
 const optionsByValue = computed(() => new Map(options.map((option) => [option.value, option])))
 const resultsByValue = computed(() => new Map(results.value.map((option) => [option.value, option])))
 
-const labelOf = (value: T | null | undefined): string => {
-  if (value == null) return ''
-  const known =
-    (chosen.value?.value === value ? chosen.value : undefined) ??
-    optionsByValue.value.get(value) ??
-    resultsByValue.value.get(value)
-  return known?.label ?? displayValue?.(value) ?? String(value)
-}
+/** Chosen last. The application may accept it late, when other results have taken its place. */
+let chosen: SoraOption<T> | undefined
+/** The option of the model, remembered while the value stays: a reload or another search may lack it. */
+const selectedOption = computed<SoraOption<T> | undefined>((previous) => {
+  if (modelValue == null) return undefined
+  const known = optionsByValue.value.get(modelValue) ?? resultsByValue.value.get(modelValue)
+  return known ?? [previous, chosen].find((option) => option?.value === modelValue)
+})
+const selectedLabel = computed(() =>
+  modelValue == null ? '' : (selectedOption.value?.label ?? displayValue?.(modelValue) ?? String(modelValue)),
+)
 
-// The model is the source of truth for the text whenever the user is not editing.
+// Whenever the user is not editing, the text is the label of the model, which
+// can also change without it: the options may load after the value.
 watch(
-  () => modelValue,
-  (value) => {
-    if (!open.value || !typed.value) text.value = labelOf(value)
+  selectedLabel,
+  (current) => {
+    if (!typed.value) text.value = current
   },
   { immediate: true },
 )
 
 // ---------------------------------------------------------------- async source
-let controller: AbortController | undefined
-let requestId = 0
+let request: AbortController | undefined
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelSearch = (): void => {
-  if (debounceTimer !== undefined) clearTimeout(debounceTimer)
-  debounceTimer = undefined
-  controller?.abort()
-  controller = undefined
+  clearTimeout(debounceTimer)
+  request?.abort()
+  loading.value = false
 }
 
-const runSearch = async (query: string): Promise<void> => {
+/** Ask for the options that match, and highlight one of them when they are there. */
+const runSearch = async (query: string, start: ListboxStart): Promise<void> => {
   if (!search) return
-  controller?.abort()
-  controller = new AbortController()
-  const { signal } = controller
-  const current = ++requestId
+  cancelSearch()
+  request = new AbortController()
+  const { signal } = request
   loading.value = true
   failed.value = false
   try {
     const found = await search(query, signal)
-    // A newer request (or an abort) makes this response stale: drop it.
-    if (current !== requestId || signal.aborted) return
+    // A newer request, or closing the popup, makes this answer stale: drop it.
+    if (signal.aborted) return
     results.value = found
-    activeIndex.value = firstEnabled(found)
+    listbox.activate(start)
   } catch {
-    if (current !== requestId || signal.aborted) return
+    if (signal.aborted) return
     results.value = []
     failed.value = true
-  } finally {
-    if (current === requestId) loading.value = false
   }
+  loading.value = false
 }
 
-const scheduleSearch = (query: string, immediate = false): void => {
-  if (!search) return
-  if (debounceTimer !== undefined) clearTimeout(debounceTimer)
-  if (immediate || debounce <= 0) void runSearch(query)
-  else debounceTimer = setTimeout(() => void runSearch(query), debounce)
+const scheduleSearch = (query: string): void => {
+  cancelSearch()
+  // From the first letter on, the results on screen are the answer to another question.
+  loading.value = true
+  if (debounce <= 0) void runSearch(query, 'first')
+  else debounceTimer = setTimeout(() => void runSearch(query, 'first'), debounce)
 }
 
 onBeforeUnmount(cancelSearch)
 
 // -------------------------------------------------------------- popup and keys
-const firstEnabled = (list: readonly SoraOption<T>[]): number => list.findIndex((option) => !option.disabled)
-
-const isDisabledAt = (index: number): boolean => visible.value[index]?.disabled === true
-
-const show = (active: 'selected' | 'first' | 'last' | 'none' = 'selected'): void => {
-  if (disabled || open.value) return
+const show = (start: ListboxStart = 'selected'): void => {
+  if (locked.value || open.value) return
   typed.value = false
-  open.value = true
-  if (search) scheduleSearch('', true)
-  const list = visible.value
-  if (active === 'none') activeIndex.value = -1
-  else if (active === 'last') activeIndex.value = moveIndex(list.length, -1, 'last', isDisabledAt)
-  else {
-    const selected = list.findIndex((option) => option.value === modelValue)
-    activeIndex.value = active === 'selected' && selected >= 0 ? selected : firstEnabled(list)
-  }
+  // Results of an earlier search stay until the new ones arrive, but none of them is offered.
+  listbox.show(search ? 'none' : start)
+  void runSearch('', start)
 }
 
 const hide = (): void => {
-  if (!open.value) return
-  open.value = false
-  activeIndex.value = -1
+  if (open.value) {
+    listbox.hide()
+    cancelSearch()
+  }
+  // The editing is over. Only an option can be a value: show the label of the model again.
   typed.value = false
-  cancelSearch()
-  loading.value = false
-  // Only an option can be a value: put the selected label back.
-  text.value = labelOf(modelValue)
+  text.value = selectedLabel.value
+}
+
+// The browser takes the focus from a disabled control only with its next frame, and from a read-only one never.
+watch(locked, hide)
+
+// The application may load its options after the text that looks for them was typed.
+watch(
+  () => open.value && listbox.options.value,
+  () => {
+    if (typed.value && !search && !activeOption.value) listbox.activate('first')
+  },
+)
+
+const commit = (option: SoraOption<T> | null): void => {
+  chosen = option ?? undefined
+  emit('update:modelValue', option?.value ?? null)
+  emit('select', option)
 }
 
 const choose = (option: SoraOption<T>): void => {
   if (option.disabled) return
-  chosen.value = option
-  emit('update:modelValue', option.value)
-  text.value = option.label
-  emit('select', option)
+  commit(option)
   hide()
+  // With `native` it is the browser that reports the choice, and this follows it.
+  if (!isNative.value) notifyChosen(control.element.value)
 }
 
 const clear = (): void => {
-  chosen.value = null
-  emit('update:modelValue', null)
+  commit(null)
   text.value = ''
-  emit('select', null)
+  if (open.value) void runSearch('', 'first')
+  notifyChosen(control.element.value)
   control.element.value?.focus()
 }
 
-// The native list follows the async results; the local list is static.
-const nativeOptions = computed(() => (search ? results.value : options).filter((option) => !option.disabled))
-
 const onInput = (event: Event): void => {
-  text.value = (event.target as HTMLInputElement).value
+  const { value } = event.target as HTMLInputElement
+  // Nothing new: a choice is reported to the form.
+  if (value === text.value) return
+  text.value = value
   typed.value = true
-  if (!open.value) {
-    open.value = true
-  }
   if (search) scheduleSearch(text.value)
-  else activeIndex.value = firstEnabled(visible.value)
-}
-
-const move = (intent: 'next' | 'previous' | 'first' | 'last'): void => {
-  activeIndex.value = moveIndex(visible.value.length, activeIndex.value, intent, isDisabledAt)
+  if (isNative.value) {
+    // Picking a suggestion (or typing a label in full) selects that option at once.
+    const option = optionNamed(text.value)
+    if (option && option.value !== modelValue) choose(option)
+    return
+  }
+  // The first match is highlighted, of a search once it has been answered.
+  listbox.show(search ? 'none' : 'first')
 }
 
 const onKeydown = (event: KeyboardEvent): void => {
+  if (isNative.value || isComposing(event)) return
   switch (event.key) {
     case 'ArrowDown':
-      event.preventDefault()
       if (!open.value) show(event.altKey ? 'none' : 'selected')
-      else if (!event.altKey) move('next')
+      else if (!event.altKey) listbox.move('next')
       break
     case 'ArrowUp':
-      event.preventDefault()
       if (event.altKey) hide()
       else if (!open.value) show('last')
-      else move('previous')
+      else listbox.move('previous')
       break
-    case 'Enter': {
-      if (!open.value) break
-      // The popup is open: Enter belongs to it, not to form submission.
-      event.preventDefault()
-      const option = visible.value[activeIndex.value]
-      if (option) choose(option)
-      else hide()
+    case 'Enter':
+      // Held down since it took an option, it must not submit the form.
+      if (event.repeat) break
+      // While the popup is open, Enter belongs to it and not to form submission.
+      if (!open.value) return
+      if (activeOption.value) choose(activeOption.value)
+      // Nor does it throw the text away while the answer to it is on its way.
+      else if (!loading.value) hide()
       break
-    }
     case 'Escape':
-      if (open.value) {
-        // Close only the popup, not a surrounding dialog.
-        event.preventDefault()
-        event.stopPropagation()
-        hide()
-      } else if (clearable && modelValue != null) {
-        clear()
-      }
+      // One step at a time: the popup, then the selection, and only then a surrounding dialog.
+      if (open.value) hide()
+      else if (canClear.value) clear()
+      else return
+      event.stopPropagation()
       break
     case 'Tab':
       hide()
-      break
+      return
+    default:
+      return
   }
+  event.preventDefault()
 }
 
-const onBlur = (): void => {
-  hide()
+const toggle = (): void => {
+  if (isNative.value) showNativePicker()
+  else if (open.value) hide()
+  else {
+    show()
+    control.element.value?.focus()
+  }
 }
 
 // ------------------------------------------------------------------ native mode
-/** The enabled option whose label is exactly `entered` (case- and accent-insensitive). */
+/** What the browser suggests, and what typing a label in full selects. */
+const offered = computed(() => source.value.filter((option) => !option.disabled))
+
+/** The option whose label is exactly `entered` (case- and accent-insensitive). */
 const optionNamed = (entered: string): SoraOption<T> | undefined => {
   const needle = entered.trim()
   if (needle === '') return undefined
-  const collator = new Intl.Collator(locale.value, { sensitivity: 'base' })
-  const list = search ? results.value : options
-  return list.find((option) => !option.disabled && collator.compare(option.label, needle) === 0)
+  const { compare } = collator(locale.value, { sensitivity: 'base' })
+  return offered.value.find((option) => compare(option.label, needle) === 0)
 }
 
-const onNativeInput = (event: Event): void => {
-  text.value = (event.target as HTMLInputElement).value
-  if (search) scheduleSearch(text.value)
-  // Picking a suggestion (or typing a label in full) selects that option at once.
-  const option = optionNamed(text.value)
-  if (option && option.value !== modelValue) choose(option)
-}
-
-const onNativeChange = (): void => {
-  if (text.value.trim() === '') {
-    if (modelValue != null) clear()
+const onChange = (event: Event): void => {
+  if (!isNative.value) {
+    // The browser reports typed text when the field is left. That is no value, or one the form knows already.
+    if (event.isTrusted) event.stopImmediatePropagation()
     return
   }
   const option = optionNamed(text.value)
-  if (option) {
-    if (option.value !== modelValue) choose(option)
-    text.value = option.label
-  } else {
-    // Free text is never a value: put the selected label back.
-    text.value = labelOf(modelValue)
-  }
+  if (option && option.value !== modelValue) choose(option)
+  else if (text.value.trim() === '' && modelValue != null) commit(null)
+  hide()
 }
 
 const showNativePicker = (): void => {
@@ -346,13 +346,22 @@ const showNativePicker = (): void => {
   }
 }
 
+/** Natively, `list` makes the browser expose and drive the input as a combobox itself. */
+const datalistId = `${listbox.id}-native`
+const inputAttrs = computed(() => ({
+  ...control.nativeAttrs.value,
+  ...(isNative.value
+    ? { list: datalistId }
+    : { ...listbox.attrs.value, 'aria-autocomplete': 'list' as const }),
+}))
+
 // One polite announcement per settled result set.
 const announcement = computed(() => {
   if (!open.value) return ''
   if (loading.value) return t('combobox.loading')
   if (failed.value) return t('combobox.error')
-  if (visible.value.length === 0) return t('combobox.empty')
-  return t('combobox.count', { count: formatNumber(visible.value.length) })
+  const count = listbox.options.value.length
+  return count === 0 ? t('combobox.empty') : t('combobox.count', { count: formatNumber(count) })
 })
 
 defineExpose({
@@ -382,20 +391,17 @@ defineExpose({
     <template #default="field">
       <div
         class="sora-input sora-combobox"
-        :style="{ 'anchor-name': anchor }"
+        :style="{ 'anchor-name': listbox.anchor }"
         :data-native="isNative ? '' : undefined"
         :data-invalid="field.invalid ? '' : undefined"
         :data-disabled="disabled ? '' : undefined"
       >
-        <!-- Native mode: `list` makes the browser expose and drive this input as a combobox itself. -->
         <input
-          v-if="isNative"
-          v-bind="control.nativeAttrs.value"
+          v-bind="inputAttrs"
           :id="field.id"
           :ref="control.setElement"
           class="sora-input__control"
           type="text"
-          :list="`${listId}-suggestions`"
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"
@@ -403,41 +409,18 @@ defineExpose({
           :placeholder="placeholder"
           :disabled="disabled"
           :required="required"
-          :aria-invalid="field.invalid ? 'true' : undefined"
-          :aria-describedby="control.describedBy(field.describedBy)"
-          @input="onNativeInput"
-          @change="onNativeChange"
-        />
-        <input
-          v-else
-          v-bind="control.nativeAttrs.value"
-          :id="field.id"
-          :ref="control.setElement"
-          class="sora-input__control"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          aria-autocomplete="list"
-          :value="text"
-          :placeholder="placeholder"
-          :disabled="disabled"
-          :required="required"
-          :aria-expanded="open ? 'true' : 'false'"
-          :aria-controls="listId"
-          :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="onInput"
+          @change.capture="onChange"
           @keydown="onKeydown"
-          @blur="onBlur"
+          @blur="hide"
         />
         <span class="sora-input__affix">
           <SoraSpinner v-if="loading" size="sm" decorative />
           <!-- Pointer conveniences; the keyboard path is the input itself (Escape clears, arrows open). -->
           <button
-            v-if="clearable && modelValue != null && !disabled"
+            v-if="canClear"
             type="button"
             class="sora-input__button"
             tabindex="-1"
@@ -451,18 +434,18 @@ defineExpose({
             type="button"
             class="sora-input__button"
             tabindex="-1"
-            :disabled="disabled"
+            :disabled="locked"
             :aria-label="t('combobox.toggle')"
             @pointerdown.prevent
-            @click="isNative ? showNativePicker() : open ? hide() : (show(), control.element.value?.focus())"
+            @click="toggle"
           >
             <SoraIcon :icon="iconChevronDown" />
           </button>
         </span>
       </div>
-      <datalist v-if="isNative" :id="`${listId}-suggestions`">
+      <datalist v-if="isNative" :id="datalistId">
         <option
-          v-for="option in nativeOptions"
+          v-for="option in offered"
           :key="option.value"
           :value="option.label"
           :label="option.description"
@@ -470,29 +453,22 @@ defineExpose({
       </datalist>
       <template v-else>
         <SoraListbox
-          v-model:open="open"
           class="sora-combobox__popup"
-          :id="listId"
-          :labelledby="field.labelId"
-          :anchor="anchor"
-          :sections="sections"
-          :active-index="activeIndex"
-          :is-selected="(option) => option.value === modelValue"
-          :option-id="optionId"
+          :listbox="listbox"
+          :labelledby="label || $slots.label ? field.labelId : undefined"
           @choose="choose"
-          @activate="activeIndex = $event"
         >
           <template v-if="$slots.option" #option="slotProps">
             <slot name="option" v-bind="slotProps" />
           </template>
           <template #status>
-            <p v-if="loading && visible.length === 0" class="sora-combobox__status">
+            <p v-if="loading && listbox.options.value.length === 0" class="sora-combobox__status">
               {{ t('combobox.loading') }}
             </p>
             <p v-else-if="failed" class="sora-combobox__status" data-tone="error">
               {{ t('combobox.error') }}
             </p>
-            <p v-else-if="visible.length === 0" class="sora-combobox__status">
+            <p v-else-if="listbox.options.value.length === 0" class="sora-combobox__status">
               <slot name="empty" :query="text">{{ t('combobox.empty') }}</slot>
             </p>
           </template>

@@ -1,7 +1,9 @@
 <script setup lang="ts" vapor>
 import { computed, onMounted, shallowRef, watch, type InputHTMLAttributes } from 'vue'
 import { useControl } from '../../composables/use-control.ts'
+import { useFormReset } from '../../composables/use-form-reset.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
+import { notifyChange } from '../../internal/events.ts'
 import { iconMinus, iconPlus } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
@@ -99,15 +101,35 @@ const write = (input: number | null | undefined): void => {
 watch(() => modelValue, write, { flush: 'post' })
 onMounted(() => write(modelValue))
 
+// Text that is not a number never reached the model, so that has nothing to reset.
+useFormReset(control.element, () => {
+  const element = control.element.value
+  if (!element || !badInput.value) return
+  element.value = ''
+  badInput.value = false
+})
+
+/** Digits after the decimal point, as many as `toFixed()` takes: 2 for 1.25, and 8 for 2.5e-7. */
+const decimalsOf = (value: number): number => {
+  const [digits = '', exponent = 0] = String(value).split('e')
+  const decimals = (digits.split('.')[1]?.length ?? 0) - Number(exponent)
+  return Math.min(Math.max(decimals, 0), 100)
+}
+
 const stepBy = (direction: 1 | -1): void => {
   const element = control.element.value
-  if (!element || disabled) return
-  if (direction === 1) element.stepUp()
+  if (!element) return
+  const previous = element.value
+  if (step === 'any') {
+    // The field throws without a step of its own. The arrow keys count by 1 then, up to the limits.
+    const value = element.valueAsNumber || 0
+    const sum = Number((value + direction).toFixed(decimalsOf(value)))
+    const next = Math.min(Math.max(sum, min ?? -Infinity), max ?? Infinity)
+    if (Math.sign(next - value) === direction) element.valueAsNumber = next
+  } else if (direction === 1) element.stepUp()
   else element.stepDown()
-  read()
-  // Native steppers fire `input` and `change`; mirror that for listeners and form libraries.
-  element.dispatchEvent(new Event('input', { bubbles: true }))
-  element.dispatchEvent(new Event('change', { bubbles: true }))
+  // `input` reads the new number, as it does for the native steppers. At a limit there is none.
+  if (element.value !== previous) notifyChange(element)
 }
 
 defineExpose({
@@ -152,7 +174,7 @@ defineExpose({
           :step="step"
           :disabled="disabled"
           :required="required"
-          :aria-invalid="field.invalid ? 'true' : undefined"
+          :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="read"
         />
@@ -163,7 +185,7 @@ defineExpose({
             type="button"
             class="sora-input__button"
             tabindex="-1"
-            :disabled="disabled"
+            :disabled="disabled || control.readonly.value"
             :aria-label="t('number.decrement')"
             @click="stepBy(-1)"
           >
@@ -173,7 +195,7 @@ defineExpose({
             type="button"
             class="sora-input__button"
             tabindex="-1"
-            :disabled="disabled"
+            :disabled="disabled || control.readonly.value"
             :aria-label="t('number.increment')"
             @click="stepBy(1)"
           >
