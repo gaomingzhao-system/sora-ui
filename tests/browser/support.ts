@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 
 declare module 'vitest/browser' {
   // Custom commands registered in vitest.config.ts.
@@ -41,6 +41,30 @@ export const $ = <T extends HTMLElement = HTMLElement>(selector: string, scope: 
 export const press = async (keys: string): Promise<void> => {
   await userEvent.keyboard(keys)
   await flush()
+}
+
+const HELD = {
+  Enter: { type: 'keyDown', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  ' ': { type: 'keyDown', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  Escape: { type: 'rawKeyDown', code: 'Escape', windowsVirtualKeyCode: 27 },
+} as const
+
+/** Hold a key for so long that it repeats, and let go. `each` runs after every event it causes. */
+export const hold = async (key: keyof typeof HELD, each: () => unknown = flush): Promise<void> => {
+  const { type, code, windowsVirtualKeyCode, ...text } = HELD[key]
+  for (const autoRepeat of [false, true, true, true]) {
+    await cdp().send('Input.dispatchKeyEvent', {
+      type,
+      key,
+      code,
+      windowsVirtualKeyCode,
+      autoRepeat,
+      ...text,
+    })
+    await each()
+  }
+  await cdp().send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode })
+  await each()
 }
 
 /** Vue's scheduler plus two frames: enough for top-layer, focus and layout changes. */

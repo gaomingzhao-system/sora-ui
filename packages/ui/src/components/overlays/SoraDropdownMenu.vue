@@ -5,6 +5,7 @@ import { isItemDisabled, useRovingFocus } from '../../composables/use-roving-foc
 import { useTypeahead } from '../../composables/use-typeahead.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { toGroups } from '../../internal/collections.ts'
+import { isHeld } from '../../internal/events.ts'
 import { activeElement } from '../../internal/focus.ts'
 import { anchorName, useSoraId } from '../../internal/ids.ts'
 import type {
@@ -129,6 +130,8 @@ const close = (): void => {
   open.value = false
 }
 
+watch(() => disabled, close)
+
 // Focus enters the menu in the same flush that opens the popover (this
 // watcher is registered after usePopover's, so the popover is already in the
 // top layer). Waiting for the asynchronous `toggle` event instead would let
@@ -150,7 +153,11 @@ const onToggle = (event: Event): void => {
 }
 
 const onTriggerKeydown = (event: KeyboardEvent): void => {
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+  // Pressed on a control inside a custom trigger, the key belongs to that.
+  if (event.target !== event.currentTarget) return
+  if (isHeld(event)) {
+    event.preventDefault()
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     show(event.key === 'ArrowUp' ? 'last' : 'first')
   } else if (event.key === 'Enter' || event.key === ' ') {
@@ -164,6 +171,10 @@ const onTriggerKeydown = (event: KeyboardEvent): void => {
 }
 
 const onMenuKeydown = (event: KeyboardEvent): void => {
+  if (isHeld(event)) {
+    event.preventDefault()
+    return
+  }
   if (event.key === 'Tab') {
     // Closing returns focus to the trigger; the Tab then continues from there.
     close()

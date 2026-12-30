@@ -87,6 +87,8 @@ const bindings = computed<SoraTriggerBindings>(() => ({
     },
     keydown: (event) => {
       if (isNativeInvoker(event.currentTarget) || (event.key !== 'Enter' && event.key !== ' ')) return
+      // Pressed on a control inside the trigger, the key belongs to that.
+      if (event.target !== event.currentTarget) return
       event.preventDefault()
       if (!event.repeat) toggle()
     },

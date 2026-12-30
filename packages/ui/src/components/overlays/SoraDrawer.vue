@@ -1,6 +1,6 @@
 <script setup lang="ts" vapor>
 import { computed, useTemplateRef, type DialogHTMLAttributes } from 'vue'
-import type { SoraCloseReason } from '../../composables/use-overlay.ts'
+import type { SoraCloseReason } from '../../composables/use-layer.ts'
 import { useSheet, type SoraDrawerSide } from '../../composables/use-sheet.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { iconClose } from '../../internal/icons.ts'
@@ -206,9 +206,9 @@ defineExpose({
     :aria-labelledby="$slots.header ? undefined : titleId"
     :aria-label="$slots.header ? title : undefined"
     :aria-describedby="!$slots.header && described ? descriptionId : undefined"
-    @cancel.self="sheet.onCancel"
+    @beforetoggle="sheet.onBeforetoggle"
+    @toggle="sheet.onToggle"
     @close="sheet.onNativeClose"
-    @keydown="sheet.onKeydown"
   >
     <div v-if="modal" ref="backdrop" class="sora-drawer__backdrop" @click="sheet.onBackdropClick" />
     <div

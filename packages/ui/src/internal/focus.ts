@@ -9,11 +9,14 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-/** Whether `element` can still receive focus (connected, visible, enabled). */
+/** A popover that the browser closes by itself: on Escape, on a press outside, and for a modal dialog. */
+export const DISMISSIBLE_POPOVER = ':popover-open:not([popover="manual"])'
+
+/** Whether `element` can still have the focus (connected, visible, enabled, not in a dialog that is closing). */
 export const canFocus = (element: Element | null | undefined): element is HTMLElement =>
   element instanceof HTMLElement &&
   element.isConnected &&
-  !element.closest('[inert]') &&
+  !element.closest('[inert], dialog:not([open])') &&
   !(element as HTMLButtonElement).disabled &&
   element.checkVisibility({ visibilityProperty: true })
 
@@ -38,6 +41,16 @@ export const activeElement = (): Element | null => {
 }
 
 /**
+ * Give the focus back to `origin` if it is in `popover`, which is about to be
+ * hidden. The browser does so only for an `auto` popover that is not inside
+ * another one.
+ */
+export const returnFocus = (popover: HTMLElement, origin: Element | null): void => {
+  if (popover.popover === 'auto' && !popover.parentElement?.closest(DISMISSIBLE_POPOVER)) return
+  if (popover.matches(':focus-within') && canFocus(origin)) origin.focus({ preventScroll: true })
+}
+
+/**
  * Close the menus and popovers the focus is in, before `dialog` opens as a modal one.
  *
  * The browser closes them then too, but leaves the focus on what is hidden now,
@@ -46,7 +59,7 @@ export const activeElement = (): Element | null => {
  */
 export const leavePopovers = (dialog: Element): void => {
   for (;;) {
-    const popover = activeElement()?.closest<HTMLElement>(':popover-open:not([popover="manual"])')
+    const popover = activeElement()?.closest<HTMLElement>(DISMISSIBLE_POPOVER)
     if (!popover || popover.contains(dialog)) return
     popover.hidePopover()
   }

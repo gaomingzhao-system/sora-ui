@@ -201,22 +201,23 @@ on any control; `SoraForm` owns submission; `SoraFormErrorSummary` lists errors.
 
 ## Overlays
 
-| Component           | Platform feature                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `SoraDialog`        | `<dialog>.showModal()`, `closedby`: top layer, inert page, focus containment         |
-| `SoraDrawer`        | `<dialog>.showModal()` (modal) or `popover="manual"` (non-modal), Web Animations     |
-| `SoraPopover`       | `popover="auto"` (or `manual`), native invoker trigger, CSS anchor positioning       |
-| `SoraDropdownMenu`  | `popover="auto"`, native invoker trigger, `<hr>` separators, roving focus, typeahead |
-| `SoraTooltip`       | `popover="hint"`, anchor positioning                                                 |
-| `SoraCombobox`      | `popover="manual"` so focus stays in the input                                       |
-| `SoraSelect`        | dropdown: `popover="manual"` listbox; `native`: `appearance: base-select` picker     |
-| `SoraDateInput`     | dropdown: the calendar in `SoraPopover`; `native`: `<input type="date">`             |
-| `SoraToastProvider` | `popover="manual"` region with two persistent live regions                           |
-| `SoraAccordion`     | `<details name>` / `<summary>`, `::details-content`                                  |
+| Component           | Platform feature                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `SoraDialog`        | `<dialog>`, `showModal()`, `requestClose()`, `closedby`: top layer, inert page, focus containment |
+| `SoraDrawer`        | the same `<dialog>` (modal) or `popover="manual"` (non-modal), Web Animations                     |
+| `SoraPopover`       | `popover="auto"` (or `manual`), native invoker trigger, CSS anchor positioning                    |
+| `SoraDropdownMenu`  | `popover="auto"`, native invoker trigger, `<hr>` separators, roving focus, typeahead              |
+| `SoraTooltip`       | `popover="hint"`, anchor positioning                                                              |
+| `SoraCombobox`      | `popover="manual"` so focus stays in the input                                                    |
+| `SoraSelect`        | dropdown: `popover="manual"` listbox; `native`: `appearance: base-select` picker                  |
+| `SoraDateInput`     | dropdown: the calendar in `SoraPopover`; `native`: `<input type="date">`                          |
+| `SoraToastProvider` | `popover="manual"` region with two persistent live regions                                        |
+| `SoraAccordion`     | `<details name>` / `<summary>`, `::details-content`                                               |
 
-Two small composables keep a `v-model:open` boolean and the native element in sync in both
-directions ([`use-overlay.ts`](../packages/ui/src/composables/use-overlay.ts)). There is no teleport,
-no focus-trap library and no positioning library. Popups are positioned with `position-anchor`,
+Small composables keep a `v-model:open` boolean and the native element in sync in both directions:
+[`use-overlay.ts`](../packages/ui/src/composables/use-overlay.ts) for popovers and dialogs,
+[`use-layer.ts`](../packages/ui/src/composables/use-layer.ts) for what a dialog and a sheet have in common.
+There is no teleport, no focus-trap library and no positioning library. Popups are positioned with `position-anchor`,
 `position-area` and `position-try-fallbacks`; entry and exit animations use `@starting-style` and
 `transition-behavior: allow-discrete`.
 
@@ -285,15 +286,22 @@ is a native invoker (`popovertarget`): the browser toggles, light-dismisses and 
 custom trigger receives explicit `attrs` (including `popovertarget`), `on` and `ref` bindings through
 the `custom-trigger` slot; nothing is cloned or injected.
 
-State follows the element ([`use-overlay.ts`](../packages/ui/src/composables/use-overlay.ts)): a popover
-closed natively (light dismiss, Escape) reports `toggle` one task later, so closing is mirrored on
-`beforetoggle`, synchronously, and a key pressed in between (Escape, then Enter on the trigger) acts on
-the real state. Opening is mirrored on `toggle`, once the popover is shown and focus can move into it.
+**The state of a popover follows the element.** Closed natively (light dismiss, Escape), it reports `toggle`
+one task later, so closing is mirrored on `beforetoggle`, synchronously, and a key pressed in between
+(Escape, then Enter on the trigger) acts on the real state. Opening is mirrored on `toggle`, once the
+popover is shown and focus can move into it. The browser returns the focus only for the outermost `auto`
+popover; for one inside another, and for a `manual` one, the library does.
 
-A dialog closes by way of its model, Escape included, so an owner that does not take over `update:open`
-keeps it open (unsaved changes, for example). What closes it without asking, a `method="dialog"` form or
-Escape pressed several times in a row, is mirrored on `close`. That event comes one task later too: if
-the dialog is open again by then, it says nothing.
+**A dialog or a sheet follows its owner.** Whatever wants to close it (Escape, the close button, the backdrop,
+a swipe, the back button of Android) asks for it with `update:open`. The owner may agree at once, later or by
+removing the component, and `close` then names what it was asked for; one that keeps `open` keeps the dialog,
+which is how an application asks about unsaved changes first.
+
+- Escape is answered with `requestClose()`. Left to the browser, a second Escape in a row counts as an attempt
+  to get out of the page: Chromium then closes everything that was opened since the last click, unasked.
+- What the browser closes by itself, for a `method="dialog"` form or `HTMLDialogElement.close()`, is asked for
+  afterwards. If the owner keeps it, the dialog is shown again, below a question the owner has just opened.
+- The `close` event of a `<dialog>` comes one task late. If the dialog is open again by then, it says nothing.
 
 ## Reactivity and data
 

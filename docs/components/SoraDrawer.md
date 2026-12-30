@@ -72,6 +72,7 @@ The sheet layer: the native `<dialog>` (modal) or the popover `<div>` (non-modal
 ## Keyboard
 
 - Modal: Tab stays inside (native modal containment); focus starts on the sheet and returns to the opener.
+- Not modal: focus stays where it is on opening, and goes back there from inside on closing.
 - Escape closes it when it is dismissible.
 - The grabber is a button when there are snap points: Enter or Space steps through them, ArrowUp and ArrowDown pick a larger or a smaller one.
 

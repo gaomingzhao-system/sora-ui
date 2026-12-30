@@ -101,7 +101,7 @@ export type {
   SoraMenuItem,
 } from './components/overlays/SoraDropdownMenu.vue'
 export type { SoraTriggerBindings } from './components/overlays/trigger.ts'
-export type { SoraCloseReason } from './composables/use-overlay.ts'
+export type { SoraCloseReason } from './composables/use-layer.ts'
 
 // navigation
 export { default as SoraTabs } from './components/navigation/SoraTabs.vue'

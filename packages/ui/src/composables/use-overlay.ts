@@ -1,8 +1,6 @@
-import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
-import { activeElement, canFocus, closestFocusable, leavePopovers } from '../internal/focus.ts'
-
-/** Why an overlay closed (`drag`: a sheet that was swiped away). */
-export type SoraCloseReason = 'escape' | 'backdrop' | 'drag' | 'action' | 'programmatic'
+import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
+import { activeElement, returnFocus } from '../internal/focus.ts'
+import { useLayer, type SoraCloseReason } from './use-layer.ts'
 
 export interface UseModalDialogOptions {
   element: () => HTMLDialogElement | null
@@ -17,113 +15,88 @@ export interface UseModalDialogOptions {
 }
 
 export interface ModalDialogBindings {
-  /** Close through the component (`reason` is reported to `onClose`). */
-  close(reason?: SoraCloseReason): void
-  onCancel(event: Event): void
+  /** Ask the owner to close it (`reason` is reported to `onClose`). */
+  close(reason: SoraCloseReason): void
+  onBeforetoggle(event: Event): void
+  onToggle(event: Event): void
   onClose(): void
   onPointerdown(event: PointerEvent): void
   onClick(event: MouseEvent): void
 }
 
-/**
- * Keeps a `v-model:open` boolean and a native `<dialog>` in sync.
- *
- * The native element is the source of truth for modality, the top layer,
- * inertness of the page and Escape handling; this composable only mirrors
- * state, applies the dismissal policy and repairs focus restoration when the
- * opener has been removed.
- */
+/** Keeps a `v-model:open` boolean and a native, modal `<dialog>` in sync, and applies the dismissal policy. */
 export const useModalDialog = (options: UseModalDialogOptions): ModalDialogBindings => {
-  let opener: Element | null = null
-  let reason: SoraCloseReason = 'programmatic'
+  const { element, open } = options
+  /** From the moment it is shown until its closing has been reported. */
+  let shown = false
   let pressedOnBackdrop = false
 
+  const layer = useLayer({
+    element,
+    open,
+    closeOnEscape: options.closeOnEscape,
+    closedByBrowser: 'programmatic',
+  })
+
   const show = (): void => {
-    const element = options.element()
-    if (!element || element.open || !element.isConnected) return
-    leavePopovers(element)
-    opener = activeElement()
-    reason = 'programmatic'
-    element.showModal()
-    const target = options.initialFocus?.() ?? element.querySelector<HTMLElement>('[data-autofocus]')
+    const dialog = element()
+    if (!dialog?.isConnected) return
+    shown = true
+    layer.show()
+    const target = options.initialFocus?.() ?? dialog.querySelector<HTMLElement>('[data-autofocus]')
     target?.focus()
   }
 
-  /** By way of the model: its owner knows at once, may open the dialog again right after, or keep it open. */
-  const close = (nextReason: SoraCloseReason = 'programmatic'): void => {
-    reason = nextReason
-    options.open.value = false
-    void nextTick(() => {
-      if (options.open.value) reason = 'programmatic'
-    })
-  }
-
-  const restoreFocus = (): void => {
-    const explicit = options.returnFocus?.()
-    if (canFocus(explicit)) {
-      explicit.focus()
-      return
-    }
-    if (canFocus(opener)) {
-      // The browser already restores focus to the opener; repair it only if needed.
-      if (activeElement() !== opener) opener.focus()
-      return
-    }
-    closestFocusable(options.element())?.focus()
+  const finish = (): void => {
+    if (!shown) return
+    shown = false
+    const reason = layer.reason ?? 'programmatic'
+    layer.finish()
+    layer.restoreFocus(options.returnFocus?.())
+    options.onClose?.(reason)
   }
 
   watch(
-    options.open,
-    (open) => {
-      if (open) show()
-      else options.element()?.close()
+    open,
+    (value) => {
+      if (value) show()
+      else if (layer.isOpen()) layer.hide()
+      else finish()
     },
     { flush: 'post' },
   )
 
   onMounted(() => {
-    if (options.open.value) show()
+    if (open.value) show()
   })
 
   onBeforeUnmount(() => {
     // Leaving a modal dialog open would keep the page inert.
-    const element = options.element()
-    if (element?.open) element.close()
+    layer.hide()
+    // Its owner may answer a request by removing it.
+    if (layer.reason) finish()
   })
 
   return {
-    close,
-    onCancel: (event) => {
-      // `cancel` is the close request (Escape, Android back, ...). The owner answers it, through the model.
-      event.preventDefault()
-      if (options.closeOnEscape()) close('escape')
-    },
+    close: layer.ask,
+    onBeforetoggle: layer.onBeforetoggle,
+    onToggle: layer.onToggle,
     onClose: () => {
       // Fires for every way a dialog closes, including form[method=dialog], but
       // a task late: the owner may have opened the dialog again by then.
-      if (options.element()?.open) return
-      const closedBy = reason
-      reason = 'programmatic'
-      opener = canFocus(opener) ? opener : null
-      options.open.value = false
-      restoreFocus()
-      opener = null
-      options.onClose?.(closedBy)
-      // An owner that opens it again right here changes nothing the watcher could see, nor does one that
-      // keeps it open. (After a few times of Escape in a row, the browser closes a dialog without asking.)
-      void nextTick(() => {
-        if (options.open.value) show()
-      })
+      if (layer.isOpen()) return
+      if (open.value) layer.askAfterwards()
+      else finish()
     },
     onPointerdown: (event) => {
-      pressedOnBackdrop = event.target === options.element()
+      pressedOnBackdrop = event.target === element()
     },
     onClick: (event) => {
       // A click whose press and release both hit the dialog box itself is a
       // backdrop click (the panel covers the rest of the dialog).
-      const onBackdrop = pressedOnBackdrop && event.target === options.element()
+      const onBackdrop = pressedOnBackdrop && event.target === element()
       pressedOnBackdrop = false
-      if (onBackdrop && options.closeOnBackdrop()) close('backdrop')
+      if (onBackdrop && options.closeOnBackdrop()) layer.ask('backdrop')
     },
   }
 }
@@ -146,6 +119,8 @@ export const usePopover = (options: UsePopoverOptions): PopoverBindings => {
   let closing = false
   /** What the owner asked for, or was told, last. It may follow late, or not at all. */
   let known = false
+  /** What had the focus before the popover was shown. */
+  let opener: Element | null = null
 
   /** Does nothing when the popover already is what it should be. */
   const toggle = (shown: boolean): void => {
@@ -179,7 +154,10 @@ export const usePopover = (options: UsePopoverOptions): PopoverBindings => {
       // here, synchronously. Opening is not: the popover is not shown yet at
       // this point, and whatever reacts to it (moving focus in) has to wait.
       closing = (event as ToggleEvent).newState === 'closed'
+      const element = options.element()
+      if (closing && element) returnFocus(element, opener)
       if (closing) mirror(false)
+      else opener = activeElement()
     },
     onToggle: (event) => {
       closing = false

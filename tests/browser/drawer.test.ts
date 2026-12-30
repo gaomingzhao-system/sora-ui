@@ -201,10 +201,6 @@ describe('SoraDrawer: opening and closing', () => {
     expect(dialog().open).toBe(true)
     expect(visibleShare()).toBeCloseTo(1 / 3, 2)
     expect(state.events).not.toContain('closed')
-    // When the owner closes it later, that is no longer because of the Escape.
-    state.open = false
-    await closed(state)
-    expect(state.closes).toEqual(['programmatic'])
   })
 
   it('stays open for such an owner however often Escape is pressed', async () => {

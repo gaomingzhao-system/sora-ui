@@ -648,7 +648,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     a11y: [
       'Native modal dialog: top layer, inert page, labelled by its title and described by its description; the two form an `<hgroup>`.',
       '`role="alertdialog"` is available for confirmations.',
-      '`v-model:open` stays in sync with native `cancel`/`close`, however the dialog was closed.',
+      'Whatever closes it asks through `v-model:open`, Escape and `method="dialog"` included: an owner that keeps `open`, to ask about unsaved changes for example, keeps the dialog.',
       'Height is bounded with `dvh` and safe-area insets; the body scrolls.',
     ],
     styling: [
@@ -666,6 +666,7 @@ export const componentManifest: readonly SoraComponentManifestEntry[] = Object.f
     attrs: 'The sheet layer: the native `<dialog>` (modal) or the popover `<div>` (non-modal).',
     keyboard: [
       'Modal: Tab stays inside (native modal containment); focus starts on the sheet and returns to the opener.',
+      'Not modal: focus stays where it is on opening, and goes back there from inside on closing.',
       'Escape closes it when it is dismissible.',
       'The grabber is a button when there are snap points: Enter or Space steps through them, ArrowUp and ArrowDown pick a larger or a smaller one.',
     ],

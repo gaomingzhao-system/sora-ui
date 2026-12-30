@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import OverlaysHarness, { type OverlaysState } from './harness/OverlaysHarness.vue'
-import { $, all, description, flush, press, q, referenced, until, wait } from './support.ts'
+import NestedHarness, { type NestedState } from './harness/NestedHarness.vue'
+import { $, all, description, flush, hold, press, q, referenced, until, wait } from './support.ts'
 
 const setup = (overrides: Partial<OverlaysState> = {}) => {
   const state = reactive<OverlaysState>({
@@ -817,6 +818,33 @@ describe('SoraDropdownMenu', () => {
     expect(state.menuOpen).toBe(false)
   })
 
+  it.each(['Enter', ' '] as const)(
+    'opens with a key that is held down, and runs nothing (%s)',
+    async (key) => {
+      const { state } = setup()
+      q('menu-trigger').focus()
+      await hold(key)
+      expect([state.menuOpen, focused(), state.selected]).toEqual([true, 'Edit', []])
+    },
+  )
+
+  it.each(['Enter', ' '] as const)('runs an item once, however long the key is held (%s)', async (key) => {
+    const { state } = setup()
+    q('menu-trigger').focus()
+    await press('{ArrowDown}')
+    await hold(key)
+    expect([state.menuOpen, state.selected]).toEqual([false, ['edit']])
+  })
+
+  it('closes when it is disabled while open', async () => {
+    const { state } = setup()
+    state.customMenuOpen = true
+    await flush()
+    state.customDisabled = true
+    await flush()
+    expect([state.customMenuOpen, all(':popover-open')]).toEqual([false, []])
+  })
+
   it('hovering an item moves the single highlight (focus) to it', async () => {
     setup()
     await userEvent.click(q('menu-trigger'))
@@ -824,6 +852,49 @@ describe('SoraDropdownMenu', () => {
     await userEvent.hover(items()[4] as HTMLElement)
     await flush()
     expect(focused()).toBe('Archive')
+  })
+})
+
+describe('overlays and other controls together', () => {
+  const setupNested = (as: NestedState['as']) => {
+    const state = reactive<NestedState>({ as, open: false, text: '', removed: 0, day: '2026-07-21' })
+    mountVapor(NestedHarness, { props: { state } })
+    return state
+  }
+
+  it.each(['popover', 'menu'] as const)(
+    'a custom trigger leaves the keys to a control in it (%s)',
+    async (as) => {
+      const state = setupNested(as)
+      q('text').focus()
+      await press('a b{ArrowDown}')
+      expect([state.text, state.open]).toEqual(['a b', false])
+      for (const keys of ['{Enter}', ' ']) {
+        q('remove').focus()
+        await press(keys)
+      }
+      expect([state.removed, state.open]).toEqual([2, false])
+    },
+  )
+
+  it.each([
+    ['menu', '', '{Escape}'],
+    ['menu', '', '{Enter}'],
+    ['date', '', '{Escape}'],
+    ['date', '', '{ArrowRight}{Enter}'],
+    ['popover', '{Tab}', '{Escape}'],
+    ['popover', '{Tab}', '{Enter}'],
+    ['manual', '{Tab}', '{Enter}'],
+  ])('one inside a popover gives the focus back to its button (%s, %s%s)', async (testId, enter, leave) => {
+    setupNested('popover')
+    await userEvent.click(q('outer'))
+    await flush()
+    q(testId).focus()
+    await press(`{Enter}${enter}`)
+    expect(all(':popover-open')).toHaveLength(2)
+    expect(document.activeElement).not.toBe(q(testId))
+    await press(leave)
+    expect([all(':popover-open').length, document.activeElement]).toEqual([1, q(testId)])
   })
 })
 
