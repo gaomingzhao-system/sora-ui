@@ -1,9 +1,9 @@
 import { reactive, watch } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { cdp, userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import PickersHarness, { type PickersState } from './harness/PickersHarness.vue'
-import { $, all, flush, press, q } from './support.ts'
+import { $, all, flush, hold, press, q } from './support.ts'
 
 const fruits = [
   { value: 'apple', label: 'Apple' },
@@ -14,6 +14,7 @@ const fruits = [
 const setup = (overrides: Partial<PickersState> = {}) => {
   const state = reactive<PickersState>({
     shown: true,
+    frozen: false,
     native: false,
     fruit: null,
     options: fruits,
@@ -84,6 +85,85 @@ describe('a choice in a dropdown', () => {
     await press(choice.keys)
     expect(all('.sora-field')).toEqual([])
     expect(changes).toBe(1)
+  })
+})
+
+describe('a choice after typing', () => {
+  /** What the form holds in `field` each time it hears of a change. */
+  const listen = (form: HTMLFormElement, sent: () => string): string[] => {
+    const heard: string[] = []
+    form.addEventListener('change', () => heard.push(sent()))
+    return heard
+  }
+
+  it('combobox: the form hears of it once, and never of text that is no choice', async () => {
+    const { form, sent } = setup({ fruit: 'apple' })
+    const heard = listen(form, () => sent('combobox'))
+    await userEvent.fill(q('combobox'), 'che')
+    await press('{Enter}')
+    // The browser reports typed text when the field is left.
+    await press('{Tab}')
+    expect(heard).toEqual(['Cherry'])
+    await userEvent.fill(q('combobox'), 'app')
+    // The field above: the open list covers those below.
+    await userEvent.click(q('select'))
+    await flush()
+    expect([heard, sent('combobox')]).toEqual([['Cherry'], 'Cherry'])
+  })
+
+  it('input: the form hears of it once, and of any other text when the field is left', async () => {
+    const { state, form, sent } = setup()
+    const heard = listen(form, () => sent('input'))
+    const type = async (text: string, keys = ''): Promise<void> => {
+      await userEvent.fill(q('input'), text)
+      await press(`${keys}{Tab}`)
+    }
+    await type('che', '{ArrowDown}{Enter}')
+    expect(heard).toEqual(['Cherry'])
+    await type('Kiwi')
+    expect(heard).toEqual(['Cherry', 'Kiwi'])
+    // The same text again, but the form has held another one since.
+    await type('che', '{ArrowDown}{Enter}')
+    state.text = ''
+    await flush()
+    await type('Cherry')
+    expect(heard).toEqual(['Cherry', 'Kiwi', 'Cherry', 'Cherry'])
+  })
+})
+
+describe('a key that is held down', () => {
+  it.each(['select', 'date'])('opens the dropdown and takes nothing from it (%s)', async (field) => {
+    const { state } = setup({ date: '2026-07-21' })
+    for (const key of ['Enter', ' '] as const) {
+      q(field).focus()
+      await hold(key)
+      expect([isOpen(field), state.fruit, state.date], key).toEqual([true, null, '2026-07-21'])
+      await press('{Escape}')
+    }
+  })
+
+  it.each(choices)('$field: takes one option, and does not send the form', async (choice) => {
+    const { form, sent } = setup({ date: '2026-07-21' })
+    let submits = 0
+    form.addEventListener('submit', () => submits++)
+    q(choice.field).focus()
+    await press(choice.keys.replace('{Enter}', ''))
+    await hold('Enter')
+    expect([isOpen(choice.field), sent(choice.field), submits]).toEqual([false, choice.value, 0])
+  })
+})
+
+describe('the hidden control of a dropdown', () => {
+  // Chromium gives a control back what it held when the user returns to a page, and fires nothing.
+  it.each([
+    ['select', 'cherry'],
+    ['date', '2026-07-21'],
+  ])('submits what the field shows after a return to the page (%s)', (field, value) => {
+    const { form, sent } = setup()
+    ;(form.elements.namedItem(field) as HTMLInputElement).value = value
+    expect(sent(field)).toBe(value)
+    window.dispatchEvent(new PageTransitionEvent('pageshow'))
+    expect(sent(field)).toBe('')
   })
 })
 
@@ -186,16 +266,38 @@ describe('suggestions of a text field', () => {
 })
 
 describe('SoraSelect', () => {
+  /** Safari does not focus a button that is pressed, and takes the focus from whatever has it. */
+  const likeSafari = (): void => {
+    const onMousedown = (event: MouseEvent): void => {
+      if (event.defaultPrevented) return
+      event.preventDefault()
+      ;(document.activeElement as HTMLElement).blur()
+    }
+    window.addEventListener('mousedown', onMousedown)
+    onTestFinished(() => window.removeEventListener('mousedown', onMousedown))
+  }
+
   it('takes the focus when a click opens it, also where the browser does not give it', async () => {
+    likeSafari()
     setup()
     const select = q('select')
-    // Safari does not focus a button that is clicked.
-    select.addEventListener('mousedown', (event) => event.preventDefault())
     await userEvent.click(select)
     expect([isOpen('select'), document.activeElement]).toEqual([true, select])
     q('input').focus()
     await flush()
     expect(isOpen('select')).toBe(false)
+  })
+
+  it('closes with the next click, also there', async () => {
+    likeSafari()
+    setup()
+    const seen: boolean[] = []
+    for (let click = 0; click < 4; click++) {
+      await userEvent.click(q('select'))
+      await flush()
+      seen.push(isOpen('select'))
+    }
+    expect(seen).toEqual([true, false, true, false])
   })
 
   it.each([false, true])(
@@ -256,6 +358,17 @@ describe('SoraDateInput', () => {
     await userEvent.click(field, { position: at($('.sora-input__button', field)) })
     await flush()
     expect([isOpen('date'), state.date]).toEqual([false, null])
+  })
+
+  it('keeps its date when the form is disabled while the calendar is open', async () => {
+    const { state } = setup({ date: '2026-07-21' })
+    await userEvent.click(q('date'))
+    await flush()
+    state.frozen = true
+    await flush()
+    await userEvent.click($('[data-date="2026-07-23"]'))
+    await flush()
+    expect([state.date, isOpen('date')]).toEqual(['2026-07-21', false])
   })
 
   it('has its calendar by the time the browser shows the dropdown', async () => {

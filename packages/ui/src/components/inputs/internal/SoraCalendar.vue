@@ -157,7 +157,7 @@ const onKeydown = (event: KeyboardEvent): void => {
     case 'Enter':
     case ' ':
       event.preventDefault()
-      pick(current)
+      if (!event.repeat) pick(current)
       return
     default:
       return

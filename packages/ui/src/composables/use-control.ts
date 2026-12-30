@@ -1,4 +1,13 @@
-import { computed, shallowRef, useAttrs, watch, type ComputedRef, type ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  useAttrs,
+  watch,
+  type ComputedRef,
+  type ShallowRef,
+} from 'vue'
 import { composeHandlers, mergeIds } from '../internal/attributes.ts'
 import type { SoraControlAttrs } from '../types/common.ts'
 
@@ -93,4 +102,20 @@ export const useControl = <E extends HTMLElement = HTMLElement>(
     describedBy: (...generated) =>
       mergeIds(...generated, attrs['aria-describedby'], extras()['aria-describedby']),
   }
+}
+
+/**
+ * Keep the hidden form control of a dropdown picker at `value`. When the user
+ * returns to the page (Back), Chromium gives every control what it held before
+ * and fires nothing: the form would submit a value that nobody sees.
+ */
+export const useHiddenControl = (
+  control: Readonly<ShallowRef<HTMLInputElement | HTMLSelectElement | null>>,
+  value: () => string,
+): void => {
+  const restore = (): void => {
+    if (control.value) control.value.value = value()
+  }
+  onMounted(() => window.addEventListener('pageshow', restore))
+  onBeforeUnmount(() => window.removeEventListener('pageshow', restore))
 }

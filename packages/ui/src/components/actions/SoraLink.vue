@@ -48,9 +48,9 @@ defineExpose({
     :data-underline="underline"
   >
     <slot />
-    <template v-if="external">
+    <span v-if="external" class="sora-link__external">
       <SoraIcon :icon="iconExternal" class="sora-link__icon" />
       <span class="sora-sr-only">({{ t('link.external') }})</span>
-    </template>
+    </span>
   </a>
 </template>

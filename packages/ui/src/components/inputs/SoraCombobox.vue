@@ -236,16 +236,16 @@ const commit = (option: SoraOption<T> | null): void => {
 const choose = (option: SoraOption<T>): void => {
   if (option.disabled) return
   commit(option)
+  hide()
   // With `native` it is the browser that reports the choice, and this follows it.
   if (!isNative.value) notifyChosen(control.element.value)
-  hide()
 }
 
 const clear = (): void => {
   commit(null)
-  notifyChosen(control.element.value)
   text.value = ''
   if (open.value) void runSearch('', 'first')
+  notifyChosen(control.element.value)
   control.element.value?.focus()
 }
 
@@ -279,6 +279,8 @@ const onKeydown = (event: KeyboardEvent): void => {
       else listbox.move('previous')
       break
     case 'Enter':
+      // Held down since it took an option, it must not submit the form.
+      if (event.repeat) break
       // While the popup is open, Enter belongs to it and not to form submission.
       if (!open.value) return
       if (activeOption.value) choose(activeOption.value)
@@ -322,8 +324,12 @@ const optionNamed = (entered: string): SoraOption<T> | undefined => {
   return offered.value.find((option) => compare(option.label, needle) === 0)
 }
 
-const onChange = (): void => {
-  if (!isNative.value) return
+const onChange = (event: Event): void => {
+  if (!isNative.value) {
+    // The browser reports typed text when the field is left. That is no value, or one the form knows already.
+    if (event.isTrusted) event.stopImmediatePropagation()
+    return
+  }
   const option = optionNamed(text.value)
   if (option && option.value !== modelValue) choose(option)
   else if (text.value.trim() === '' && modelValue != null) commit(null)
@@ -406,7 +412,7 @@ defineExpose({
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="onInput"
-          @change="onChange"
+          @change.capture="onChange"
           @keydown="onKeydown"
           @blur="hide"
         />

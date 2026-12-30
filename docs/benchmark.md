@@ -84,8 +84,8 @@ Milliseconds from an action to the end of the layout it causes:
   list, and each date field had a full calendar, whether or not anybody opened it. That is most of the
   extra mounting time and memory, and a new colour scheme had to restyle all of it.
 - **One declaration more than doubled the cost of `native`.** `::picker(select)` had `display: grid` in
-  every state, so every closed picker was laid out (and drawn over the page). Without it the same build
-  mounts in 16.7 ms instead of 43.7 ms.
+  every state, so every closed picker was laid out (and drawn, over the fields around it, if it was on the
+  first screen of the page). Without it the same build mounts in 16.7 ms instead of 43.7 ms.
 - **`@apply` left Tailwind's own `--tw-*` variables in the stylesheet**, 506 mentions and 45 registrations:
   more than half of its growth. They cost bytes, but no measurable time.
 - **The newer Vue of that pull request is not the reason.** With 3.6.0-rc.17 on both sides, `SoraSelect`

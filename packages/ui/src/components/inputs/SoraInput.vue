@@ -149,9 +149,15 @@ const onText = (value: string): void => {
   if (!escaping) listbox.show('none')
 }
 
+/** The suggestion the form has heard of. */
+let reported: string | undefined
+
 // The application can also set another text (it sent the form and cleared the field), which shows nothing.
 watch(model, (value) => {
-  if (!typing && value !== control.element.value?.value) listbox.hide()
+  if (!typing && value !== control.element.value?.value) {
+    listbox.hide()
+    reported = undefined
+  }
   text.value = value
 })
 
@@ -161,7 +167,15 @@ const choose = (option: SoraOption<string>): void => {
   if (!element) return
   element.value = option.value
   notifyChange(element)
+  reported = option.value
   listbox.hide()
+}
+
+/** When the field is left, the browser reports what was typed, although a suggestion has replaced it. */
+const onChange = (event: Event): void => {
+  if (!event.isTrusted) return
+  if ((event.target as HTMLInputElement).value === reported) event.stopImmediatePropagation()
+  else reported = undefined
 }
 
 const onKeydown = (event: KeyboardEvent): void => {
@@ -175,6 +189,8 @@ const onKeydown = (event: KeyboardEvent): void => {
       else listbox.move(event.key === 'ArrowDown' ? 'next' : 'previous')
       break
     case 'Enter':
+      // Held down since it took a suggestion, it must not submit the form.
+      if (event.repeat && mode.value === 'dropdown') break
       // Enter takes the highlighted suggestion. Without one the text stands, and the form may be submitted.
       if (!activeOption.value) {
         listbox.hide()
@@ -248,6 +264,7 @@ defineExpose({
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="control.describedBy(field.describedBy)"
           @input="onText(($event.target as HTMLInputElement).value)"
+          @change.capture="onChange"
           @keydown="onKeydown"
           @blur="listbox.hide"
         />

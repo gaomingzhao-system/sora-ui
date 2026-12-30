@@ -113,7 +113,9 @@ a field and `requestSubmit()` alike.
 | `error`     | the `submit` callback rejected; its message becomes a form-level error |
 
 Slot props: `isSubmitting`, `isValid`, `isDirty`. Exposed: `requestSubmit()`, `reset()` and `element`.
-A `type="reset"` button resets the Formisch store (a native reset would only restore DOM values).
+A `type="reset"` button and the exposed `reset()` do the same: they reset the Formisch store, and text that
+never became a value, like letters in a number field, goes with it. (A native reset would only restore DOM
+values, and Formisch's own `reset(form)` only the store.)
 
 When the active locale changes, `SoraForm` regenerates the messages that are currently visible in the
 new language. Values, touched and dirty state are untouched. This works when schema messages are

@@ -5,6 +5,8 @@ import OptionDetails from './OptionDetails.vue'
 /** The four fields with a dropdown, together in one form. */
 export interface PickersState {
   shown: boolean
+  /** Disables the fields through the `<fieldset>` around them. */
+  frozen: boolean
   native: boolean
   fruit: string | null
   options: SoraOption[]
@@ -29,7 +31,7 @@ const onText = (value: string): void => {
 
 <template>
   <form data-testid="form" @submit.prevent>
-    <template v-if="state.shown">
+    <fieldset v-if="state.shown" :disabled="state.frozen" style="display: contents">
       <SoraSelect
         v-model="state.fruit"
         data-testid="select"
@@ -69,6 +71,7 @@ const onText = (value: string): void => {
         autocomplete="bday"
         :native="state.native"
       />
-    </template>
+    </fieldset>
+    <button>Send</button>
   </form>
 </template>

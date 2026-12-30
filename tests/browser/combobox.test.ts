@@ -1,7 +1,7 @@
 import { SoraCombobox, SoraInput, SoraSelect } from '@your-scope/ui'
 import { nextTick, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import ComboboxHarness, { type ComboboxState } from './harness/ComboboxHarness.vue'
 import { $, all, description, flush, press, q, until } from './support.ts'
@@ -161,6 +161,15 @@ describe('SoraCombobox: keyboard', () => {
     // With the popup closed, Enter is an ordinary form submission again.
     await press('{Enter}')
     expect(state.submits).toBe(1)
+  })
+
+  it.each(['Enter', 'a click'])('shows its value again when %s chooses that once more', async (how) => {
+    const { state, input, options, isOpen } = setup({ value: 'apple' })
+    await userEvent.fill(input, 'app')
+    if (how === 'Enter') await press('{Enter}')
+    else await userEvent.click(options()[0] as HTMLElement)
+    await flush()
+    expect([input.value, isOpen(), state.value]).toEqual(['Apple', false, 'apple'])
   })
 
   it('leaves Enter and the arrows to an input method while it is composing', async () => {
@@ -400,6 +409,28 @@ describe('SoraCombobox: asynchronous source', () => {
     expect(input.value).toBe('Lime')
   })
 
+  it('is done with a choice or a clearing at once, also if its owner takes that over late', async () => {
+    const { state, input, field, answer } = asyncSetup()
+    state.late = true
+    const shown = (): (string | null)[] => [input.value, input.getAttribute('aria-expanded')]
+    const takeOver = async (): Promise<void> => {
+      state.asyncValue = state.asked
+      await flush()
+    }
+    await userEvent.fill(input, 'l')
+    await answer('Lime')
+    await press('{Enter}')
+    expect(shown()).toEqual(['', 'false'])
+    await takeOver()
+    expect(shown()).toEqual(['Lime', 'false'])
+
+    await userEvent.click($('button[aria-label="Clear selection"]', field))
+    await flush()
+    expect(shown()).toEqual(['', 'false'])
+    await takeOver()
+    expect(shown()).toEqual(['', 'false'])
+  })
+
   it('aborts superseded requests and discards results that arrive out of order', async () => {
     const { state, input, labels } = asyncSetup()
     await userEvent.fill(input, 'a')
@@ -449,7 +480,33 @@ describe('SoraCombobox: asynchronous source', () => {
   })
 })
 
+interface DomNode {
+  nodeId: number
+  attributes?: string[]
+  children?: DomNode[]
+  shadowRoots?: DomNode[]
+  contentDocument?: DomNode
+}
+/** A node and everything in it. */
+const nodesIn = (node: DomNode): DomNode[] => {
+  const inner = [...(node.children ?? []), ...(node.shadowRoots ?? []), node.contentDocument ?? []].flat()
+  return [node, ...inner.flatMap(nodesIn)]
+}
+
 describe('SoraCombobox: native mode', () => {
+  it('shows the arrow of the library and not the one of the browser', async () => {
+    setup()
+    // That one is inside the `<input>`, where only the debugger can look.
+    const { root } = (await cdp().send('DOM.getDocument', { depth: -1, pierce: true })) as { root: DomNode }
+    const inside = (node: DomNode, value: string): DomNode => {
+      const found = nodesIn(node).find(({ attributes }) => attributes?.includes(value))
+      if (!found) throw new Error(`missing ${value}`)
+      return found
+    }
+    const { nodeId } = inside(inside(root, 'combobox-native'), '-webkit-calendar-picker-indicator')
+    await expect(cdp().send('DOM.getBoxModel', { nodeId })).rejects.toThrow('box model')
+  })
+
   it('lets the focus go when it is left empty', async () => {
     const { state } = setup({ nativeValue: 'cherry' })
     const input = q<HTMLInputElement>('combobox-native')

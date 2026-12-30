@@ -339,6 +339,19 @@ describe('SoraForm', () => {
     expect(q('flags').textContent).toBe('idle|valid|pristine')
   })
 
+  it('can be reset by a listener of its own `reset` event', async () => {
+    const { exposed } = setup()
+    let heard = 0
+    exposed.element()?.addEventListener('reset', () => {
+      heard++
+      exposed.reset()
+    })
+    await type('city', 'Kyoto')
+    await userEvent.click(q('reset'))
+    await flush()
+    expect([heard, input('city').value]).toEqual([1, 'Tokyo'])
+  })
+
   it('empties a number field that holds something else, of which the store knows nothing', async () => {
     const { exposed } = setup()
     for (const reset of [() => q('reset').click(), () => exposed.reset()]) {

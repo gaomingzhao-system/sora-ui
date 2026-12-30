@@ -49,7 +49,7 @@ touching a component.
 | `motion`    | `'none' \| 'subtle' \| 'standard'`                                                                               | `'subtle'`        |
 | `fonts`     | `sans`, `serif`, `mono` stacks and `display: 'sans' \| 'serif'`                                                  | system stacks     |
 | `defaults`  | prop defaults for `button`, `iconButton`, `link`, `card`, `badge`, `alert`, `avatar`, `control`, `tabs`, `table` | see `defaults.ts` |
-| `tokens`    | raw `--sora-*` overrides: `both`, and for colours also `light` and `dark`                                        | none              |
+| `tokens`    | raw `--sora-*` overrides: `both`, and for colours also `light` and `dark` (a token of your own needs the two)    | none              |
 
 ### Colours name palettes, not roles
 

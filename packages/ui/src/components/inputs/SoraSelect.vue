@@ -1,12 +1,12 @@
 <script setup lang="ts" vapor generic="T extends string | number">
-import { computed, watch, type SelectHTMLAttributes } from 'vue'
-import { useControl } from '../../composables/use-control.ts'
+import { computed, useTemplateRef, watch, type SelectHTMLAttributes } from 'vue'
+import { useControl, useHiddenControl } from '../../composables/use-control.ts'
 import { useListbox } from '../../composables/use-listbox.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { useTypeahead } from '../../composables/use-typeahead.ts'
 import { splitFormAttrs } from '../../internal/attributes.ts'
-import { notifyChosen } from '../../internal/events.ts'
+import { isHeld, notifyChosen } from '../../internal/events.ts'
 import { iconChevronDown } from '../../internal/icons.ts'
 import type { SoraControlAttrs, SoraOption, SoraOptionGroup, SoraSize } from '../../types/common.ts'
 import SoraIcon from '../foundation/SoraIcon.vue'
@@ -96,6 +96,9 @@ const selectedValue = computed(() => (modelValue == null ? undefined : String(mo
 const selected = computed(() =>
   selectedValue.value === undefined ? undefined : byValue.value.get(selectedValue.value),
 )
+useHiddenControl(useTemplateRef<HTMLSelectElement>('hidden'), () =>
+  selected.value ? String(selected.value.value) : '',
+)
 // The empty option exists whenever "nothing" is a possible or current state. A value without an option
 // counts as that: the browser would show the first option instead, and submit it.
 const showEmpty = computed(() => placeholder !== undefined || !selected.value)
@@ -140,7 +143,8 @@ const choose = (option: SoraOption<T> | undefined): void => {
 /** Keyboard model of the APG select-only combobox. */
 const onKeydown = (event: KeyboardEvent): void => {
   if (disabled) return
-  if (open.value) onOpenKeydown(event)
+  if (isHeld(event)) event.preventDefault()
+  else if (open.value) onOpenKeydown(event)
   else onClosedKeydown(event)
 }
 
@@ -204,13 +208,18 @@ const onOpenKeydown = (event: KeyboardEvent): void => {
   event.preventDefault()
 }
 
+// The list closes when its button loses the focus. In Safari a click does not give a button the focus, but
+// takes it away, so the click that closes the list would find it closed.
+const onMousedown = (event: MouseEvent): void => {
+  if (open.value) event.preventDefault()
+}
+
 const toggle = (): void => {
   if (open.value) {
     hide()
     return
   }
   listbox.show()
-  // The list closes when its button loses the focus, and Safari does not focus a button that is clicked.
   control.element.value?.focus()
 }
 
@@ -301,6 +310,7 @@ defineExpose({
             :aria-required="required || undefined"
             :aria-invalid="field.invalid || undefined"
             :aria-describedby="control.describedBy(field.describedBy)"
+            @mousedown="onMousedown"
             @click="toggle"
             @keydown="onKeydown"
             @blur="hide"
@@ -313,6 +323,7 @@ defineExpose({
           <!-- Form participation (submission, `required`, autofill): never seen, never tabbed to. -->
           <select
             v-if="attrs.form"
+            ref="hidden"
             v-bind="attrs.form"
             class="sora-select__form-control"
             aria-hidden="true"

@@ -35,7 +35,7 @@ Chooses files with the native file input and exposes the actual `File` objects.
 
 | v-model | Type |  | Description |
 | --- | --- | --- | --- |
-| `v-model` | `readonly File[] \| null` | required | The selected `File` objects themselves (not names or fake paths). `null`/`undefined` mean none. |
+| `v-model` | `readonly File[] \| null` | required | The selected `File` objects themselves (not names or fake paths); `null` or `[]` for none. `undefined` leaves the selection to the browser. |
 
 ## Slots
 

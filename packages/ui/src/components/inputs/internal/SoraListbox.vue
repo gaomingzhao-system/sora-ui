@@ -35,7 +35,7 @@ const emit = defineEmits<{
   choose: [option: SoraOption<T>]
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
   /** Content of one option. */
   option?(props: { option: SoraOption<T>; active: boolean; selected: boolean }): unknown
   /** Status line under the options (loading, empty, error). */
@@ -114,17 +114,20 @@ watch(activeIndex, async (index) => {
               @pointermove="point(row)"
             >
               <span class="sora-listbox__text">
+                <!-- Every option with a slot depends on what is active, so only a custom one gets a slot. -->
                 <slot
+                  v-if="slots.option"
                   name="option"
                   :option="row.option"
                   :active="row.key === activeKey"
                   :selected="row.option.value === selected"
-                >
+                />
+                <template v-else>
                   <span>{{ row.option.label }}</span>
                   <span v-if="row.option.description" class="sora-listbox__description">
                     {{ row.option.description }}
                   </span>
-                </slot>
+                </template>
               </span>
               <SoraIcon v-if="row.option.value === selected" :icon="iconCheck" class="sora-listbox__check" />
             </li>

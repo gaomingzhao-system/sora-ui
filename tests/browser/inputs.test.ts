@@ -1,6 +1,6 @@
-import { SoraCombobox, SoraDateInput, SoraInput, SoraNumberInput } from '@your-scope/ui'
+import { SoraCombobox, SoraDateInput, SoraFileInput, SoraInput, SoraNumberInput } from '@your-scope/ui'
 import { nextTick, reactive, watch } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mountVapor } from '../helpers/mount-vapor.ts'
 import InputsHarness, { type InputsState } from './harness/InputsHarness.vue'
@@ -60,6 +60,14 @@ const setup = (overrides: Partial<InputsState> = {}) => {
     selector = 'input, textarea, select',
   ): T => $<T>(selector, q(testId).closest('.sora-field, .sora-check, .sora-switch') ?? document)
   return { state, view, exposed, control }
+}
+
+/** A form for a field that is mounted alone: it joins with `form="outside"`. */
+const outsideForm = (): HTMLFormElement => {
+  const form = Object.assign(document.createElement('form'), { id: 'outside' })
+  document.body.append(form)
+  onTestFinished(() => form.remove())
+  return form
 }
 
 // `data-testid` falls through to the native control, so q() returns the control itself.
@@ -393,6 +401,43 @@ describe('SoraNumberInput', () => {
     expect(amounts).toEqual([2])
   })
 
+  it('reports nothing where a step changes nothing', async () => {
+    const heard: string[] = []
+    const props = {
+      label: 'Amount',
+      modelValue: 5,
+      max: 5,
+      controls: true,
+      onInput: () => heard.push('input'),
+      onChange: () => heard.push('change'),
+    }
+    const { container } = mountVapor(SoraNumberInput, { props })
+    const [decrement, increment] = all('.sora-input__steppers button', container)
+    await userEvent.click(increment as HTMLElement)
+    expect(heard).toEqual([])
+    await userEvent.click(decrement as HTMLElement)
+    expect(heard).toEqual(['input', 'change'])
+  })
+
+  it('keeps what was typed when the application cancels a reset', async () => {
+    const form = outsideForm()
+    let cancelled = true
+    form.addEventListener('reset', (event) => {
+      if (cancelled) event.preventDefault()
+    })
+    const props = { label: 'Amount', modelValue: null, form: 'outside' }
+    const input = $<HTMLInputElement>('input', mountVapor(SoraNumberInput, { props }).container)
+    input.focus()
+    await press('1e')
+    form.reset()
+    await flush()
+    expect([input.validity.badInput, description(input)]).toEqual([true, 'Enter a valid number.'])
+    cancelled = false
+    form.reset()
+    await flush()
+    expect([input.validity.badInput, description(input)]).toEqual([false, ''])
+  })
+
   it('adds and takes away 1 when any number is allowed, like the arrow keys', async () => {
     const { state } = setup({ step: 'any', least: 0.01 })
     const input = q<HTMLInputElement>('number')
@@ -406,6 +451,7 @@ describe('SoraNumberInput', () => {
     expect(await click(increment, 5)).toBe(6)
     expect(await click(increment, 2.25)).toBe(3.25)
     expect(await click(decrement, 1.1)).toBe(0.1)
+    expect(await click(increment, 2.5e-7)).toBe(1.00000025)
     // Not beyond a limit, and not back from a number that already is.
     expect(await click(increment, 9.5)).toBe(10)
     expect(await click(decrement, 0.5)).toBe(0.01)
@@ -1423,6 +1469,16 @@ describe('SoraFileInput', () => {
     expect(state.files.map((file) => file.name)).toEqual(['small.txt'])
     expect($('.sora-file__summary', root(input)).textContent).toBe('small.txt')
     expect(submitted()).toEqual(['small.txt'])
+  })
+
+  it.each([null, []])('...also if it says %j for no file', async (modelValue) => {
+    const form = outsideForm()
+    const props = { label: 'File', name: 'file', form: 'outside', modelValue }
+    const { container } = mountVapor(SoraFileInput, { props })
+    await userEvent.upload($('input', container), [text('refused.txt')])
+    await flush()
+    expect($('.sora-file__summary', container).textContent).toBe('No file selected')
+    expect(new FormData(form).getAll('file').map((file) => (file as File).name)).toEqual([''])
   })
 
   it('follows a list that is changed in place', async () => {

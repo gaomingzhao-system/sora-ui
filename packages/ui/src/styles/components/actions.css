@@ -113,9 +113,8 @@
   }
 
   /* ------------------------------------------------------------------ SoraLink */
-  /* Contains the hidden text of an external link, which would lengthen the page from inside a scrolled box. */
   .sora-link {
-    @apply relative cursor-pointer rounded-sora-sm text-intent-text underline decoration-1 underline-offset-[0.2em] wrap-anywhere;
+    @apply cursor-pointer rounded-sora-sm text-intent-text underline decoration-1 underline-offset-[0.2em] wrap-anywhere;
     @apply hover:decoration-2 focus-visible:sora-focus-ring;
 
     &[data-underline='hover'] {
@@ -129,6 +128,11 @@
     &[aria-disabled='true'] {
       @apply cursor-not-allowed text-sora-faint no-underline;
     }
+  }
+
+  /* Contains the hidden text, which would lengthen the page from inside a scrolled box. */
+  .sora-link__external {
+    @apply relative;
   }
 
   .sora-link__icon {

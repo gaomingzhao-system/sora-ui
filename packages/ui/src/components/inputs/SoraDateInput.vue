@@ -1,12 +1,12 @@
 <script setup lang="ts" vapor>
 import { computed, shallowRef, useTemplateRef, watch, type InputHTMLAttributes } from 'vue'
-import { useControl } from '../../composables/use-control.ts'
+import { useControl, useHiddenControl } from '../../composables/use-control.ts'
 import { useOpened } from '../../composables/use-overlay.ts'
 import { useSoraDefaults } from '../../composables/use-sora-config.ts'
 import { useSoraLocale } from '../../composables/use-sora-locale.ts'
 import { splitFormAttrs } from '../../internal/attributes.ts'
 import { parseDate, toUtc } from '../../internal/dates.ts'
-import { notifyChosen } from '../../internal/events.ts'
+import { isHeld, notifyChosen } from '../../internal/events.ts'
 import { iconCalendar, iconClose } from '../../internal/icons.ts'
 import { dateFormat } from '../../internal/intl.ts'
 import type { SoraControlAttrs, SoraSize } from '../../types/common.ts'
@@ -98,6 +98,8 @@ const open = shallowRef(false)
 const opened = useOpened(open)
 const calendar = useTemplateRef<{ focus(): void }>('calendar')
 
+useHiddenControl(useTemplateRef<HTMLInputElement>('hidden'), () => modelValue ?? '')
+
 const selected = computed(() => parseDate(modelValue))
 const display = computed(() =>
   selected.value
@@ -114,7 +116,8 @@ const commit = (value: string | null): void => {
 }
 
 const choose = (value: string): void => {
-  commit(value)
+  // A `<fieldset>` around the field may have been disabled since the calendar opened.
+  if (!control.element.value?.matches(':disabled')) commit(value)
   // Closing the popover returns focus to the button that opened it.
   open.value = false
 }
@@ -139,7 +142,9 @@ watch(locked, () => {
 
 const onTriggerKeydown = (event: KeyboardEvent): void => {
   if (locked.value) return
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+  if (isHeld(event)) {
+    event.preventDefault()
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     open.value = true
   } else if ((event.key === 'Delete' || event.key === 'Backspace') && clearable.value) {
@@ -219,6 +224,7 @@ defineExpose({
             <!-- Form participation (submission, `required`, `min`/`max`): never seen, never tabbed to. -->
             <input
               v-if="attrs.form"
+              ref="hidden"
               v-bind="attrs.form"
               class="sora-date__form-control"
               type="date"

@@ -21,7 +21,10 @@ export interface SoraFileInputProps
     InputHTMLAttributes,
     'size' | 'type' | 'value' | 'disabled' | 'required' | 'id' | 'multiple' | 'accept'
   > {
-  /** The selected `File` objects themselves (not names or fake paths). `null`/`undefined` mean none. */
+  /**
+   * The selected `File` objects themselves (not names or fake paths); `null` or `[]` for none.
+   * `undefined` leaves the selection to the browser.
+   */
   modelValue: readonly File[] | null | undefined
   label?: string | undefined
   hint?: string | undefined
@@ -77,7 +80,7 @@ const control = useControl<HTMLInputElement>(() => controlAttrs)
 const onChange = (event: Event): void => {
   emit('update:modelValue', [...((event.target as HTMLInputElement).files ?? [])])
   // What the application did not take must not be submitted either.
-  if (modelValue) void nextTick(() => writeFiles(files.value))
+  if (modelValue !== undefined) void nextTick(() => writeFiles(files.value))
 }
 
 // Model -> native input, so removing one file or clearing from the parent
@@ -98,10 +101,9 @@ const writeFiles = (files: readonly File[]): void => {
 const files = computed<readonly File[]>(() => modelValue ?? [])
 watchPostEffect(() => writeFiles(files.value))
 
-// A native reset empties the input without firing `change`. After one that was
-// prevented, the model decides: the store of SoraForm may hold files again.
-useFormReset(control.element, (event) => {
-  if (!event.defaultPrevented) emit('update:modelValue', [])
+// A native reset empties the input without firing `change`. The store of a SoraForm may hold files again.
+useFormReset(control.element, (by) => {
+  if (by === 'browser') emit('update:modelValue', [])
 })
 
 // Preview object URLs: created lazily, revoked as soon as their file leaves

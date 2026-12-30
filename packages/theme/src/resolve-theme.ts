@@ -447,13 +447,24 @@ export const resolveTheme = (input: SoraConfigInput<string> = {}): SoraResolvedT
     '--sora-hit-min': '0px',
   }
 
-  // Both schemes share one value, and `light-dark()` only takes colours.
+  // Both schemes share one value: `light-dark()`, which takes two colours and nothing else.
+  const { tokens } = config
   const known = { ...base, ...DENSITY.compact, ...RADIUS.md, ...MOTION.subtle }
-  for (const name of Object.keys({ ...config.tokens.light, ...config.tokens.dark }) as SoraTokenName[]) {
-    if (known[name]?.startsWith('color-mix(') === false) {
+  const palette = new Set(colors.map((color) => color.name))
+  for (const name of Object.keys({ ...tokens.light, ...tokens.dark }) as SoraTokenName[]) {
+    if (palette.has(name) || known[name]?.startsWith('color-mix(')) continue
+    // The library does not know a token of the application. No colour starts with a number.
+    const values = [tokens.light[name] ?? tokens.both[name], tokens.dark[name] ?? tokens.both[name]]
+    if (known[name] !== undefined || values.some((value) => /^[-+.]?\d/.test(value ?? ''))) {
       throw new Error(
         `[@your-scope/theme] "${name}" is not a colour, so it cannot differ between light and dark. ` +
           `Set it under tokens.both.`,
+      )
+    }
+    if (values.includes(undefined)) {
+      throw new Error(
+        `[@your-scope/theme] "${name}" has a value for one scheme only. ` +
+          `Set the other one too, or one for both under tokens.both.`,
       )
     }
   }
@@ -491,11 +502,9 @@ export const themeToVars = (theme: SoraResolvedTheme): SoraDeclarations => {
     both,
   )
   // An override for one scheme shares a single light-dark() value with whatever the other scheme has.
-  for (const name of new Set([...Object.keys(light), ...Object.keys(dark)]) as Set<SoraTokenName>) {
-    const lightValue = light[name] ?? declarations[name]
-    const darkValue = dark[name] ?? declarations[name]
-    if (lightValue !== undefined && darkValue !== undefined)
-      declarations[name] = `light-dark(${lightValue}, ${darkValue})`
+  for (const name of Object.keys({ ...light, ...dark }) as SoraTokenName[]) {
+    const common = declarations[name]
+    declarations[name] = `light-dark(${light[name] ?? common}, ${dark[name] ?? common})`
   }
   return Object.freeze(declarations)
 }

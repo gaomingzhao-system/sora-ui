@@ -109,20 +109,27 @@ useFormReset(control.element, () => {
   badInput.value = false
 })
 
+/** Digits after the decimal point, as many as `toFixed()` takes: 2 for 1.25, and 8 for 2.5e-7. */
+const decimalsOf = (value: number): number => {
+  const [digits = '', exponent = 0] = String(value).split('e')
+  const decimals = (digits.split('.')[1]?.length ?? 0) - Number(exponent)
+  return Math.min(Math.max(decimals, 0), 100)
+}
+
 const stepBy = (direction: 1 | -1): void => {
   const element = control.element.value
   if (!element) return
+  const previous = element.value
   if (step === 'any') {
     // The field throws without a step of its own. The arrow keys count by 1 then, up to the limits.
     const value = element.valueAsNumber || 0
-    const decimals = String(value).split('.')[1]?.length ?? 0
-    const sum = Number((value + direction).toFixed(decimals))
+    const sum = Number((value + direction).toFixed(decimalsOf(value)))
     const next = Math.min(Math.max(sum, min ?? -Infinity), max ?? Infinity)
     if (Math.sign(next - value) === direction) element.valueAsNumber = next
   } else if (direction === 1) element.stepUp()
   else element.stepDown()
-  // `input` reads the new number, as it does for the native steppers.
-  notifyChange(element)
+  // `input` reads the new number, as it does for the native steppers. At a limit there is none.
+  if (element.value !== previous) notifyChange(element)
 }
 
 defineExpose({

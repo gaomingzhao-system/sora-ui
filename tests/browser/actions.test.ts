@@ -190,6 +190,20 @@ describe('SoraLink', () => {
     expect(page.scrollHeight).toBe(height)
   })
 
+  it.each([false, true])('can be stretched over a card (external: %s)', (external) => {
+    const card = document.createElement('div')
+    card.style.cssText = 'position: relative; inline-size: 300px; block-size: 200px'
+    const { container } = mountVapor(SoraLink, { props: { href: '#article', external } })
+    const link = container.querySelector('a') as HTMLElement
+    container.append(card)
+    card.append(link)
+    // What covers the card is placed by the card, so the link must not be its containing block.
+    const cover = document.createElement('span')
+    cover.style.cssText = 'position: absolute; inset: 0'
+    link.prepend(cover)
+    expect([cover.offsetWidth, cover.offsetHeight]).toEqual([300, 200])
+  })
+
   it('renders a real anchor', () => {
     setup()
     const link = q<HTMLAnchorElement>('link')

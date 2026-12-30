@@ -98,9 +98,12 @@
     }
   }
 
-  /* The native combobox opens its list from the Sora chevron (`showPicker()`), not the browser's arrow. */
+  /*
+   * The native combobox opens its list from the Sora chevron (`showPicker()`), not the browser's arrow.
+   * Chromium shows that with a `style` attribute, which only `!important` overrides.
+   */
   .sora-combobox[data-native] > .sora-input__control::-webkit-calendar-picker-indicator {
-    @apply hidden;
+    @apply hidden!;
   }
 
   /* Native steppers are replaced by the optional buttons; arrow keys still step. */
